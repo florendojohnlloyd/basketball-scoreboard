@@ -9,6 +9,7 @@ export interface RelayBuzzerConfig {
   enabled: boolean;
   durationSeconds: number; // Deprecated: use periodEndDurationSeconds/shotClockDurationSeconds
   wiringMode: 'NO' | 'NC';
+  polarity?: 'NO' | 'NC';
   triggerOnPeriodEnd: boolean;
   triggerOnShotClock: boolean;
   triggerOnManual: boolean;
@@ -199,8 +200,17 @@ class RelayBuzzerService {
   }
 
   public saveConfig(newConfig: Partial<RelayBuzzerConfig>): void {
+    if (newConfig.polarity && !newConfig.wiringMode) {
+      newConfig.wiringMode = newConfig.polarity;
+    }
+    if (newConfig.wiringMode && !newConfig.polarity) {
+      newConfig.polarity = newConfig.wiringMode;
+    }
     const modeChanged = newConfig.wiringMode !== undefined && newConfig.wiringMode !== this.config.wiringMode;
     this.config = { ...this.config, ...newConfig };
+    if (!this.config.polarity) {
+      this.config.polarity = this.config.wiringMode;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.config));
     } catch (e) {
@@ -213,7 +223,7 @@ class RelayBuzzerService {
   }
 
   public getConfig(): RelayBuzzerConfig {
-    return { ...this.config };
+    return { ...this.config, polarity: this.config.wiringMode || 'NC' };
   }
 
   // ---------------------------------------------------------------------------
@@ -555,6 +565,10 @@ class RelayBuzzerService {
 
   public testBuzzer(): void {
     void this.pulse(this.config.periodEndDurationSeconds ?? this.config.durationSeconds ?? 3.0, 'MANUAL');
+  }
+
+  public triggerManual(durationMs = 1500): void {
+    void this.pulse(Math.max(0.2, durationMs / 1000), 'MANUAL');
   }
 
   // ---------------------------------------------------------------------------

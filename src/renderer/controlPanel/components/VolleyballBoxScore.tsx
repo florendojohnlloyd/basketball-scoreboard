@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { useControlPanelStore } from '../store'
 import './BoxScoreView.css'
+import QuarterScoreTable, { buildPeriodScoresExport } from '@renderer/shared/QuarterScoreTable'
 
 // ---------------------------------------------------------------------------
 // VolleyballBoxScore — Per-player stats for volleyball
@@ -28,19 +29,28 @@ function VolleyballBoxScore(): React.ReactElement {
       csv += `${home.config.name} ${home.score} - ${away.score} ${away.config.name}\n`
       csv += `Sets: ${volleyball.setsWon.home} - ${volleyball.setsWon.away}\n\n`
 
+      // Score per set up to final
+      const ps = buildPeriodScoresExport(gameState)
+      if (ps.labels.length > 0) {
+        csv += 'Score by Set\n'
+        csv += `Team,${ps.labels.join(',')},${ps.finalLabel}\n`
+        csv += `${home.config.name},${ps.home.join(',')},${ps.homeFinal}\n`
+        csv += `${away.config.name},${ps.away.join(',')},${ps.awayFinal}\n\n`
+      }
+
       // Home team
       csv += `${home.config.name}\n`
-      csv += '#,Name,Points,Blocks,Aces (Assists),Digs (Rebounds),Serve Assists (Steals),Fouls\n'
+      csv += '#,Name,Points,Blocks,Aces,Digs,Sets,Attacks,Spikes,Fouls\n'
       home.players.filter(p => p.active).forEach(p => {
-        csv += `${p.number},${p.name},${p.points},${p.blocks},${p.assists},${p.rebounds},${p.steals},${p.fouls}\n`
+        csv += `${p.number},${p.name},${p.points},${p.blocks},${p.assists},${p.rebounds},${p.steals},${p.fga},${p.fgm},${p.fouls}\n`
       })
       csv += '\n'
 
       // Away team
       csv += `${away.config.name}\n`
-      csv += '#,Name,Points,Blocks,Aces (Assists),Digs (Rebounds),Serve Assists (Steals),Fouls\n'
+      csv += '#,Name,Points,Blocks,Aces,Digs,Sets,Attacks,Spikes,Fouls\n'
       away.players.filter(p => p.active).forEach(p => {
-        csv += `${p.number},${p.name},${p.points},${p.blocks},${p.assists},${p.rebounds},${p.steals},${p.fouls}\n`
+        csv += `${p.number},${p.name},${p.points},${p.blocks},${p.assists},${p.rebounds},${p.steals},${p.fga},${p.fgm},${p.fouls}\n`
       })
 
       // Create download
@@ -63,7 +73,7 @@ function VolleyballBoxScore(): React.ReactElement {
   const { home, away, volleyball } = gameState
 
   if (!volleyball) {
-    return <div style={{ padding: '20px', color: '#d0dce8' }}>Volleyball state not initialized</div>
+    return <div style={{ padding: '20px', color: '#cbd5e1' }}>Volleyball state not initialized</div>
   }
 
   const statCols = [
@@ -71,14 +81,19 @@ function VolleyballBoxScore(): React.ReactElement {
     { key: 'blocks', label: 'BLK' },
     { key: 'assists', label: 'ACE' },
     { key: 'rebounds', label: 'DIG' },
-    { key: 'steals', label: 'AST' },
+    { key: 'steals', label: 'SET' },
+    { key: 'fga', label: 'ATK' },
+    { key: 'fgm', label: 'SPK' },
     { key: 'fouls', label: 'F' },
+    { key: 'turnovers', label: 'ERR' },
+    { key: 'kill', label: 'KILL%' },
   ]
 
   function renderTeamTable(team: 'home' | 'away'): React.ReactElement {
     const ts = gameState[team]
     const teamName = ts.config.name
     const players = ts.players.filter(p => p.active)
+    const fillerRows = Math.max(0, Math.max(gameState.home.players.filter(p => p.active).length, gameState.away.players.filter(p => p.active).length) - players.length)
 
     // Calculate team totals
     const teamTotals = players.reduce(
@@ -88,9 +103,12 @@ function VolleyballBoxScore(): React.ReactElement {
         assists: acc.assists + p.assists,
         rebounds: acc.rebounds + p.rebounds,
         steals: acc.steals + p.steals,
+        fga: acc.fga + p.fga,
+        fgm: acc.fgm + p.fgm,
         fouls: acc.fouls + p.fouls,
+        turnovers: acc.turnovers + (p.turnovers ?? 0),
       }),
-      { points: 0, blocks: 0, assists: 0, rebounds: 0, steals: 0, fouls: 0 }
+      { points: 0, blocks: 0, assists: 0, rebounds: 0, steals: 0, fga: 0, fgm: 0, fouls: 0, turnovers: 0 }
     )
 
     return (
@@ -112,19 +130,28 @@ function VolleyballBoxScore(): React.ReactElement {
                 <tr key={p.id} className="box-score__row">
                   <td className="box-score__td box-score__td--num">{p.number}</td>
                   <td className="box-score__td box-score__td--name">
-                    {p.name} {p.fouledOut && <span style={{ color: '#ff6b6b' }}>❌</span>}
+                    {p.name} {p.fouledOut && <span style={{ color: '#f87171' }}>❌</span>}
                   </td>
                   <td className="box-score__td">{p.points}</td>
                   <td className="box-score__td">{p.blocks}</td>
                   <td className="box-score__td">{p.assists}</td>
                   <td className="box-score__td">{p.rebounds}</td>
                   <td className="box-score__td">{p.steals}</td>
+                  <td className="box-score__td">{p.fga}</td>
+                  <td className="box-score__td">{p.fgm}</td>
                   <td className="box-score__td">{p.fouls}</td>
+                  <td className="box-score__td">{p.turnovers ?? 0}</td>
+                  <td className="box-score__td">{p.fga ? `${Math.round((p.fgm / p.fga) * 100)}%` : '—'}</td>
+                </tr>
+              ))}
+              {Array.from({ length: fillerRows }, (_, i) => (
+                <tr key={"filler-" + i} className="box-score__row box-score__row--filler" aria-hidden="true">
+                  <td className="box-score__td" colSpan={12}>&nbsp;</td>
                 </tr>
               ))}
               {players.length === 0 && (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+                  <td colSpan={12} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
                     No active players
                   </td>
                 </tr>
@@ -138,7 +165,11 @@ function VolleyballBoxScore(): React.ReactElement {
                 <td className="box-score__td"><strong>{teamTotals.assists}</strong></td>
                 <td className="box-score__td"><strong>{teamTotals.rebounds}</strong></td>
                 <td className="box-score__td"><strong>{teamTotals.steals}</strong></td>
+                <td className="box-score__td"><strong>{teamTotals.fga}</strong></td>
+                <td className="box-score__td"><strong>{teamTotals.fgm}</strong></td>
                 <td className="box-score__td"><strong>{teamTotals.fouls}</strong></td>
+                <td className="box-score__td"><strong>{teamTotals.turnovers}</strong></td>
+                <td className="box-score__td"><strong>{teamTotals.fga ? `${Math.round((teamTotals.fgm / teamTotals.fga) * 100)}%` : '—'}</strong></td>
               </tr>
             </tfoot>
           </table>
@@ -186,9 +217,11 @@ function VolleyballBoxScore(): React.ReactElement {
       )}
 
       <div className="box-score__legend" style={{ marginBottom: '15px', padding: '10px', background: 'var(--cp-panel)', borderRadius: '8px' }}>
-        <strong>Stats Legend:</strong> PTS = Points, BLK = Blocks, ACE = Aces (Assists), DIG = Digs (Rebounds), AST = Serve Assists (Steals), F = Fouls
+        <strong>Stats Legend:</strong> PTS = Points, BLK = Blocks, ACE = Aces, DIG = Digs, SET = Sets/Assists, ATK = Attack Attempts, SPK = Spikes/Kills, F = Faults, ERR = Errors, KILL% = Spikes / Attacks
       </div>
 
+      <h3 className="box-score__team-name">Score per Set</h3>
+      <QuarterScoreTable gameState={gameState} />
       {renderTeamTable('home')}
       {renderTeamTable('away')}
     </div>

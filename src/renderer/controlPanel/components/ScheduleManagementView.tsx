@@ -1,3 +1,4 @@
+import { uiConfirm, uiAlert } from '../../shared/uiDialog'
 /**
  * ScheduleManagementView — Requirements 24 & 25
  *
@@ -251,7 +252,7 @@ function ScheduleManagementView({
         msg += `\n  • ${teamName(g.homeTeamId)} vs ${teamName(g.awayTeamId)} on ${g.date}`
       }
     }
-    const confirmed = window.confirm(msg)
+    const confirmed = await uiConfirm(msg)
     if (!confirmed) return
 
     await window.electron.ipcRenderer.invoke('scoreboard:query', {
@@ -328,7 +329,7 @@ function ScheduleManagementView({
   async function handleDelete(entry: ScheduledGame): Promise<void> {
     const homeN = teamName(entry.homeTeamId)
     const awayN = teamName(entry.awayTeamId)
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       `Delete the scheduled game "${homeN} vs ${awayN}" on ${entry.date}?\n\nThis will NOT delete any linked game log.`
     )
     if (!confirmed) return
@@ -356,19 +357,11 @@ function ScheduleManagementView({
       setSelectedLogId('')
       await loadEntries()
     } else {
-      alert(result.error ?? 'Failed to link game log.')
+      void uiAlert(result.error ?? 'Failed to link game log.')
     }
   }
 
   // ── Staff assignment (Requirement 26) ─────────────────────────────────────
-
-  function staffName(staffId: string): string {
-    return staffList.find(s => s.id === staffId)?.name ?? staffId
-  }
-
-  function staffRole(staffId: string): string {
-    return staffList.find(s => s.id === staffId)?.role ?? ''
-  }
 
   async function handleAssignStaff(): Promise<void> {
     if (!detailGameId || !staffAssignId) return
@@ -382,7 +375,7 @@ function ScheduleManagementView({
       setStaffAssignId('')
       await loadEntries()
     } else {
-      alert(result.error ?? 'Failed to assign staff member.')
+      void uiAlert(result.error ?? 'Failed to assign staff member.')
     }
   }
 
@@ -396,7 +389,7 @@ function ScheduleManagementView({
     if (result.success) {
       await loadEntries()
     } else {
-      alert(result.error ?? 'Failed to unassign staff member.')
+      void uiAlert(result.error ?? 'Failed to unassign staff member.')
     }
   }
 

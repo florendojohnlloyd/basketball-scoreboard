@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 1.2rem;
   padding: 1rem;
-  background: #121220;
+  background: #0d121b;
   border-radius: 8px;
 }
 
@@ -15,7 +15,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #7f8ea3;
+  color: #94a3b8;
   margin: 0 0 0.25rem;
 }
 
@@ -31,7 +31,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #a0b4cc;
+  color: #94a3b8;
   margin: 0;
 }
 
@@ -51,8 +51,8 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #7f8ea3;
-  border-bottom: 1px solid #2a2a4a;
+  color: #94a3b8;
+  border-bottom: 1px solid #273449;
   white-space: nowrap;
 }
 
@@ -66,8 +66,8 @@
   padding: 0.25rem 0.35rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #d0d8e8;
-  border-bottom: 1px solid #1e1e32;
+  color: #cbd5e1;
+  border-bottom: 1px solid #171f2d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -79,12 +79,12 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.25rem 0.35rem;
-  border-bottom: 1px solid #1e1e32;
+  border-bottom: 1px solid #171f2d;
 }
 
 .amp-cell--empty {
   text-align: center;
-  color: #555;
+  color: #475569;
   padding: 0.5rem;
   font-style: italic;
 }
@@ -92,7 +92,7 @@
 /* Player identity */
 .amp-num {
   font-size: 0.65rem;
-  color: #7f8ea3;
+  color: #94a3b8;
   min-width: 2.2em;
   font-variant-numeric: tabular-nums;
 }
@@ -100,7 +100,7 @@
 .amp-name {
   font-size: 0.72rem;
   font-weight: 500;
-  color: #e0e8f4;
+  color: #e2e8f0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -108,18 +108,18 @@
 
 /* Plus/Minus colour coding */
 .amp-cell--pm-pos {
-  color: #6fcf97;
+  color: #34d399;
   font-weight: 700;
 }
 
 .amp-cell--pm-neg {
-  color: #eb5757;
+  color: #ef4444;
   font-weight: 700;
 }
 
 /* Row status indicators */
 .amp-row--active .amp-num {
-  color: #6fcf97;
+  color: #34d399;
 }
 
 .amp-row--bench {
@@ -134,11 +134,11 @@
 /* Hover highlight */
 .amp-row:hover td,
 .amp-row:hover .amp-cell--identity {
-  background: #1e1e38;
+  background: #171f2d;
 }
 
 /* MIN column — slightly dimmer */
 .amp-cell--min {
-  color: #8898aa;
+  color: #94a3b8;
   font-size: 0.7rem;
 }

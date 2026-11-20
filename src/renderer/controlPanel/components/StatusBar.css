@@ -2,8 +2,8 @@
 
 /* ---------------------------------------------------------------------------
    Container
-   Background: #0d0d1e (very dark navy)
-   Text: #e0e0e0  → contrast ratio vs #0d0d1e ≈ 11.1:1  ✓ WCAG AA
+   Background: #0b0f17 (very dark navy)
+   Text: #e2e8f0  → contrast ratio vs #0b0f17 ≈ 11.1:1  ✓ WCAG AA
 --------------------------------------------------------------------------- */
 
 .status-bar {
@@ -13,8 +13,8 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 0.5rem 1.25rem;
-  background: #0d0d1e;
-  border-top: 1px solid #1e1e3a;
+  background: #0b0f17;
+  border-top: 1px solid #171f2d;
   font-size: 0.8rem;
   min-height: 2.25rem;
   box-sizing: border-box;
@@ -35,7 +35,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: #a0aab8; /* #a0aab8 on #0d0d1e → contrast ≈ 5.3:1 ✓ WCAG AA */
+  color: #94a3b8; /* #94a3b8 on #0b0f17 → contrast ≈ 5.3:1 ✓ WCAG AA */
 }
 
 /* Status indicator dot — green when connected, grey otherwise */
@@ -44,14 +44,14 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #3ecf6a; /* green dot */
+  background: #34d399; /* green dot */
   flex-shrink: 0;
 }
 
 /* When disconnected the dot turns grey (handled via parent class if needed;
    for now the text message conveys the state) */
 .status-bar--has-warnings .status-bar__dot {
-  background: #eb5757; /* red when any warning is active */
+  background: #ef4444; /* red when any warning is active */
 }
 
 .status-bar__monitor-text {
@@ -75,8 +75,8 @@
 
 /* ---------------------------------------------------------------------------
    Individual warning item
-   Error:   #f87171 on #0d0d1e → contrast ≈ 7.2:1  ✓ WCAG AA
-   Warning: #fbbf24 on #0d0d1e → contrast ≈ 8.5:1  ✓ WCAG AA
+   Error:   #f87171 on #0b0f17 → contrast ≈ 7.2:1  ✓ WCAG AA
+   Warning: #fbbf24 on #0b0f17 → contrast ≈ 8.5:1  ✓ WCAG AA
 --------------------------------------------------------------------------- */
 
 .status-bar__warning {
@@ -137,19 +137,19 @@
 }
 
 .status-bar__dismiss:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
 }
 
 /* ---------------------------------------------------------------------------
    Live Streaming badge (Requirement 33.5)
-   Text: #ff8f8f on #0d0d1e → contrast ≈ 6.4:1 ✓ WCAG AA
+   Text: #fca5a5 on #0b0f17 → contrast ≈ 6.4:1 ✓ WCAG AA
 --------------------------------------------------------------------------- */
 
 .status-bar__streaming {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: #ff8f8f;
+  color: #fca5a5;
   font-weight: 700;
 }
 
@@ -158,7 +158,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ff4d4d; /* live red */
+  background: #ef4444; /* live red */
   flex-shrink: 0;
   animation: status-bar-blink 1.4s ease-in-out infinite;
 }

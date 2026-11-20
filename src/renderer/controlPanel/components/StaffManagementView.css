@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  color: #dce8f5;
-  background: #0d0d14;
+  color: #e2e8f0;
+  background: #0b0f17;
   min-height: 100%;
   font-size: 0.88rem;
 }
@@ -17,15 +17,15 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.9rem 1rem 0.6rem;
-  border-bottom: 1px solid #242432;
-  background: #111119;
+  border-bottom: 1px solid #1e293b;
+  background: #0d121b;
   flex-shrink: 0;
 }
 
 .staff-mgmt__back-btn {
-  background: #1e3a5f;
-  border: 1px solid #2a5080;
-  color: #a0c4e0;
+  background: #273449;
+  border: 1px solid #475569;
+  color: #cbd5e1;
   border-radius: 5px;
   padding: 0.3em 0.85em;
   font-size: 0.82rem;
@@ -35,7 +35,7 @@
   white-space: nowrap;
   font-family: inherit;
 }
-.staff-mgmt__back-btn:hover { background: #254870; }
+.staff-mgmt__back-btn:hover { background: #334155; }
 
 .staff-mgmt__header-info {
   display: flex;
@@ -54,7 +54,7 @@
 
 .staff-mgmt__subtitle {
   font-size: 0.72rem;
-  color: #5a6070;
+  color: #475569;
 }
 
 /* ---- Notification ---- */
@@ -63,9 +63,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.9rem;
-  background: #1a2e40;
-  border-bottom: 1px solid #2a4060;
-  color: #7aaed4;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+  color: #94a3b8;
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -74,7 +74,7 @@
   margin-left: auto;
   background: none;
   border: none;
-  color: #7aaed4;
+  color: #94a3b8;
   cursor: pointer;
   font-size: 1rem;
   padding: 0 0.3rem;
@@ -85,8 +85,8 @@
 /* ---- Add section ---- */
 .staff-mgmt__add-section {
   padding: 0.75rem 0.9rem 0.8rem;
-  border-bottom: 1px solid #242432;
-  background: #0e0e16;
+  border-bottom: 1px solid #1e293b;
+  background: #0b0f17;
   flex-shrink: 0;
 }
 
@@ -95,7 +95,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #5a6880;
+  color: #64748b;
   margin: 0 0 0.5rem;
 }
 
@@ -116,7 +116,7 @@
 .staff-mgmt__label {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #6a7880;
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -124,10 +124,10 @@
 /* ---- Inputs ---- */
 .staff-mgmt__input,
 .staff-mgmt__select {
-  background: #0f0f14;
-  border: 1px solid #2e2e3e;
+  background: #0b0f17;
+  border: 1px solid #273449;
   border-radius: 5px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.85rem;
   font-family: inherit;
   padding: 0.35em 0.55em;
@@ -136,13 +136,13 @@
   min-width: 150px;
 }
 .staff-mgmt__input:focus,
-.staff-mgmt__select:focus { border-color: #5b8dee; }
+.staff-mgmt__select:focus { border-color: #3b82f6; }
 
-.staff-mgmt__input--error { border-color: #eb5757 !important; }
+.staff-mgmt__input--error { border-color: #ef4444 !important; }
 
 .staff-mgmt__field-error {
   font-size: 0.7rem;
-  color: #eb5757;
+  color: #ef4444;
   display: block;
   padding-left: 0.1rem;
 }
@@ -150,7 +150,7 @@
 .staff-mgmt__toggle-custom {
   background: none;
   border: none;
-  color: #5b8dee;
+  color: #3b82f6;
   font-size: 0.7rem;
   font-family: inherit;
   cursor: pointer;
@@ -158,7 +158,7 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.staff-mgmt__toggle-custom:hover { color: #7aaed4; }
+.staff-mgmt__toggle-custom:hover { color: #94a3b8; }
 
 /* ---- Buttons ---- */
 .staff-mgmt__btn {
@@ -176,22 +176,22 @@
 .staff-mgmt__btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .staff-mgmt__btn--add {
-  background: #1e4d2b;
-  border-color: #2a7a40;
-  color: #6fcf97;
+  background: #064e3b;
+  border-color: #047857;
+  color: #34d399;
   align-self: flex-end;
   padding: 0.42em 1em;
 }
-.staff-mgmt__btn--add:hover:not(:disabled) { background: #265e34; }
+.staff-mgmt__btn--add:hover:not(:disabled) { background: #065f46; }
 
 .staff-mgmt__btn--delete {
-  background: #2a1010;
-  border-color: #4a1a1a;
-  color: #eb5757;
+  background: #111723;
+  border-color: #1e293b;
+  color: #ef4444;
   font-size: 0.78rem;
   padding: 0.25em 0.55em;
 }
-.staff-mgmt__btn--delete:hover { background: #3a1414; border-color: #5a2020; }
+.staff-mgmt__btn--delete:hover { background: #171f2d; border-color: #7f1d1d; }
 
 /* ---- List section ---- */
 .staff-mgmt__list-section {
@@ -202,11 +202,11 @@
 
 .staff-mgmt__list-section::-webkit-scrollbar { width: 4px; }
 .staff-mgmt__list-section::-webkit-scrollbar-track { background: transparent; }
-.staff-mgmt__list-section::-webkit-scrollbar-thumb { background: #2e2e3e; border-radius: 2px; }
+.staff-mgmt__list-section::-webkit-scrollbar-thumb { background: #273449; border-radius: 2px; }
 
 .staff-mgmt__empty {
   text-align: center;
-  color: #404050;
+  color: #334155;
   font-size: 0.82rem;
   padding: 2rem 0;
 }
@@ -224,22 +224,22 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #5a6880;
+  color: #64748b;
   padding: 0.4rem 0.6rem;
-  border-bottom: 1px solid #1e1e28;
+  border-bottom: 1px solid #171f2d;
 }
 
 .staff-mgmt__th--actions { text-align: right; }
 
 .staff-mgmt__td {
   padding: 0.55rem 0.6rem;
-  border-bottom: 1px solid #191924;
+  border-bottom: 1px solid #111723;
   vertical-align: middle;
-  color: #c8d8e8;
+  color: #cbd5e1;
 }
 
 .staff-mgmt__td--role {
-  color: #7080a0;
+  color: #64748b;
   font-style: italic;
 }
 
@@ -248,5 +248,5 @@
 }
 
 .staff-mgmt__row:hover .staff-mgmt__td {
-  background: #101018;
+  background: #0d121b;
 }

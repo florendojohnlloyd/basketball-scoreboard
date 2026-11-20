@@ -16,7 +16,7 @@ interface TL {
 }
 
 const KEY = 'timeout-layout-v1'
-const DEF: TL = { mode: 'split', panelWidthPct: 38, panelBgOpacity: 0.95, ringColor: '#4dc9f6', flashColor: '#f4d03f', showScoreBar: true }
+const DEF: TL = { mode: 'split', panelWidthPct: 38, panelBgOpacity: 0.95, ringColor: '#93c5fd', flashColor: '#fcd34d', showScoreBar: true }
 
 function load(): TL {
   try { const r = localStorage.getItem(KEY); if (r) return { ...DEF, ...JSON.parse(r) } } catch {}
@@ -59,14 +59,14 @@ export function TimeoutSettings(): React.ReactElement {
 
       {tl.mode === 'split' && (
         <div className="to-settings__group">
-          <label className="to-settings__label">Panel Width &nbsp;<strong style={{ color: '#ffd21c' }}>{tl.panelWidthPct}%</strong></label>
+          <label className="to-settings__label">Panel Width &nbsp;<strong style={{ color: '#fcd34d' }}>{tl.panelWidthPct}%</strong></label>
           <input type="range" min={20} max={80} step={2} value={tl.panelWidthPct}
             onChange={e => set({ panelWidthPct: Number(e.target.value) })} className="to-settings__range" />
         </div>
       )}
 
       <div className="to-settings__group">
-        <label className="to-settings__label">Background Opacity &nbsp;<strong style={{ color: '#ffd21c' }}>{Math.round(tl.panelBgOpacity * 100)}%</strong></label>
+        <label className="to-settings__label">Background Opacity &nbsp;<strong style={{ color: '#fcd34d' }}>{Math.round(tl.panelBgOpacity * 100)}%</strong></label>
         <input type="range" min={0} max={1} step={0.05} value={tl.panelBgOpacity}
           onChange={e => set({ panelBgOpacity: Number(e.target.value) })} className="to-settings__range" />
       </div>

@@ -1,316 +1,465 @@
 /* ═══════════════════════════════════════════════════════════════════
-   LoginScreen Styles — Luxury Multi-Sport Tech Theme (Requirement 28)
-   Optimized for 60-120 FPS GPU-accelerated silky smooth animations
+   LoginScreen — sports arena theme (Requirement 28)
+   Brand red (Fitness Exclusive), toned down: no neon, soft light only.
+   Motion: sweeping arena spotlights, perspective court floor, a ball that
+   dribbles beside the card and is shot at the hoop on submit.
    ═══════════════════════════════════════════════════════════════════ */
 
-/* ── Ultra-Smooth GPU Keyframes (Transform & Opacity Only) ── */
-
-@keyframes smoothCardEntrance {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 48px, 0) scale(0.93);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes smoothFadeUp {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 20px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes cardNeonBreathe {
-  0%, 100% {
-    box-shadow:
-      0 24px 64px rgba(0, 0, 0, 0.85),
-      0 0 28px rgba(255, 69, 0, 0.25),
-      0 0 0 1px rgba(255, 69, 0, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    border-top-color: #ff4500;
-  }
-  50% {
-    box-shadow:
-      0 28px 75px rgba(0, 0, 0, 0.9),
-      0 0 45px rgba(255, 75, 10, 0.45),
-      0 0 0 1px rgba(255, 100, 20, 0.5),
-      inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    border-top-color: #ff6a00;
-  }
-}
-
-@keyframes smoothLogoPulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.025);
-  }
-}
-
-@keyframes spinnerRotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes livePulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.8); }
-}
-
-@keyframes cyberGridShift {
-  0% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(40px, 40px, 0); }
-}
-
-@keyframes floatOrb1 {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(24px, 18px, 0) scale(1.08); }
-  100% { transform: translate3d(-18px, 12px, 0) scale(0.96); }
-}
-
-@keyframes floatOrb2 {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(25px, -20px, 0) scale(1.06); }
-  100% { transform: translate3d(-15px, 15px, 0) scale(0.94); }
-}
-
-@keyframes floatOrb3 {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-20px, -18px, 0) scale(1.06); }
-  100% { transform: translate3d(18px, 15px, 0) scale(0.96); }
-}
-
-@keyframes shimmerSweep {
-  0% { transform: translate3d(-120%, 0, 0) skewX(-20deg); }
-  35%, 100% { transform: translate3d(220%, 0, 0) skewX(-20deg); }
-}
-
-/* ── Container ── */
-
 .login-screen {
+  --brand: #c43a3a;
+  --brand-hi: #e05a5a;
+  --brand-lo: #9a2c2c;
+
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
   width: 100%;
-  background:
-    radial-gradient(circle at 50% 12%, rgba(255, 65, 0, 0.18), transparent 55%),
-    radial-gradient(circle at 15% 85%, rgba(14, 165, 233, 0.1), transparent 50%),
-    radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.1), transparent 50%),
-    linear-gradient(145deg, #060911 0%, #0c1220 50%, #060913 100%);
-  padding: 24px;
-  position: relative;
-  overflow: hidden;
+  padding: 32px 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
   box-sizing: border-box;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, #1a2232 0%, #0b0f17 60%, #07090e 100%);
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
 }
 
-/* Ambient glowing floating cyber orbs */
-.login-screen__orb {
+/* ── Arena backdrop ── */
+.login-arena {
   position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
+  inset: 0;
   pointer-events: none;
   z-index: 0;
-  will-change: transform;
 }
 
-.login-screen__orb--1 {
-  width: 460px;
-  height: 460px;
-  top: -120px;
-  left: calc(50% - 230px);
-  background: radial-gradient(circle, rgba(255, 69, 0, 0.45) 0%, rgba(255, 110, 0, 0.15) 60%, transparent 80%);
-  animation: floatOrb1 10s ease-in-out infinite alternate;
-}
-
-.login-screen__orb--2 {
-  width: 380px;
-  height: 380px;
-  bottom: -80px;
-  left: 6%;
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.35) 0%, rgba(59, 130, 246, 0.1) 60%, transparent 80%);
-  animation: floatOrb2 12s ease-in-out infinite alternate;
-}
-
-.login-screen__orb--3 {
-  width: 360px;
-  height: 360px;
-  bottom: -60px;
-  right: 6%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.3) 0%, rgba(217, 119, 6, 0.1) 60%, transparent 80%);
-  animation: floatOrb3 11s ease-in-out infinite alternate;
-}
-
-/* Subtle sports tech grid background */
-.login-screen::before {
-  content: '';
+.login-arena__beam {
   position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 38px 38px;
-  pointer-events: none;
-  animation: cyberGridShift 50s linear infinite;
-  will-change: transform;
+  top: -20%;
+  width: 46vw;
+  height: 140%;
+  background: linear-gradient(180deg, rgba(255, 244, 214, 0.11) 0%, rgba(255, 244, 214, 0.03) 55%, transparent 80%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  filter: blur(6px);
+}
+.login-arena__beam--left  { left: 2%;  animation: loginBeamLeft 9s ease-in-out infinite alternate; }
+.login-arena__beam--right { right: 2%; animation: loginBeamRight 11s ease-in-out infinite alternate; }
+@keyframes loginBeamLeft  { from { transform: rotate(-22deg); } to { transform: rotate(8deg); } }
+@keyframes loginBeamRight { from { transform: rotate(20deg); }  to { transform: rotate(-10deg); } }
+
+.login-arena__floor {
+  position: absolute;
+  left: 50%;
+  bottom: -14vh;
+  width: 130vw;
+  height: 58vh;
+  transform: translateX(-50%) perspective(900px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  background: linear-gradient(180deg, rgba(196, 122, 58, 0.04), rgba(196, 122, 58, 0.12));
+  border-radius: 6px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+}
+.login-arena__floor svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgba(226, 232, 240, 0.16);
+  stroke-width: 4;
 }
 
-/* ── Main Glassmorphic Card ── */
-
+/* ── Card ── */
 .login-screen__card {
   position: relative;
-  background: rgba(15, 21, 33, 0.94);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-top: 3px solid #ff4500;
-  border-radius: 20px;
-  padding: 38px 34px;
-  max-width: 410px;
-  width: 100%;
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.85),
-    0 0 28px rgba(255, 69, 0, 0.25),
-    0 0 0 1px rgba(255, 69, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  animation:
-    smoothCardEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-    cardNeonBreathe 4s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  z-index: 1;
+  width: 100%;
+  max-width: 580px;
+  padding: 180px 56px 44px;
   box-sizing: border-box;
+  background: rgba(17, 23, 35, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 3px solid var(--brand);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: loginCardIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes loginCardIn {
+  from { opacity: 0; transform: translate3d(0, 40px, 0) scale(0.95); }
+  to   { opacity: 1; transform: none; }
+}
+/* re-keyed after a miss → shake like a ball off the rim */
+.login-screen__card[data-shake='true'] {
+  animation: loginShake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes loginShake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+.login-screen__card.is-scored {
+  animation: loginCardOut 0.35s ease-in 0.5s both;
+}
+@keyframes loginCardOut {
+  to { opacity: 0; transform: translate3d(0, -16px, 0) scale(1.03); }
 }
 
-/* Brand logo and badge */
+/* ── Playable hoop (LoginCourt) ── */
+.login-court {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 168px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.login-hoop {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 128px;
+  height: 100px;
+  margin-left: -64px;
+}
+.login-hoop__board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 128px;
+  height: 58px;
+  border: 3px solid rgba(226, 232, 240, 0.55);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  box-sizing: border-box;
+}
+.login-hoop__board::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 44px;
+  height: 26px;
+  margin-left: -22px;
+  border: 3px solid rgba(226, 232, 240, 0.5);
+  border-bottom: none;
+}
+.login-hoop__rim {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  width: 64px;
+  height: 7px;
+  margin-left: -32px;
+  border-radius: 4px;
+  background: #d9622b;
+  z-index: 3;
+  transition: background 0.3s ease;
+}
+.login-hoop__net {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  width: 56px;
+  height: 36px;
+  margin-left: -28px;
+  background:
+    repeating-linear-gradient(60deg, rgba(226, 232, 240, 0.6) 0 1.5px, transparent 1.5px 9px),
+    repeating-linear-gradient(-60deg, rgba(226, 232, 240, 0.6) 0 1.5px, transparent 1.5px 9px);
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+  transform-origin: 50% 0;
+  z-index: 3;
+}
+.login-hoop__net.is-swish { animation: loginSwish 0.5s ease-out 0.05s; }
+@keyframes loginSwish {
+  0%   { transform: scaleY(1); }
+  40%  { transform: scaleY(1.5) scaleX(0.8); }
+  100% { transform: scaleY(1); }
+}
+
+/* Fire on the rim after a make */
+.login-hoop__fire {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 96px;
+  height: 60px;
+  margin-left: -48px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.4, 0.2);
+  transform-origin: 50% 100%;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.login-hoop.is-fire .login-hoop__fire { opacity: 1; transform: scale(1); }
+.login-hoop.is-fire .login-hoop__rim { background: #ffb347; }
+.login-hoop__flame {
+  position: absolute;
+  bottom: 0;
+  border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  transform-origin: 50% 100%;
+  mix-blend-mode: screen;
+  animation: loginFlicker 0.36s ease-in-out infinite alternate;
+}
+.login-hoop__flame--1 { left: 2px;  width: 30px; height: 40px; background: radial-gradient(ellipse at 50% 85%, #ff8a1f 0%, #e5401a 50%, rgba(170, 30, 20, 0) 75%); }
+.login-hoop__flame--2 { left: 18px; width: 30px; height: 54px; background: radial-gradient(ellipse at 50% 85%, #ffd36a 0%, #ff8a1f 45%, rgba(229, 64, 26, 0) 75%); animation-duration: 0.3s; animation-direction: alternate-reverse; }
+.login-hoop__flame--3 { left: 33px; width: 30px; height: 60px; background: radial-gradient(ellipse at 50% 85%, #fff4c2 0%, #ffd36a 35%, #ff8a1f 60%, rgba(229, 64, 26, 0) 80%); animation-duration: 0.26s; }
+.login-hoop__flame--4 { left: 48px; width: 30px; height: 52px; background: radial-gradient(ellipse at 50% 85%, #ffd36a 0%, #ff8a1f 45%, rgba(229, 64, 26, 0) 75%); animation-duration: 0.33s; animation-direction: alternate-reverse; }
+.login-hoop__flame--5 { left: 64px; width: 30px; height: 40px; background: radial-gradient(ellipse at 50% 85%, #ff8a1f 0%, #e5401a 50%, rgba(170, 30, 20, 0) 75%); animation-duration: 0.4s; }
+@keyframes loginFlicker {
+  0%   { transform: scale(1, 1) skewX(0deg); opacity: 0.9; }
+  50%  { transform: scale(0.92, 1.1) skewX(-5deg); opacity: 1; }
+  100% { transform: scale(1.05, 0.94) skewX(5deg); opacity: 0.85; }
+}
+.login-hoop__ember {
+  position: absolute;
+  bottom: 18px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffc15a;
+  opacity: 0;
+}
+.login-hoop.is-fire .login-hoop__ember { animation: loginEmber 1.1s ease-out infinite; }
+.login-hoop__ember--1 { left: 26px; }
+.login-hoop__ember--2 { left: 50px; animation-delay: 0.35s !important; }
+.login-hoop__ember--3 { left: 68px; animation-delay: 0.7s !important; }
+@keyframes loginEmber {
+  0%   { opacity: 0; transform: translate(0, 0) scale(1); }
+  15%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(6px, -56px) scale(0.3); }
+}
+
+/* Labels */
+.login-court__hint {
+  position: absolute;
+  right: 22px;
+  top: 128px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+  animation: loginHint 2.4s ease-in-out infinite;
+}
+@keyframes loginHint { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.login-court__result {
+  position: absolute;
+  left: 50%;
+  top: 104px;
+  transform: translateX(-50%);
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ffd36a;
+  white-space: nowrap;
+  animation: loginResult 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes loginResult {
+  0%   { opacity: 0; transform: translate(-50%, 8px) scale(0.7); }
+  20%  { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  70%  { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -14px) scale(1); }
+}
+.login-court__onfire {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #1c1203;
+  background: #e8a33a;
+  border-radius: 999px;
+  padding: 4px 10px;
+  animation: loginFadeUp 0.3s ease both;
+}
+
+/* The ball: positioned by transform from LoginCourt; draggable by mouse or touch */
+.login-ball {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 52px;
+  height: 52px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  z-index: 5;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+.login-ball--drag { cursor: grabbing; }
+.login-ball--fly { pointer-events: none; }
+.login-ball__sprite {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  line-height: 1;
+  transform-origin: 50% 100%;
+  user-select: none;
+}
+.login-ball__shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  width: 36px;
+  height: 8px;
+  margin-left: -18px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  filter: blur(2px);
+}
+/* resting: dribble on the spot (faster while typing) */
+.login-ball--rest .login-ball__sprite { animation: loginDribble 1s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+.login-ball--rest .login-ball__shadow { animation: loginDribbleShadow 1s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+.login-court.is-typing .login-ball--rest .login-ball__sprite,
+.login-court.is-typing .login-ball--rest .login-ball__shadow { animation-duration: 0.45s; }
+.login-ball--rest.is-lifted .login-ball__sprite { animation: loginShotHold 0.9s ease-in-out infinite alternate; }
+.login-ball--drag .login-ball__shadow,
+.login-ball--fly .login-ball__shadow { opacity: 0; }
+@keyframes loginDribble {
+  0%, 100% { transform: translateY(-22px) scale(1, 1); }
+  48%, 52% { transform: translateY(14px) scale(1.08, 0.9); }
+}
+@keyframes loginDribbleShadow {
+  0%, 100% { transform: scale(0.5); opacity: 0.3; }
+  50%      { transform: scale(1);   opacity: 0.7; }
+}
+@keyframes loginShotHold {
+  from { transform: translateY(-20px) scale(1); }
+  to   { transform: translateY(-28px) scale(1.05); }
+}
+/* tap feedback on touch screens */
+.login-ball--drag .login-ball__sprite { transform: scale(1.06); }
+
+/* ── Brand ── */
 .login-screen__brand {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  margin-bottom: 20px;
-  animation: smoothFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
-  will-change: transform, opacity;
+  margin-bottom: 18px;
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
 }
-
+@keyframes loginFadeUp {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to   { opacity: 1; transform: none; }
+}
 .login-screen__logo-wrap {
-  width: 270px;
-  height: 72px;
+  width: 100%;
+  max-width: 420px;
+  height: 108px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-
 .login-screen__brand-img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 0 18px rgba(255, 60, 0, 0.65)) drop-shadow(0 0 30px rgba(255, 255, 255, 0.25));
-  animation: smoothLogoPulse 4s ease-in-out infinite;
-  will-change: transform;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.55));
 }
-
 .login-screen__badge {
-  font-size: 0.64rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #ffaa00;
-  background: rgba(255, 170, 0, 0.12);
-  border: 1px solid rgba(255, 170, 0, 0.35);
+  color: #f0a3a3;
+  background: rgba(196, 58, 58, 0.12);
+  border: 1px solid rgba(196, 58, 58, 0.4);
   border-radius: 20px;
-  padding: 3px 12px;
-  box-shadow: 0 0 12px rgba(255, 170, 0, 0.18);
+  padding: 5px 16px;
 }
 
 .login-screen__title {
   color: #ffffff;
-  font-size: 1.45rem;
+  font-size: 2.1rem;
   font-weight: 900;
-  letter-spacing: -0.01em;
-  margin: 0;
+  margin: 6px 0 0;
   text-align: center;
-  animation: smoothFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
-  will-change: transform, opacity;
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
 }
-
 .login-screen__subtitle {
-  color: #8fa0b5;
-  font-size: 0.8rem;
+  color: #94a3b8;
+  font-size: 0.95rem;
   font-weight: 600;
-  margin: 4px 0 24px 0;
+  margin: 6px 0 28px;
   text-align: center;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  animation: smoothFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
-  will-change: transform, opacity;
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
 }
 
-/* Spinner for loading state */
-.login-screen__spinner {
-  width: 40px;
-  height: 40px;
-  margin: 20px auto 10px auto;
-  border: 3px solid rgba(255, 255, 255, 0.1);
-  border-top-color: #ff5500;
-  border-radius: 50%;
-  animation: spinnerRotate 0.8s linear infinite;
+/* ── Loading ── */
+.login-screen__loading-box {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
-
 .login-screen__loading {
-  color: #8fa0b5;
+  color: #94a3b8;
   font-size: 0.85rem;
-  text-align: center;
-  padding: 8px 0 20px 0;
   font-weight: 500;
 }
 
-/* ── Form Controls ── */
+/* Bouncing-ball loader (button + loading screen) */
+.login-dribble {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 18px;
+}
+.login-dribble i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e0632a;
+  animation: loginDots 0.6s cubic-bezier(0.5, 0, 0.5, 1) infinite alternate;
+}
+.login-dribble i:nth-child(2) { animation-delay: 0.15s; }
+.login-dribble i:nth-child(3) { animation-delay: 0.3s; }
+.login-screen__submit .login-dribble i { background: #ffffff; }
+.login-dribble--lg { height: 34px; gap: 8px; }
+.login-dribble--lg i { width: 14px; height: 14px; }
+@keyframes loginDots {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-10px); }
+}
 
+/* ── Form ── */
 .login-screen__form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
-
 .login-screen__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
-
-.login-screen__field--username {
-  animation: smoothFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
-  will-change: transform, opacity;
-}
-
-.login-screen__field--password {
-  animation: smoothFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.40s both;
-  will-change: transform, opacity;
-}
-
+.login-screen__field--username { animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both; }
+.login-screen__field--password { animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.40s both; }
 .login-screen__field label {
   color: #cbd5e1;
-  font-size: 0.74rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  transition: color 0.2s ease;
 }
+.login-screen__field:focus-within label { color: #f0a3a3; }
 
 .login-screen__input-wrapper {
   position: relative;
@@ -318,44 +467,44 @@
   align-items: center;
   width: 100%;
 }
+/* underline that sweeps in from the left on focus */
+.login-screen__input-wrapper::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.login-screen__input-wrapper:focus-within::after { transform: scaleX(1); }
 
 .login-screen__field input {
   width: 100%;
-  background: rgba(8, 12, 20, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 10px;
+  background: rgba(11, 15, 23, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
   color: #ffffff;
-  font-size: 0.92rem;
+  font-size: 1.15rem;
   font-weight: 500;
-  padding: 12px 14px;
+  padding: 18px 18px;
+  min-height: 62px;
   box-sizing: border-box;
   outline: none;
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
-
-.login-screen__input-wrapper input {
-  padding-right: 44px;
-}
-
+.login-screen__input-wrapper input { padding-right: 60px; }
 .login-screen__field input:focus {
-  border-color: #ff5500;
-  background: rgba(12, 18, 30, 0.98);
-  box-shadow:
-    0 0 0 3px rgba(255, 85, 0, 0.25),
-    inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  border-color: rgba(196, 58, 58, 0.6);
+  background: rgba(13, 18, 27, 0.98);
 }
+.login-screen__field input::placeholder { color: #475569; }
+.login-screen__field input:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.login-screen__field input::placeholder {
-  color: #4b5d73;
-}
-
-.login-screen__field input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* Toggle password visibility button */
 .login-screen__toggle-pwd {
   position: absolute;
   right: 10px;
@@ -368,28 +517,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
-  border-radius: 6px;
+  padding: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
   transition: color 0.15s, background-color 0.15s;
 }
+.login-screen__toggle-pwd:hover { color: #f1f5f9; background: rgba(255, 255, 255, 0.08); }
 
-.login-screen__toggle-pwd:hover {
-  color: #f1f5f9;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-/* Visual password requirements for Admin setup */
+/* Password requirements (setup) */
 .login-screen__reqs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px 12px;
-  margin-top: 2px;
   padding: 8px 12px;
   background: rgba(0, 0, 0, 0.25);
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
-
 .login-screen__req-item {
   font-size: 0.72rem;
   color: #64748b;
@@ -398,153 +543,1092 @@
   gap: 6px;
   transition: color 0.2s ease;
 }
-
-.login-screen__req-item--valid {
-  color: #4ade80;
-  font-weight: 700;
-}
+.login-screen__req-item--valid { color: #4fbf8f; font-weight: 700; }
 
 /* Alerts */
-.login-screen__error {
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  border-left: 4px solid #ef4444;
-  border-radius: 8px;
-  color: #fca5a5;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 10px 14px;
-  line-height: 1.4;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);
-}
-
+.login-screen__caps,
+.login-screen__error,
 .login-screen__lockout {
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  border-left: 4px solid #f59e0b;
   border-radius: 8px;
-  color: #fde68a;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 10px 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 12px 16px;
   line-height: 1.4;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.2);
+  animation: loginFadeUp 0.3s ease both;
+}
+.login-screen__caps {
+  background: rgba(201, 139, 38, 0.1);
+  border: 1px solid rgba(201, 139, 38, 0.35);
+  color: #e6c27a;
+  padding: 7px 12px;
+  font-size: 0.76rem;
+}
+.login-screen__error {
+  background: rgba(196, 58, 58, 0.12);
+  border: 1px solid rgba(196, 58, 58, 0.35);
+  border-left: 4px solid var(--brand);
+  color: #f0a3a3;
+}
+.login-screen__lockout {
+  background: rgba(201, 139, 38, 0.12);
+  border: 1px solid rgba(201, 139, 38, 0.35);
+  border-left: 4px solid #c98b26;
+  color: #e6c27a;
+  font-weight: 700;
 }
 
-/* ── Submit Button ── */
-
+/* ── Submit ── */
 .login-screen__submit {
   position: relative;
   overflow: hidden;
   margin-top: 10px;
-  padding: 15px 22px;
-  background: linear-gradient(135deg, #ff4500 0%, #e03200 50%, #c42600 100%);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
+  padding: 20px 24px;
+  min-height: 68px;
+  background: var(--brand);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
   color: #ffffff;
-  font-size: 1rem;
+  font-size: 1.2rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow:
-    0 8px 24px rgba(255, 69, 0, 0.42),
-    0 0 16px rgba(255, 69, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   touch-action: manipulation;
   user-select: none;
-  animation: smoothFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.48s both;
-  will-change: transform;
+  transition: background 0.2s ease, transform 0.15s ease;
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.48s both;
 }
-
-.login-screen__submit-shimmer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  animation: shimmerSweep 3.5s ease-in-out infinite;
-  pointer-events: none;
-  will-change: transform;
+.login-screen__submit-text { position: relative; z-index: 1; }
+/* ball rolls in on hover */
+.login-screen__submit-ball {
+  display: inline-block;
+  font-size: 1.05rem;
+  opacity: 0;
+  width: 0;
+  transform: translateX(-24px) rotate(-180deg);
+  transition: opacity 0.25s ease, width 0.25s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
-.login-screen__submit-text {
-  position: relative;
-  z-index: 1;
+@media (hover: hover) {
+.login-screen__submit:hover:not(:disabled) { background: var(--brand-hi); transform: translate3d(0, -2px, 0) !important; }
+.login-screen__submit:hover:not(:disabled) .login-screen__submit-ball {
+  opacity: 1;
+  width: 1.2em;
+  transform: translateX(0) rotate(0deg);
 }
-
-.login-screen__submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ff5714 0%, #f03a00 50%, #d82c00 100%);
-  box-shadow:
-    0 12px 32px rgba(255, 69, 0, 0.6),
-    0 0 25px rgba(255, 69, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  transform: translate3d(0, -2px, 0) !important;
 }
-
-.login-screen__submit:active:not(:disabled) {
-  transform: translate3d(0, 1px, 0) !important;
-  box-shadow: 0 4px 14px rgba(255, 69, 0, 0.35);
+@media (hover: none) {
+  .login-screen__submit .login-screen__submit-ball { opacity: 1; width: 1.2em; transform: none; }
 }
-
-.login-screen__submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  filter: grayscale(0.4);
-}
+.login-screen__submit:active:not(:disabled) { transform: translate3d(0, 1px, 0) scale(0.98) !important; background: var(--brand-lo); }
+.login-screen__submit:focus-visible { outline: 2px solid #f0a3a3; outline-offset: 2px; }
+.login-screen__submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.login-screen__submit.is-busy:disabled { opacity: 0.9; }
 
 .login-screen__hint {
   color: #64748b;
   font-size: 0.72rem;
-  margin: 16px 0 0 0;
+  margin: 16px 0 0;
   text-align: center;
   line-height: 1.4;
 }
 
-/* ── Footer Security Badge ── */
-
+/* ── Footer ── */
 .login-screen__footer {
-  margin-top: 24px;
+  margin-top: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: #64748b;
-  letter-spacing: 0.03em;
-  animation: smoothFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.56s both;
-  will-change: transform, opacity;
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.56s both;
 }
-
 .login-screen__footer-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
-  animation: livePulse 2s ease-in-out infinite;
+  background: #1f7a57;
+  animation: loginLive 2s ease-in-out infinite;
+}
+@keyframes loginLive {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
 }
 
 .login-screen__logout-btn {
   background: transparent;
-  border: 1px solid #555;
+  border: 1px solid #475569;
   border-radius: 6px;
-  color: #c0c8d4;
+  color: #cbd5e1;
   cursor: pointer;
   font-size: 0.75rem;
   padding: 5px 12px;
   transition: all 0.2s ease;
 }
-
 .login-screen__logout-btn:hover {
-  background: rgba(220, 50, 50, 0.2);
-  border-color: #ef4444;
-  color: #fca5a5;
+  background: rgba(196, 58, 58, 0.2);
+  border-color: var(--brand);
+  color: #f0a3a3;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-arena__beam,
+  .login-ball__sprite,
+  .login-ball__shadow,
+  .login-hoop__flame,
+  .login-dribble i { animation: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Full-screen sports layout (overrides the earlier card layout)
+   Left: the court — hoop, playable ball, logo, shot counter.
+   Right: the login form. Fits the window; no scrolling.
+   ═══════════════════════════════════════════════════════════════════ */
+.login-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(440px, 1fr);
+  align-items: stretch;
+  justify-content: stretch;
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ── Court side ── */
+.login-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, rgba(255, 236, 200, 0.07), transparent 70%),
+    linear-gradient(180deg, #121a29 0%, #0e1420 58%, #17130d 100%);
+}
+.login-hero .login-arena__beam { width: 38vw; }
+.login-hero .login-arena__floor {
+  width: 120%;
+  height: 52%;
+  bottom: -6%;
+  background: linear-gradient(180deg, rgba(196, 122, 58, 0.05), rgba(196, 122, 58, 0.16));
+}
+
+.login-hero__brand {
+  position: absolute;
+  top: clamp(20px, 4vh, 40px);
+  left: clamp(24px, 3vw, 48px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+.login-hero__logo {
+  width: clamp(220px, 20vw, 340px);
+  height: auto;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.55));
+}
+.login-hero__badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #f0a3a3;
+  background: rgba(196, 58, 58, 0.12);
+  border: 1px solid rgba(196, 58, 58, 0.4);
+  border-radius: 999px;
+  padding: 4px 14px;
+}
+
+/* LED shot counter, top right — counts the shots you make on the court */
+.login-hero__board {
+  position: absolute;
+  top: clamp(20px, 4vh, 40px);
+  right: clamp(24px, 3vw, 48px);
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #05070b;
+  border: 1px solid #273449;
+  border-radius: 10px;
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+.login-hero__board > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 14px;
+  background: #0b0f17;
+  border-radius: 7px;
+}
+.login-hero__board span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #64748b;
+}
+.login-hero__board b {
+  font-family: var(--font-led, 'Cursed Timer ULiL', monospace);
+  font-size: 2rem;
+  line-height: 1;
+  color: #f59e0b;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.login-hero__copy {
+  position: absolute;
+  left: clamp(24px, 3vw, 48px);
+  bottom: clamp(24px, 6vh, 64px);
+  z-index: 2;
+  pointer-events: none;
+  animation: loginFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+.login-hero__headline {
+  margin: 0;
+  font-size: clamp(2.4rem, 5.2vw, 4.6rem);
+  line-height: 0.92;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+.login-hero__headline::after {
+  content: '';
+  display: block;
+  width: 72px;
+  height: 5px;
+  margin-top: 14px;
+  border-radius: 3px;
+  background: var(--brand);
+}
+.login-hero__tag {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+}
+
+/* Court fills the whole left side: hoop up top, ball lower right */
+.login-hero .login-court { inset: 0; height: auto; z-index: 3; }
+.login-hero .login-hoop {
+  top: clamp(90px, 14vh, 150px);
+  transform: scale(1.75);
+  transform-origin: 50% 0;
+}
+.login-hero .login-ball { width: 80px; height: 80px; }
+.login-hero .login-ball__sprite { font-size: 68px; }
+.login-hero .login-ball__shadow { width: 56px; margin-left: -28px; bottom: -26px; height: 10px; }
+.login-hero .login-court__hint {
+  top: auto;
+  right: 14%;
+  bottom: 26%;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+.login-hero .login-court__result {
+  top: calc(clamp(90px, 14vh, 150px) + 200px);
+  font-size: 1.8rem;
+}
+.login-hero .login-court__onfire {
+  left: auto;
+  top: calc(clamp(20px, 4vh, 40px) + 82px);
+  right: clamp(24px, 3vw, 48px);
+  font-size: 0.85rem;
+  padding: 6px 14px;
+}
+
+/* ── Form side ── */
+.login-side {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: clamp(20px, 4vh, 48px) clamp(28px, 4vw, 64px);
+  background: #0d121b;
+  border-left: 1px solid #1e293b;
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.login-side::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--brand);
+}
+.login-side .login-screen__card {
+  max-width: 470px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.login-side .login-screen__brand { align-items: flex-start; margin-bottom: clamp(8px, 2vh, 18px); }
+.login-side .login-screen__title { text-align: left; font-size: clamp(1.8rem, 3.6vh, 2.4rem); margin: 0; }
+.login-side .login-screen__subtitle { text-align: left; margin: 6px 0 clamp(14px, 3vh, 30px); }
+.login-side .login-screen__form { gap: clamp(10px, 2vh, 20px); }
+.login-side .login-screen__field input { min-height: clamp(48px, 6.4vh, 62px); padding-top: 0; padding-bottom: 0; }
+.login-side .login-screen__submit { min-height: clamp(54px, 7vh, 68px); padding-top: 0; padding-bottom: 0; }
+.login-side .login-screen__footer { justify-content: flex-start; margin-top: clamp(12px, 2.4vh, 22px); }
+.login-side .login-screen__hint { text-align: left; margin-top: 10px; }
+.login-side .login-screen__reqs { padding: 6px 12px; }
+
+/* Narrow windows: court on top, form below (still no page scroll) */
+@media (max-width: 960px) {
+  .login-screen { grid-template-columns: 1fr; grid-template-rows: 38vh 1fr; }
+  .login-hero__copy, .login-hero__board { display: none; }
+  .login-side { border-left: none; border-top: 1px solid #1e293b; }
+  .login-hero .login-hoop { top: 70px; transform: scale(1.3); }
+}
+/* Short windows: tighten the form */
+@media (max-height: 760px) {
+  .login-side .login-screen__subtitle { display: none; }
+  .login-side .login-screen__hint { display: none; }
+}
+
+/* ── Login game levels ── */
+.login-hero .login-hoop { transform: scale(var(--hoop-scale, 1.75)); }
+.login-hoop.is-moving { animation: loginHoopSlide var(--slide-dur, 3s) ease-in-out infinite alternate; }
+.login-hoop.is-frozen { animation-play-state: paused; }
+@keyframes loginHoopSlide {
+  from { translate: calc(var(--slide-amp, 0px) * -1) 0; }
+  to   { translate: var(--slide-amp, 0px) 0; }
+}
+.login-court__level {
+  position: absolute;
+  left: 50%;
+  top: calc(clamp(90px, 14vh, 150px) - 52px);
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #05070b;
+  border: 1px solid #334155;
+  color: #f5b342;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  animation: loginFadeUp 0.4s ease both;
+}
+.login-hero__board > div.is-level b { color: #6fcf9f; }
+
+/* ── Ball on fire (3+ makes in a row) ── */
+.login-ball__flames {
+  position: absolute;
+  inset: -36px -14px 10px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.4);
+  transform-origin: 50% 85%;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.login-ball.is-onfire .login-ball__flames { opacity: 1; transform: scale(1); }
+.login-ball__flames i {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  transform-origin: 50% 100%;
+  mix-blend-mode: screen;
+  animation: loginFlicker 0.3s ease-in-out infinite alternate;
+}
+.login-ball__flames i:nth-child(1) { width: 96px; height: 118px; margin-left: -48px; background: radial-gradient(ellipse at 50% 80%, #ff8a1f 0%, #e5401a 45%, rgba(170, 30, 20, 0) 72%); }
+.login-ball__flames i:nth-child(2) { width: 70px; height: 96px; margin-left: -35px; background: radial-gradient(ellipse at 50% 80%, #ffd36a 0%, #ff8a1f 50%, rgba(229, 64, 26, 0) 75%); animation-duration: 0.24s; animation-direction: alternate-reverse; }
+.login-ball__flames i:nth-child(3) { width: 40px; height: 60px; margin-left: -20px; bottom: 8px; background: radial-gradient(ellipse at 50% 85%, #fff4c2 0%, #ffd36a 55%, rgba(255, 138, 31, 0) 80%); animation-duration: 0.2s; }
+.login-ball.is-onfire .login-ball__sprite { filter: saturate(1.25) brightness(1.08); }
+.login-ball__emoji { position: relative; z-index: 1; line-height: 1; }
+/* level + on-fire chips stacked under the LED board (top right) */
+.login-hero .login-court__level {
+  left: auto;
+  right: clamp(24px, 3vw, 48px);
+  top: calc(clamp(20px, 4vh, 40px) + 84px);
+  transform: none;
+}
+.login-hero .login-court__onfire { top: calc(clamp(20px, 4vh, 40px) + 124px); }
+
+/* ── Flame trail (overrides): the flames are steered from JS while the ball moves ── */
+.login-ball__flames {
+  transform: none;
+  transform-origin: 50% 72%;
+  transition: opacity 0.3s ease;
+  will-change: transform;
+}
+.login-ball.is-onfire .login-ball__flames { transform: none; }
+.login-ball__flames i:nth-child(4) {
+  width: 120px; height: 150px; margin-left: -60px; bottom: -10px;
+  background: radial-gradient(ellipse at 50% 78%, rgba(255, 120, 30, 0.55) 0%, rgba(200, 40, 20, 0.25) 45%, rgba(120, 20, 10, 0) 70%);
+  animation-duration: 0.45s;
+  filter: blur(4px);
+}
+.login-ball__emoji { display: inline-block; will-change: transform; }
+
+/* sparks left behind by the flaming ball */
+.login-ember {
+  position: absolute;
+  width: var(--sz, 6px);
+  height: var(--sz, 6px);
+  margin: calc(var(--sz, 6px) / -2) 0 0 calc(var(--sz, 6px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff4c2 0%, #ffb347 45%, rgba(229, 64, 26, 0) 75%);
+  pointer-events: none;
+  z-index: 4;
+  animation: loginEmberTrail 0.7s ease-out forwards;
+}
+@keyframes loginEmberTrail {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx, 0), -30px) scale(0.2); }
+}
+@media (prefers-reduced-motion: reduce) { .login-ember { display: none; } }
+
+/* ── Flame puffs (trail of the flaming ball) ── */
+.login-flame-p {
+  position: absolute;
+  width: var(--sz, 40px);
+  height: calc(var(--sz, 40px) * 1.25);
+  margin: calc(var(--sz, 40px) * -0.62) 0 0 calc(var(--sz, 40px) / -2);
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: radial-gradient(ellipse at 50% 65%, #fff1b8 0%, #ffc34d 22%, #ff7a1a 48%, rgba(214, 48, 20, 0.55) 66%, rgba(140, 20, 10, 0) 78%);
+  mix-blend-mode: screen;
+  filter: blur(1.5px);
+  pointer-events: none;
+  z-index: 4;
+  animation: loginFlamePuff var(--life, 450ms) cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+@keyframes loginFlamePuff {
+  0%   { opacity: 0.95; transform: translate(0, 0) scale(1) rotate(0deg); }
+  60%  { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(var(--dx, 0), var(--rise, -40px)) scale(0.25) rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) { .login-flame-p { display: none; } }
+
+/* ── Comet flames (logo-style tongues, replaces the round glow + puffs) ── */
+.login-ball .login-ball__flames {
+  position: absolute;
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 200px;
+  height: 260px;
+  margin: -200px 0 0 -100px;
+  transform-origin: 100px 200px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.login-ball.is-onfire .login-ball__flames { opacity: 1; }
+.login-ball__flames i { display: none; }
+.login-comet { width: 100%; height: 100%; overflow: visible; }
+.login-comet .cm {
+  transform-box: view-box;
+  transform-origin: 100px 200px;
+  animation: loginCometFlick 0.42s ease-in-out infinite alternate;
+}
+.login-comet .cm2 { animation-duration: 0.34s; animation-direction: alternate-reverse; }
+.login-comet .cm3 { animation-duration: 0.38s; }
+.login-comet .cm4 { animation-duration: 0.29s; animation-direction: alternate-reverse; }
+.login-comet .cm5 { animation-duration: 0.31s; }
+.login-comet .cm6 { animation-duration: 0.24s; }
+@keyframes loginCometFlick {
+  0%   { transform: scale(1, 1) skewX(0deg); }
+  50%  { transform: scale(0.94, 1.1) skewX(-6deg); }
+  100% { transform: scale(1.05, 0.92) skewX(5deg); }
+}
+@media (prefers-reduced-motion: reduce) { .login-comet .cm { animation: none; } }
+
+/* Comet flames — smaller, and always swaying / licking (never a straight streak) */
+.login-ball .login-ball__flames {
+  width: 124px;
+  height: 161px;
+  margin: -124px 0 0 -62px;
+  transform-origin: 62px 124px;
+}
+.login-comet { transform-origin: 50% 77%; animation: loginCometSway 0.62s ease-in-out infinite alternate; }
+@keyframes loginCometSway {
+  0%   { transform: rotate(-11deg) skewX(4deg); }
+  50%  { transform: rotate(3deg) skewX(-6deg); }
+  100% { transform: rotate(12deg) skewX(5deg); }
+}
+@keyframes loginCometFlick {
+  0%   { transform: scale(1, 0.95) rotate(-5deg) skewX(8deg); }
+  35%  { transform: scale(0.9, 1.14) rotate(4deg) skewX(-10deg); }
+  70%  { transform: scale(1.06, 0.88) rotate(-2deg) skewX(12deg); }
+  100% { transform: scale(0.95, 1.05) rotate(6deg) skewX(-6deg); }
+}
+.login-comet .cm2, .login-comet .cm4 { animation-name: loginCometLick; }
+@keyframes loginCometLick {
+  0%   { transform: rotate(-14deg) scale(0.9, 1); }
+  100% { transform: rotate(10deg) scale(1.05, 1.15); }
+}
+@media (prefers-reduced-motion: reduce) { .login-comet { animation: none; } }
+
+/* ── Liquid fire canvas (rim + ball). Sits above the hoop, below the ball. ── */
+.login-fire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 0 6px rgba(240, 130, 50, 0.22));
+}
+@media (prefers-reduced-motion: reduce) { .login-fire { display: none; } }
+/* front layer: above the ball, lighter so the ball still reads through it */
+.login-fire--front { z-index: 6; opacity: 0.8; filter: none; }
+
+/* ── Random rim effects after a make (LoginCourt RimEffect) ──
+   fire / electric = liquid-fire canvas; confetti / shockwave / stars = CSS bursts that only
+   animate transform + opacity, so they stay smooth on low-end PCs. */
+.login-hoop.fx-electric .login-hoop__rim { background: #7dd3fc; box-shadow: 0 0 10px rgba(125, 211, 252, 0.8); }
+.login-hoop.fx-confetti .login-hoop__rim { background: #f472b6; }
+.login-hoop.fx-shockwave .login-hoop__rim { background: #fde68a; }
+.login-hoop.fx-stars .login-hoop__rim { background: #fcd34d; }
+
+.rim-fx {
+  position: absolute;
+  top: 59px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.rim-fx i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-style: normal;
+  will-change: transform, opacity;
+}
+
+/* confetti: little cards thrown out in a ring, then falling */
+.rim-fx--confetti i {
+  width: 7px;
+  height: 11px;
+  margin: -5px 0 0 -3px;
+  border-radius: 1px;
+  background: var(--c);
+  opacity: 0;
+  animation: rimConfetti 1.3s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+@keyframes rimConfetti {
+  0%   { opacity: 1; transform: rotate(var(--a)) translateY(0) rotate(0deg); }
+  55%  { opacity: 1; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(260deg); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -0.7)) translateX(10px) rotate(520deg); }
+}
+
+/* shockwave: three rings expanding from the rim */
+.rim-fx--shockwave i {
+  width: 70px;
+  height: 22px;
+  margin: -11px 0 0 -35px;
+  border: 3px solid #fde68a;
+  border-radius: 50%;
+  opacity: 0;
+  animation: rimShock 0.9s ease-out forwards;
+}
+.rim-fx--shockwave i:nth-child(2) { animation-delay: 0.14s; border-color: #fbbf24; }
+.rim-fx--shockwave i:nth-child(3) { animation-delay: 0.28s; border-color: #f59e0b; }
+@keyframes rimShock {
+  0%   { opacity: 0.95; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+
+/* stars: a fan of stars popping up out of the hoop */
+.rim-fx--stars i {
+  margin: -10px 0 0 -8px;
+  font-size: 18px;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 0 6px rgba(253, 224, 71, 0.7);
+  opacity: 0;
+  animation: rimStar 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes rimStar {
+  0%   { opacity: 0; transform: rotate(var(--a)) translateX(0) scale(0.3); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(1.1) rotate(180deg); }
+}
+
+/* ── Low-end PCs (.is-lite on the court, or few CPU cores / reduced motion) ──
+   Drop the costly filters: the canvas drop-shadow is recomputed every frame, the blurred
+   spotlight beams and the frosted-glass card repaint the whole screen. */
+.login-court.is-lite .login-fire { filter: none; }
+.login-court.is-lite .login-ball.is-onfire .login-ball__sprite { filter: none; }
+.login-court.is-lite .rim-fx--stars i { text-shadow: none; }
+.login-screen:has(.login-court.is-lite) .login-arena__beam { filter: none; animation: none; opacity: 0.5; }
+.login-screen:has(.login-court.is-lite) .login-screen__card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rim-fx i { animation-duration: 0.01s; }
+}
+
+/* ── Streak heat tiers (LoginCourt heatTier): 3 = red, 4 = blue, 5+ = lava ──
+   Colours are deliberately muted (no neon, soft glows) so they are easy on the eyes. */
+.login-hoop.heat-red .login-hoop__rim { background: #b4473c; box-shadow: 0 0 6px rgba(180, 71, 60, 0.45); }
+.login-hoop.heat-blue .login-hoop__rim { background: #5577a8; box-shadow: 0 0 6px rgba(85, 119, 168, 0.45); }
+.login-hoop.heat-lava .login-hoop__rim {
+  background: linear-gradient(90deg, #5a1d16, #a8502a 30%, #c98a4a 50%, #a8502a 70%, #5a1d16);
+  background-size: 200% 100%;
+  box-shadow: 0 0 8px rgba(168, 80, 42, 0.5), 0 3px 6px rgba(120, 40, 28, 0.45);
+  animation: loginLavaFlow 2.4s linear infinite;
+}
+.login-ball.heat-red .login-ball__sprite { filter: saturate(0.95) drop-shadow(0 0 6px rgba(180, 71, 60, 0.45)); }
+.login-ball.heat-blue .login-ball__sprite { filter: hue-rotate(-170deg) saturate(0.7) brightness(0.92) drop-shadow(0 0 6px rgba(85, 119, 168, 0.45)); }
+.login-ball.heat-lava .login-ball__sprite {
+  filter: saturate(0.95) brightness(0.95) drop-shadow(0 0 8px rgba(168, 80, 42, 0.55));
+  animation: loginLavaPulse 1.4s ease-in-out infinite alternate;
+}
+.login-court__onfire.heat-red { background: #8f3a32; color: #f3e6e3; }
+.login-court__onfire.heat-blue { background: #44618c; color: #e6edf6; }
+.login-court__onfire.heat-lava {
+  background: linear-gradient(90deg, #4a1a14, #8a4426, #a8683c, #8a4426, #4a1a14);
+  background-size: 200% 100%;
+  color: #f5ece4;
+  animation: loginFadeUp 0.3s ease both, loginLavaFlow 3s linear infinite;
+}
+@keyframes loginLavaFlow { from { background-position: 0% 0; } to { background-position: 200% 0; } }
+@keyframes loginLavaPulse { from { transform: scale(1); } to { transform: scale(1.025); } }
+.login-court.is-lite .login-ball.heat-red .login-ball__sprite,
+.login-court.is-lite .login-ball.heat-lava .login-ball__sprite { filter: none; animation: none; }
+.login-court.is-lite .login-ball.heat-blue .login-ball__sprite { filter: hue-rotate(-170deg) saturate(0.7); }
+@media (prefers-reduced-motion: reduce) {
+  .login-hoop.heat-lava .login-hoop__rim, .login-ball.heat-lava .login-ball__sprite, .login-court__onfire.heat-lava { animation: none; }
+}
+
+/* ── "Don't have an account? Create account" ── */
+.login-signup {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: #94a3b8;
+}
+.login-signup__link {
+  background: none;
+  border: 0;
+  padding: 6px 4px;
+  min-height: 36px;
+  color: #f1f5f9;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.login-signup__link:hover:not(:disabled) { color: #fca5a5; }
+.login-signup__link:disabled { opacity: 0.5; cursor: not-allowed; }
+.login-screen__notice {
+  margin-top: 12px;
+  background: rgba(31, 122, 87, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-left: 4px solid #1f7a57;
+  color: #a7f3d0;
+  border-radius: 10px;
+  padding: 12px 16px;
+  line-height: 1.4;
+  animation: loginFadeUp 0.3s ease both;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   SPORT PICKER — plain arena by default; 🏀 / 🏐 in the tag line switch the
+   background to that court and start its game (LoginScreen Arena).
+   ════════════════════════════════════════════════════════════════════════ */
+.login-hero__copy { z-index: 6; }
+.login-hero__sport {
+  pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 4px 14px; margin: 2px 0;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid #334155;
+  color: #e2e8f0; font: inherit; font-weight: 800; letter-spacing: 0.02em;
+  cursor: pointer; touch-action: manipulation;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.login-hero__sport:hover { border-color: #64748b; transform: translateY(-1px); }
+.login-hero__sport.is-on { background: #c43a3a; border-color: #e05a5a; color: #fff; }
+.sport-volleyball .login-hero__sport.is-on { background: #2f5a9e; border-color: #60a5fa; }
+.login-hero__pick {
+  margin: 10px 0 0; font-size: 0.9rem; font-weight: 600; color: #64748b;
+  animation: loginPickPulse 2.4s ease-in-out infinite;
+}
+@keyframes loginPickPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* plain background (no sport): soft arena, no court lines */
+.login-hero.sport-none .login-arena__floor { background: linear-gradient(180deg, rgba(148, 163, 184, 0.02), rgba(148, 163, 184, 0.07)); }
+.login-hero.sport-none {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, rgba(255, 236, 200, 0.05), transparent 70%),
+    linear-gradient(180deg, #111827 0%, #0d1320 60%, #0b0f17 100%);
+}
+/* basketball: warm wood court */
+.login-hero.sport-basketball {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, rgba(255, 236, 200, 0.08), transparent 70%),
+    linear-gradient(180deg, #121a29 0%, #0e1420 52%, #1d150c 100%);
+}
+/* volleyball: blue court with an orange free zone */
+.login-hero.sport-volleyball {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, rgba(200, 225, 255, 0.07), transparent 70%),
+    linear-gradient(180deg, #101a2c 0%, #0d1626 52%, #0f1d33 100%);
+}
+.login-hero.sport-volleyball .login-arena__floor {
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.06), rgba(59, 130, 246, 0.2));
+}
+.login-hero.sport-volleyball .login-arena__floor svg { stroke: rgba(226, 232, 240, 0.22); }
+.login-arena__floor { transition: background 0.5s ease; }
+.login-hero { transition: background 0.5s ease; }
+
+/* ── Volleyball game (first person: you look across the net at the CPU) ── */
+.login-volley { position: absolute; inset: 0; height: auto; z-index: 3; pointer-events: auto; touch-action: none; user-select: none; overflow: hidden; }
+.login-volley__court { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.login-volley__floor { fill: rgba(37, 99, 235, 0.16); }
+.login-volley__line { fill: none; stroke: rgba(241, 245, 249, 0.5); stroke-width: 2.5; stroke-linejoin: round; }
+.login-volley__post { stroke: rgba(203, 213, 225, 0.75); stroke-width: 4; stroke-linecap: round; }
+.login-volley__net {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border-top: 4px solid rgba(248, 250, 252, 0.9);
+  border-bottom: 2px solid rgba(248, 250, 252, 0.5);
+  background:
+    repeating-linear-gradient(90deg, rgba(226, 232, 240, 0.28) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(0deg, rgba(226, 232, 240, 0.28) 0 1px, transparent 1px 12px);
+}
+/* CPU player, drawn at 40 px per metre and scaled from JS; origin = feet */
+.login-volley__cpu {
+  position: absolute; left: 0; top: 0;
+  width: 0; height: 0;
+  z-index: 1;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.login-volley__shadow {
+  position: absolute; left: 0; top: 0;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.login-volley__ball {
+  position: absolute; left: 0; top: 0;
+  width: 100px; height: 100px;
+  display: grid; place-items: center;
+  transform-origin: 50% 50%;
+  cursor: pointer;
+  will-change: transform;
+}
+.login-volley__sprite { font-size: 88px; line-height: 1; display: inline-block; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4)); }
+/* close enough to hit: the ball glows */
+.login-volley.is-ready .login-volley__sprite {
+  filter: drop-shadow(0 0 14px rgba(252, 211, 77, 0.85)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4));
+}
+/* score, top centre */
+.login-volley__score {
+  position: absolute;
+  left: 50%; top: 4%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex; align-items: center; gap: 14px;
+  pointer-events: none;
+}
+.login-volley__score b {
+  font-family: var(--font-led, 'Cursed Timer ULiL', monospace);
+  font-weight: 400;
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  line-height: 1;
+}
+.login-volley__score b.is-you { color: rgba(96, 165, 250, 0.85); }
+.login-volley__score b.is-cpu { color: rgba(248, 113, 113, 0.85); }
+.login-volley__score i { font-style: normal; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; color: #94a3b8; }
+.login-volley .login-court__result, .login-volley .login-court__hint { z-index: 8; }
+
+/* Narrow windows: keep the sport buttons (headline hidden) */
+@media (max-width: 960px) {
+  .login-hero__copy { display: block; bottom: 10px; left: 12px; }
+  .login-hero__headline { display: none; }
+  .login-hero__pick { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-hero__pick { animation: none; }
+}
+
+/* VS CPU / 2 PLAYERS switch (volleyball) */
+.login-volley__modes {
+  position: absolute;
+  left: 50%; top: calc(4% + clamp(2.4rem, 5.6vw, 4rem));
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex; gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(5, 7, 11, 0.7);
+  border: 1px solid #273449;
+}
+.login-volley__modes button {
+  min-height: 34px; padding: 0 14px;
+  border-radius: 999px; border: 0;
+  background: transparent; color: #94a3b8;
+  font-size: 0.78rem; font-weight: 900; letter-spacing: 0.06em;
+  cursor: pointer; touch-action: manipulation;
+}
+.login-volley__modes button.is-on { background: #2f5a9e; color: #fff; }
+
+/* ── Your forearms follow the mouse / finger (LoginVolley moveHands sets --hx / --hr) ── */
+.login-volley__hands {
+  --hx: 0px;
+  --hr: 0deg;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  transform: translate(var(--hx), 0) rotate(var(--hr));
+  transform-origin: 50% 100%;
+  transition: transform 0.09s linear, translate 0.18s ease;
+}
+/* the ball is close: arms come up, ready to play it */
+.login-volley.is-ready .login-volley__hands { translate: 0 -9%; }
+
+/* ── 2 PLAYERS lobby ── */
+.login-volley__lobby {
+  position: absolute;
+  left: 50%; top: 52%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  width: min(92%, 420px);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: rgba(8, 12, 20, 0.92);
+  border: 1px solid #273449;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  color: #e2e8f0;
+  text-align: center;
+  animation: loginFadeUp 0.3s ease both;
+}
+.login-volley__lobby h3 { margin: 0; font-size: 1.2rem; font-weight: 900; letter-spacing: 0.02em; }
+.login-volley__lobby p { margin: 0; font-size: 0.95rem; color: #cbd5e1; line-height: 1.4; }
+.login-volley__lobby p.is-small { font-size: 0.82rem; color: #94a3b8; }
+.login-volley__lobby p.is-error { color: #fca5a5; font-weight: 700; }
+.login-volley__lobby button {
+  min-height: 46px; padding: 0 18px;
+  border-radius: 11px; border: 1px solid #3b82f6;
+  background: #2f5a9e; color: #fff;
+  font: inherit; font-weight: 900; font-size: 0.98rem;
+  cursor: pointer; touch-action: manipulation;
+}
+.login-volley__lobby button:disabled { opacity: 0.45; cursor: not-allowed; }
+.login-volley__lobby button.is-quiet { background: transparent; border-color: #334155; color: #cbd5e1; }
+.login-volley__row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.login-volley__qr { width: 200px; height: 200px; border-radius: 10px; background: #fff; padding: 6px; box-sizing: border-box; }
+.login-volley__qr.is-empty { display: grid; place-items: center; color: #64748b; background: #111827; }
+.login-volley__url { font-size: 1rem; font-weight: 800; color: #93c5fd; background: #0f172a; padding: 6px 12px; border-radius: 8px; user-select: all; }
+.login-volley__wait { color: #fcd34d !important; font-weight: 800; animation: loginPickPulse 1.6s ease-in-out infinite; }
+.login-volley__hosts { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.login-volley__hosts button { width: 100%; display: flex; justify-content: space-between; align-items: center; background: #1e293b; border-color: #334155; }
+.login-volley__hosts small { color: #94a3b8; font-weight: 700; }
+.login-volley__leave {
+  position: absolute; right: 12px; bottom: 12px; z-index: 9;
+  min-height: 40px; padding: 0 14px;
+  border-radius: 10px; border: 1px solid #334155;
+  background: rgba(8, 12, 20, 0.8); color: #cbd5e1;
+  font-weight: 800; cursor: pointer;
+}
+/* phone page: no mode switch, the score sits higher */
+.login-volley.is-remote .login-volley__score { top: calc(10px + env(safe-area-inset-top, 0px)); }
+@media (prefers-reduced-motion: reduce) {
+  .login-volley__hands { transition: none; }
+  .login-volley__wait { animation: none; }
+}
+
+/* ── login showcase: looping sports animation when no game is picked ── */
+.login-showcase {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: loginFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+.login-showcase__stage {
+  position: absolute;
+  left: 4%; right: 4%;
+  top: 20%; height: 50%;
+}
+.login-showcase__scenery { position: absolute; inset: 0; overflow: visible; }
+.login-showcase__floor { fill: rgba(148, 163, 184, 0.07); }
+.login-showcase__line { stroke: rgba(226, 232, 240, 0.22); stroke-width: 2; }
+.login-showcase .is-post { stroke: #94a3b8; stroke-width: 4; stroke-linecap: round; }
+.login-showcase .is-mesh { fill: rgba(226, 232, 240, 0.08); stroke: rgba(226, 232, 240, 0.35); stroke-width: 1.5; }
+.login-showcase .is-tape { stroke: #f8fafc; stroke-width: 4; stroke-linecap: round; }
+.login-showcase .is-board { fill: rgba(241, 245, 249, 0.85); stroke: #94a3b8; stroke-width: 2; }
+.login-showcase .is-rim { fill: none; stroke: #f97316; stroke-width: 4; }
+.login-showcase .is-netting { fill: none; stroke: rgba(241, 245, 249, 0.7); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.login-showcase__player {
+  position: absolute; left: 0; top: 0;
+  width: 0; height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.login-showcase__player .volley-player__label { display: none; }
+.login-showcase__ball {
+  position: absolute; left: 0; top: 0;
+  line-height: 1;
+  will-change: transform;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
+/* ── login 3D arena (three.js) ── */
+.login-arena3d { position: absolute; inset: 0; pointer-events: none; }
+.login-arena3d__stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  animation: loginFadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+/* TV score bug, top right (the brand logo owns the top left); above the picture's vignette */
+.login-arena3d__bug {
+  position: absolute;
+  top: clamp(20px, 4vh, 40px);
+  right: clamp(24px, 3vw, 48px);
+  z-index: 2;
+  min-width: 168px;
+  border-radius: 6px;
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  background: rgba(8, 12, 20, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: loginFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+}
+.login-arena3d__bug-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 10px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.9);
+}
+.login-arena3d__bug-head span:last-child { color: #fbbf24; }
+.login-arena3d__bug-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 0 0 0;
+  height: 30px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  transition: background 0.25s ease;
+}
+.login-arena3d__bug-row i { align-self: stretch; width: 7px; }
+.login-arena3d__bug-row.is-blue i { background: #1d4ed8; }
+.login-arena3d__bug-row.is-red i { background: #c81e1e; }
+.login-arena3d__bug-row span { flex: 1; }
+.login-arena3d__bug-row b {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #0b1220;
+  background: #f8fafc;
+}
+.login-arena3d__bug-row.is-point { background: rgba(250, 204, 21, 0.22); }
+.login-arena3d__bug-row.is-point b { background: #fde047; }
+@media (max-width: 960px) {
+  .login-arena3d__bug { top: 10px; right: 10px; min-width: 132px; }
+  .login-arena3d__bug-row { height: 24px; font-size: 0.74rem; }
+  .login-arena3d__bug-row b { min-width: 34px; font-size: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .login-arena3d__bug-row { transition: none; } }
+.login-arena3d__canvas { display: block; width: 100%; height: 100%; }
+/* keep the headline readable over the 3D scene */
+.login-hero.sport-none::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(0deg, rgba(10,14,22,0.82) 0%, rgba(10,14,22,0) 38%), linear-gradient(180deg, rgba(10,14,22,0.55) 0%, rgba(10,14,22,0) 22%);
+}
+
+/* ── 3D one-on-one (LoginHoops3D, not shown on the login screen any more) ── */
+.login-arena3d__bug-row.is-orange i { background: #f2590d; }
+.login-hoops3d__bug { min-width: 150px; }
+.login-hoops3d__fade { position: absolute; inset: 0; z-index: 1; background: #ffffff; opacity: 0; pointer-events: none; }
+/* move captions: slide in from the left, italic like a highlight reel */
+.login-hoops3d__call {
+  position: absolute;
+  left: clamp(24px, 3vw, 48px);
+  top: clamp(110px, 20vh, 190px);
+  z-index: 2;
+  padding: 6px 18px 6px 14px;
+  font-family: "Arial Black", Impact, "Segoe UI", sans-serif;
+  font-size: clamp(1.1rem, 2.2vw, 1.9rem);
+  font-style: italic; font-weight: 900; letter-spacing: 0.04em; line-height: 1.1;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(242, 89, 13, 0.92), rgba(242, 89, 13, 0));
+  border-left: 5px solid #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateX(-24px) skewX(-8deg);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.login-hoops3d__call.is-on { opacity: 1; transform: translateX(0) skewX(-8deg); animation: loginHoopsCall 0.32s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.login-hoops3d__call.is-big { font-size: clamp(1.6rem, 3.6vw, 3.1rem); background: linear-gradient(90deg, rgba(220, 38, 38, 0.95), rgba(242, 89, 13, 0)); }
+@keyframes loginHoopsCall {
+  from { opacity: 0; transform: translateX(-40px) skewX(-8deg) scale(1.25); }
+  to { opacity: 1; transform: translateX(0) skewX(-8deg) scale(1); }
+}
+@media (max-width: 960px) { .login-hoops3d__call { top: 64px; left: 12px; } }
+@media (prefers-reduced-motion: reduce) { .login-hoops3d__call, .login-hoops3d__call.is-on { transition: none; animation: none; } }
+
+/* ── Ball that turns from a volleyball into a basketball (LoginBallMorph) ── */
+.login-morph__label {
+  position: absolute;
+  right: clamp(24px, 3vw, 48px);
+  top: clamp(24px, 4.5vh, 44px);
+  z-index: 2;
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(18px, 2.2vw, 30px);
+  letter-spacing: 0.22em;
+  color: #6f9bff;
+  text-shadow: 0 0 24px rgba(79, 139, 255, 0.55);
+  white-space: nowrap;
+  opacity: 0;
+}
+.login-morph__label.is-basketball { color: #ff8a2a; text-shadow: 0 0 24px rgba(255, 138, 42, 0.55); }
+.login-morph__label.is-pickleball { color: #c6ea2e; text-shadow: 0 0 24px rgba(182, 224, 31, 0.5); }
+.login-morph__label.is-badminton { color: #8fdcff; text-shadow: 0 0 24px rgba(127, 216, 255, 0.5); }
+.login-morph__label.is-on { animation: loginBallLabel 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes loginBallLabel {
+  from { opacity: 0; transform: translateX(16px); letter-spacing: 0.4em; }
+  to { opacity: 0.92; transform: none; letter-spacing: 0.22em; }
+}
+@media (max-width: 760px) { .login-morph__label { top: 20px; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .login-morph__label.is-on { animation: none; opacity: 0.92; } }

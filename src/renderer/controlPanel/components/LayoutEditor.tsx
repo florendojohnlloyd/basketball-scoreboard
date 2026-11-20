@@ -46,7 +46,7 @@ export function LayoutEditor({ onBack }: LayoutEditorProps): React.ReactElement 
   const gs = useControlPanelStore(s => s.gameState)
   const { home, away, gameClock, shotClock, period } = gs
   const clockStr = formatClockDisplay(gameClock.displayMs)
-  const shotSec = Math.ceil(shotClock.displayMs / 1000)
+  const shotSec = Math.floor(Math.max(0, shotClock.displayMs) / 1000) // floor: same as the TV
 
   const handleControlChange = useCallback((id: string, partial: Partial<WidgetLayout>) => {
     setCtrlLayouts(prev => {

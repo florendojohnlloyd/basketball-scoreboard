@@ -80,14 +80,15 @@ function StatusBar(): React.ReactElement {
 
   // ---- Persistent backup-destination-inaccessible alert id ----
   // Dismissed only when next backup to that destination succeeds (Req 29.5)
-  const [backupDestAlertId, setBackupDestAlertId] = useState<string | null>(null)
+  // (only the functional setter reads it, via the previous-value callback)
+  const [, setBackupDestAlertId] = useState<string | null>(null)
 
   // ---- Live Streaming status (Requirement 33.5–33.6) ----
   // "Streaming" badge with elapsed duration while the RTMP stream is active.
   const [streamActive, setStreamActive] = useState(false)
   const [streamElapsed, setStreamElapsed] = useState(0)
   // Persistent "Stream Failed" alert after all reconnect retries are exhausted.
-  const [streamFailedAlertId, setStreamFailedAlertId] = useState<string | null>(null)
+  const [, setStreamFailedAlertId] = useState<string | null>(null)
 
   // -------------------------------------------------------------------------
   // Helpers

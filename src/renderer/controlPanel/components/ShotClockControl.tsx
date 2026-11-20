@@ -41,7 +41,7 @@ function ShotClockControl(): React.ReactElement {
 
   // ---- derived values ------------------------------------------------------
 
-  const displaySeconds = Math.ceil(displayMs / 1000)
+  const displaySeconds = Math.floor(Math.max(0, displayMs) / 1000) // floor: same second as the TV + mobile viewer
   const isUrgent = displaySeconds <= URGENCY_THRESHOLD_SEC
 
   // ---- handlers ------------------------------------------------------------

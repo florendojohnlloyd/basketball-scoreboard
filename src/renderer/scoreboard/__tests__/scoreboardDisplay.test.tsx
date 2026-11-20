@@ -61,13 +61,13 @@ describe('TeamSection', () => {
   })
 
   it('renders logo when logoPath is set', () => {
-    set({ home: { ...DEFAULT_GAME_STATE().home, config: { name: 'Home', color: '#fff', logoPath: '/logo.png' } } })
+    set({ home: { ...DEFAULT_GAME_STATE().home, config: { name: 'Home', color: '#fff', logoPath: '/logo.png', playerImagePath: null } } })
     render(<TeamSection team="home" />)
     expect((screen.getByRole('img') as HTMLImageElement).src).toContain('logo.png')
   })
 
   it('does not render logo when logoPath is null', () => {
-    set({ home: { ...DEFAULT_GAME_STATE().home, config: { name: 'Home', color: '#fff', logoPath: null } } })
+    set({ home: { ...DEFAULT_GAME_STATE().home, config: { name: 'Home', color: '#fff', logoPath: null, playerImagePath: null } } })
     render(<TeamSection team="home" />)
     expect(screen.queryByRole('img')).toBeNull()
   })
@@ -118,10 +118,10 @@ describe('ShotClockDisplay', () => {
     expect(screen.getByRole('timer').textContent).toBe('24')
   })
 
-  it('renders "1" for displayMs = 500 (Math.ceil)', () => {
+  it('renders "0" for displayMs = 500 (floor, same as the TV)', () => {
     set({ shotClock: { ...DEFAULT_GAME_STATE().shotClock, displayMs: 500, enabled: true } })
     render(<ShotClockDisplay />)
-    expect(screen.getByRole('timer').textContent).toBe('1')
+    expect(screen.getByRole('timer').textContent).toBe('0')
   })
 
   it('is unmounted when enabled === false', () => {
@@ -247,9 +247,11 @@ describe('TeamSection — jersey numbers', () => {
 describe('ScoreboardLayout', () => {
   beforeEach(() => store.setState({ gameState: DEFAULT_GAME_STATE() }))
 
-  it('contains no button, input, select, or form elements', () => {
+  it('contains no controls except the hidden hover toolbar (Edit / fullscreen)', () => {
     const { container } = render(<ScoreboardLayout />)
-    expect(container.querySelectorAll('button').length).toBe(0)
+    // The only buttons live in .tv-edit-toggle, which stays invisible until hovered
+    const stray = [...container.querySelectorAll('button')].filter(b => !b.closest('.tv-edit-toggle'))
+    expect(stray.length).toBe(0)
     expect(container.querySelectorAll('input').length).toBe(0)
     expect(container.querySelectorAll('select').length).toBe(0)
     expect(container.querySelectorAll('form').length).toBe(0)

@@ -30,7 +30,7 @@ const patch = (p: Partial<GameState>) =>
 
 describe('PeriodControl', () => {
   beforeEach(() => { send.mockClear(); store.setState({ gameState: DEFAULT_GAME_STATE() }); vi.restoreAllMocks() })
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => { vi.restoreAllMocks() })
 
   it('renders Q1 of 4 by default', () => {
     render(<PeriodControl />)

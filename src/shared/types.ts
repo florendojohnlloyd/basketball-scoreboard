@@ -131,12 +131,36 @@ export interface Player {
   blocks: number;
   fga: number;               // field goal attempts
   fgm: number;               // field goal makes (fgm <= fga always)
-  fta: number;               // free throw attempts
-  ftm: number;               // free throw makes (ftm <= fta always)
+  fta?: number;              // free throw attempts (optional, default 0)
+  ftm?: number;              // free throw makes (ftm <= fta always, optional, default 0)
+  turnovers?: number;        // per-player turnovers (optional)
   minutesPlayed: number;     // seconds of game-clock time while active
   substitutions: SubstitutionEntry[];
   // Player photo (Requirement 16)
   photoPath: string | null;  // path relative to userData dir; null when not assigned
+  /** Kind of each foul in the order called (missing = all personal). −FOUL removes the last one. */
+  foulKinds?: FoulKind[];
+  /** Ejected under FIBA (2 technical, 2 unsportsmanlike, or 1 of each) — not by foul count */
+  disqualified?: boolean;
+}
+
+/** Personal, technical (T) or unsportsmanlike (U). T and U also count as personal + team fouls. */
+export type FoulKind = 'personal' | 'technical' | 'unsportsmanlike'
+
+/** Technical and unsportsmanlike counts from a player's foul list */
+export function countSpecialFouls(kinds: FoulKind[] | undefined): { technical: number; unsportsmanlike: number } {
+  let technical = 0, unsportsmanlike = 0
+  for (const k of kinds ?? []) {
+    if (k === 'technical') technical++
+    else if (k === 'unsportsmanlike') unsportsmanlike++
+  }
+  return { technical, unsportsmanlike }
+}
+
+/** FIBA: a player is disqualified after 2 T, 2 U, or 1 T + 1 U. */
+export function isDisqualifiedBySpecialFouls(kinds: FoulKind[] | undefined): boolean {
+  const { technical, unsportsmanlike } = countSpecialFouls(kinds)
+  return technical + unsportsmanlike >= 2
 }
 
 export interface TeamState {
@@ -178,6 +202,12 @@ export interface GameConfig {
   fullTimeoutsPerTeam: number;
   twentySecTimeoutsPerTeam: number;
   timeoutDurationSeconds: number; // timeout countdown duration (default 60)
+  /** Turn the shot clock off when the game clock has less time left than the shot clock (default on) */
+  autoShotClockOff?: boolean;
+  /** Halftime countdown in seconds (default 600 = 10 min) */
+  halftimeDurationSeconds?: number;
+  /** Break between quarters in seconds (default 120 = 2 min) */
+  quarterBreakDurationSeconds?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +224,25 @@ export interface VolleyballState {
   setScores?: Array<{ set: number; homeScore: number; awayScore: number }>;
 }
 
+/** Points needed to win a volleyball set: 25, or 15 in the deciding 5th set. */
+export function volleyballSetTarget(setNumber: number): number {
+  return setNumber >= 5 ? 15 : 25
+}
+
+/**
+ * Who has won the set under FIVB rules (reach the target AND lead by 2), or null while the
+ * set is still being played.
+ */
+export function volleyballSetWinner(
+  points: { home: number; away: number },
+  setNumber: number,
+): 'home' | 'away' | null {
+  const target = volleyballSetTarget(setNumber)
+  if (points.home >= target && points.home - points.away >= 2) return 'home'
+  if (points.away >= target && points.away - points.home >= 2) return 'away'
+  return null
+}
+
 export interface GameState {
   sport: 'basketball' | 'volleyball';
   gamePhase: 'pre-game' | 'in-game' | 'post-game';
@@ -205,6 +254,10 @@ export interface GameState {
   period: PeriodState;
   volume: number;
   possession: 'home' | 'away' | null;
+  /** Alternating-possession arrow: the team that gets the NEXT held ball / jump ball */
+  possessionArrow?: 'home' | 'away' | null;
+  /** Shot clock auto-off: 'off' = turned off because game clock < shot clock, 'dismissed' = operator turned it back on */
+  shotClockAuto?: 'off' | 'dismissed' | null;
   events: GameEvent[];
   // Liga context for this game session
   ligaId: string | null;
@@ -225,6 +278,10 @@ export interface TimeoutActiveState {
   team: 'home' | 'away';
   remainingMs: number;
   running: boolean;
+  /** 'break' = halftime / quarter break countdown (no team). Missing = a team timeout. */
+  kind?: 'timeout' | 'break';
+  /** label shown on the TV for a break, e.g. HALFTIME */
+  label?: string;
 }
 
 export interface Preset {
@@ -274,6 +331,8 @@ export type CommandType =
   // Timeouts
   | { type: 'USE_TIMEOUT';     team: 'home' | 'away'; kind: 'full' | 'twenty' }
   | { type: 'RESTORE_TIMEOUT'; team: 'home' | 'away'; kind: 'full' | 'twenty' }
+  /** Take back a full timeout called by mistake: +1 remaining, -1 used this phase, ends its countdown */
+  | { type: 'UNDO_TIMEOUT'; team: 'home' | 'away' }
   // Period
   | { type: 'ADVANCE_PERIOD' }
   // Team Config
@@ -288,7 +347,7 @@ export type CommandType =
   // Players
   | { type: 'ADD_PLAYER';    team: 'home' | 'away'; player: Player }
   | { type: 'REMOVE_PLAYER'; team: 'home' | 'away'; playerId: string }
-  | { type: 'ADD_PLAYER_FOUL';      team: 'home' | 'away'; playerId: string }
+  | { type: 'ADD_PLAYER_FOUL';      team: 'home' | 'away'; playerId: string; kind?: FoulKind }
   | { type: 'SUBTRACT_PLAYER_FOUL'; team: 'home' | 'away'; playerId: string }
   | { type: 'ADD_PLAYER_POINTS';    team: 'home' | 'away'; playerId: string; points: 1 | 2 | 3 }
   | { type: 'ADD_PLAYER_REBOUND';   team: 'home' | 'away'; playerId: string }
@@ -303,13 +362,23 @@ export type CommandType =
   | { type: 'START_TIMEOUT'; team: 'home' | 'away' }
   | { type: 'TIMEOUT_TICK'; deltaMs: number }
   | { type: 'END_TIMEOUT' }
+  /** Halftime / quarter break countdown on the TV (uses the timeout screen) */
+  | { type: 'START_BREAK'; seconds: number; label: string }
+  /** Change optional game options without resetting the clock or timeouts (LOAD_PRESET does reset) */
+  | { type: 'SET_GAME_OPTIONS'; options: Pick<GameConfig, 'autoShotClockOff' | 'halftimeDurationSeconds' | 'quarterBreakDurationSeconds'> }
+  // Alternating possession
+  | { type: 'SET_POSSESSION_ARROW'; team: 'home' | 'away' | null }
+  | { type: 'USE_ALTERNATING_POSSESSION' }
   // Sponsors
   | { type: 'SET_SPONSOR_LOGOS'; logos: string[] }
   // Undo (handled at store level, not in reducer)
   | { type: 'UNDO' }
   // Extended player stats (Requirement 13)
-  | { type: 'ADD_PLAYER_STAT';      team: 'home' | 'away'; playerId: string; stat: 'steals' | 'blocks' | 'fga' | 'fgm' | 'rebounds' | 'assists' | 'points' | 'fouls' }
-  | { type: 'SUBTRACT_PLAYER_STAT'; team: 'home' | 'away'; playerId: string; stat: 'steals' | 'blocks' | 'fga' | 'fgm' | 'rebounds' | 'assists' | 'points' | 'fouls' }
+  /** Credit points to a player for the box score without changing the team score (Monitor 2) */
+  | { type: 'CREDIT_PLAYER_POINTS'; team: 'home' | 'away'; playerId: string; points: number; shot?: 'fg2' | 'fg3' | 'ft' | 'vb' }
+  | { type: 'ADD_PLAYER_STAT';      team: 'home' | 'away'; playerId: string; stat: 'steals' | 'blocks' | 'fga' | 'fgm' | 'fta' | 'ftm' | 'rebounds' | 'assists' | 'points' | 'fouls' }
+  | { type: 'SUBTRACT_PLAYER_STAT'; team: 'home' | 'away'; playerId: string; stat: 'steals' | 'blocks' | 'fga' | 'fgm' | 'fta' | 'ftm' | 'rebounds' | 'assists' | 'points' | 'fouls' }
+  | { type: 'UPDATE_PLAYER_STAT';   team: 'home' | 'away'; playerId: string; stat: string; delta: number }
   // Team turnovers (Requirement 14)
   | { type: 'ADD_TURNOVER';      team: 'home' | 'away' }
   | { type: 'SUBTRACT_TURNOVER'; team: 'home' | 'away' }
@@ -415,8 +484,8 @@ export interface PlayerStats {
   blocks: number;
   fga: number;          // field goal attempts
   fgm: number;          // field goal makes (fgm <= fga always)
-  fta: number;          // free throw attempts
-  ftm: number;          // free throw makes (ftm <= fta always)
+  fta?: number;         // free throw attempts
+  ftm?: number;         // free throw makes (ftm <= fta always)
   fouls: number;
   active: boolean;
   jerseyNumber: string | null;
@@ -545,6 +614,16 @@ export interface AuditFilter {
   toDate?: string;               // ISO 8601
   username?: string;
   actionType?: string;
+  /** Any of these action types (quick-filter groups). Ignored when `actionType` is set. */
+  actionTypes?: string[];
+  /** Return only the newest N entries (still in ascending order). Used by the Audit Log view. */
+  limit?: number;
+}
+
+/** Row counts for the Audit Log quick-filter chips (whole database, not just the loaded page). */
+export interface AuditCounts {
+  total: number;
+  byAction: Record<string, number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -663,6 +742,31 @@ export interface MobileViewerStatus {
 }
 
 // ---------------------------------------------------------------------------
+// Remote Monitor 2 (Stats Control served over LAN)
+// ---------------------------------------------------------------------------
+
+export interface RemoteStatsStatus {
+  running: boolean;
+  port: number;
+  localUrl: string | null;       // http://<localIPv4>:<port> when running, else null
+  pin: string;                   // PIN the second operator types in the browser
+  qrCodeDataUri: string | null;  // QR of localUrl when running, else null
+  clientCount: number;           // authenticated browsers currently connected
+  /** Other addresses to try when the PC has several networks (best first, excludes localUrl). */
+  otherUrls?: string[];
+}
+
+/** Windows network/firewall check for the LAN servers (phone can't connect after a Wi-Fi change). */
+export interface NetworkCheck {
+  /** 'Public' | 'Private' | 'DomainAuthenticated' per connected adapter, e.g. "Wi-Fi: Private" */
+  profiles: string[];
+  /** true when an Allow rule for this app covers every connected profile */
+  firewallOk: boolean | null;
+  /** short reason shown to the operator */
+  message: string;
+}
+
+// ---------------------------------------------------------------------------
 // REST API Keys (Requirement 35)
 // ---------------------------------------------------------------------------
 
@@ -752,8 +856,8 @@ export function DEFAULT_GAME_STATE(): GameState {
     sport: 'basketball',
     gamePhase: 'in-game',  // Changed from 'pre-game' - skip pre-game screen by default
     gameConfig: config,
-    home: defaultTeam('Home', '#1D428A'),
-    away: defaultTeam('Away', '#C8102E'),
+    home: defaultTeam('Home', '#3B82F6'),
+    away: defaultTeam('Away', '#EF4444'),
     gameClock: {
       displayMs: config.periodDurationMinutes * 60 * 1000,
       running: false,

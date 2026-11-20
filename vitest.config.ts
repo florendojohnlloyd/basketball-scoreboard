@@ -10,39 +10,9 @@ export default defineConfig({
     alias: {
       '@shared': resolve(__dirname, 'src/shared'),
       '@renderer': resolve(__dirname, 'src/renderer')
-    },
-    projects: [
-      {
-        // Renderer tests — use jsdom environment
-        test: {
-          name: 'renderer',
-          environment: 'jsdom',
-          include: ['src/renderer/**/*.test.{ts,tsx}'],
-          setupFiles: ['./vitest.setup.ts'],
-          globals: true
-        },
-        resolve: {
-          alias: {
-            '@shared': resolve(__dirname, 'src/shared'),
-            '@renderer': resolve(__dirname, 'src/renderer')
-          }
-        }
-      },
-      {
-        // Main process tests — use node environment
-        test: {
-          name: 'main',
-          environment: 'node',
-          include: ['src/main/**/*.test.ts', 'src/shared/**/*.test.ts'],
-          setupFiles: ['./vitest.setup.ts'],
-          globals: true
-        },
-        resolve: {
-          alias: {
-            '@shared': resolve(__dirname, 'src/shared')
-          }
-        }
-      }
-    ]
+    }
+    // Note: a `projects` (renderer=jsdom / main=node) split used to be listed here,
+    // but vitest 1.6 doesn't support that option and silently ignored it.
+    // Renderer tests pick jsdom via a `// @vitest-environment jsdom` file comment.
   }
 })

@@ -6,44 +6,19 @@
  */
 
 import type { GameLogRecord } from '../shared/types';
+import type {
+  PlayerSeasonAvg,
+  TeamSeasonAvg,
+  AttendanceStats,
+  LeaderboardEntry,
+  Leaderboards,
+} from '../shared/reportTypes';
 
 // ---------------------------------------------------------------------------
-// Output types
+// Output types (shared with the renderer — defined in src/shared/reportTypes.ts)
 // ---------------------------------------------------------------------------
 
-export interface PlayerSeasonAvg {
-  /** Player ID (key from playerStats map) */
-  playerId: string;
-  /** Display name — best-effort from playerStats key; callers may override */
-  playerName: string;
-  jerseyNumber: string | null;
-  teamName: string;
-  gamesPlayed: number;
-  pointsPerGame: number;
-  reboundsPerGame: number;
-  assistsPerGame: number;
-  stealsPerGame: number;
-  blocksPerGame: number;
-  /** FG% as 0–100, or null when FGA = 0 across all games */
-  fgPct: number | null;
-}
-
-export interface TeamSeasonAvg {
-  teamName: string;
-  gamesPlayed: number;
-  pointsPerGame: number;
-  /** FG% as 0–100, or null when totalFGA = 0 */
-  fgPct: number | null;
-  reboundsPerGame: number;
-  assistsPerGame: number;
-  turnoversPerGame: number;
-}
-
-export interface AttendanceStats {
-  totalAttendance: number;
-  gamesWithAttendance: number;
-  averageAttendance: number;
-}
+export type { PlayerSeasonAvg, TeamSeasonAvg, AttendanceStats } from '../shared/reportTypes';
 
 export interface SeasonStats {
   playerAverages: PlayerSeasonAvg[];
@@ -178,9 +153,6 @@ export function computeSeasonAverages(gameLogs: GameLogRecord[]): SeasonStats {
 
     if (log.periodSnapshots && log.periodSnapshots.length > 0) {
       // Use periodSnapshots to determine home vs. away players
-      const homePlayerIds = new Set<string>();
-      const awayPlayerIds = new Set<string>();
-
       for (const snap of log.periodSnapshots) {
         const side = snap.teamId === 'home' ? 'home' : snap.teamId === 'away' ? 'away' : null;
         if (!side) continue;
@@ -303,26 +275,10 @@ export function computeSeasonAverages(gameLogs: GameLogRecord[]): SeasonStats {
 }
 
 // ---------------------------------------------------------------------------
-// Leaderboard types (Requirement 20)
+// Leaderboard types (Requirement 20) — defined in src/shared/reportTypes.ts
 // ---------------------------------------------------------------------------
 
-export type LeaderboardCategory =
-  | 'pointsPerGame'
-  | 'reboundsPerGame'
-  | 'assistsPerGame'
-  | 'stealsPerGame'
-  | 'blocksPerGame';
-
-export interface LeaderboardEntry {
-  rank: number;
-  playerId: string;
-  playerName: string;
-  teamName: string;
-  /** Stat value rounded to 1 decimal place */
-  value: number;
-}
-
-export type Leaderboards = Record<LeaderboardCategory, LeaderboardEntry[]>;
+export type { LeaderboardCategory, LeaderboardEntry, Leaderboards } from '../shared/reportTypes';
 
 // ---------------------------------------------------------------------------
 // computeLeaderboards (Requirement 20)

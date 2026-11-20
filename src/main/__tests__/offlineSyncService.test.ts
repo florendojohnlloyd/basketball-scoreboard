@@ -93,9 +93,10 @@ const mockDnsResolve = vi.fn<[string, (err: Error | null) => void]>((_host, cb) 
   cb(null); // online by default
 });
 
+type DnsResolveArgs = [string, (err: Error | null) => void];
 vi.mock('dns', () => ({
-  default: { resolve: (...args: any[]) => mockDnsResolve(...args) },
-  resolve: (...args: any[]) => mockDnsResolve(...args),
+  default: { resolve: (...args: any[]) => mockDnsResolve(...(args as DnsResolveArgs)) },
+  resolve: (...args: any[]) => mockDnsResolve(...(args as DnsResolveArgs)),
 }));
 
 // Mock electron
@@ -353,7 +354,7 @@ describe('OfflineSyncService', () => {
 
   describe('replayPending', () => {
     it('should do nothing when no pending changes exist', async () => {
-      const transmitter = vi.fn<CloudSyncTransmitter>().mockResolvedValue(true);
+      const transmitter = vi.fn<Parameters<CloudSyncTransmitter>, ReturnType<CloudSyncTransmitter>>().mockResolvedValue(true);
 
       service = createOfflineSyncService({
         dbPath: '/tmp/test.db',
@@ -367,7 +368,7 @@ describe('OfflineSyncService', () => {
     });
 
     it('should transmit pending changes and delete on success', async () => {
-      const transmitter = vi.fn<CloudSyncTransmitter>().mockResolvedValue(true);
+      const transmitter = vi.fn<Parameters<CloudSyncTransmitter>, ReturnType<CloudSyncTransmitter>>().mockResolvedValue(true);
 
       service = createOfflineSyncService({
         dbPath: '/tmp/test.db',
@@ -399,7 +400,7 @@ describe('OfflineSyncService', () => {
         webContents: { send: (_channel: string, payload: any) => events.push(payload) },
       } as any;
 
-      const transmitter = vi.fn<CloudSyncTransmitter>().mockResolvedValue(true);
+      const transmitter = vi.fn<Parameters<CloudSyncTransmitter>, ReturnType<CloudSyncTransmitter>>().mockResolvedValue(true);
 
       service = createOfflineSyncService({
         dbPath: '/tmp/test.db',
@@ -424,7 +425,7 @@ describe('OfflineSyncService', () => {
         webContents: { send: (_channel: string, payload: any) => events.push(payload) },
       } as any;
 
-      const transmitter = vi.fn<CloudSyncTransmitter>().mockResolvedValue(false);
+      const transmitter = vi.fn<Parameters<CloudSyncTransmitter>, ReturnType<CloudSyncTransmitter>>().mockResolvedValue(false);
 
       service = createOfflineSyncService({
         dbPath: '/tmp/test.db',
@@ -477,7 +478,7 @@ describe('OfflineSyncService', () => {
     });
 
     it('should delete entries after successful transmission', async () => {
-      const transmitter = vi.fn<CloudSyncTransmitter>().mockResolvedValue(true);
+      const transmitter = vi.fn<Parameters<CloudSyncTransmitter>, ReturnType<CloudSyncTransmitter>>().mockResolvedValue(true);
 
       service = createOfflineSyncService({
         dbPath: '/tmp/test.db',
@@ -499,7 +500,7 @@ describe('OfflineSyncService', () => {
 
     it('should succeed on retry after initial failure', async () => {
       let callCount = 0;
-      const transmitter = vi.fn<CloudSyncTransmitter>().mockImplementation(async () => {
+      const transmitter = vi.fn<Parameters<CloudSyncTransmitter>, ReturnType<CloudSyncTransmitter>>().mockImplementation(async () => {
         callCount++;
         return callCount >= 2; // fail first, succeed on second
       });
@@ -530,7 +531,7 @@ describe('OfflineSyncService', () => {
 
   describe('connectivity restored triggers replay', () => {
     it('should schedule replayPending within 30 seconds when going online', async () => {
-      const transmitter = vi.fn<CloudSyncTransmitter>().mockResolvedValue(true);
+      const transmitter = vi.fn<Parameters<CloudSyncTransmitter>, ReturnType<CloudSyncTransmitter>>().mockResolvedValue(true);
 
       // Start offline
       mockDnsResolve.mockImplementation((_host, cb) => cb(new Error('ENOTFOUND')));
@@ -736,7 +737,7 @@ describe('handleConflict / resolveConflict', () => {
     const local = makeSyncRecord({ fields: [{ field: 'homeScore', value: 55 }] });
     const remote = makeSyncRecord({ fields: [{ field: 'homeScore', value: 60 }] });
 
-    const conflictPromise = service.handleConflict(local, remote);
+    void service.handleConflict(local, remote);
 
     // Capture the conflictId from the emitted event
     const events: any[] = [];

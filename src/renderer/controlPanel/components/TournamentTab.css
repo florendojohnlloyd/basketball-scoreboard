@@ -1,0 +1,364 @@
+/**
+ * Tournament tab shell — active-liga header + liga picker.
+ * Dark hardware-console look (theme.css tokens), amber LED accents.
+ */
+
+.tournament-tab {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle, rgba(245, 158, 11, 0.025) 1px, transparent 1px),
+    linear-gradient(180deg, var(--cp-bg) 0%, #07090e 100%);
+  background-size: 12px 12px, auto;
+}
+
+.tt-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Active liga header ─────────────────────────────────────────── */
+
+.tt-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  background:
+    linear-gradient(90deg, rgba(245, 158, 11, 0.12) 0%, rgba(245, 158, 11, 0.03) 45%, transparent 100%),
+    var(--cp-bg2);
+  border-bottom: 1px solid var(--border-orange);
+}
+
+.tt-header__info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tt-header__icon,
+.tt-picker__hero-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, rgba(252, 211, 77, 0.25), rgba(217, 119, 6, 0.25));
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  box-shadow: 0 0 14px var(--led-glow);
+}
+
+.tt-header__icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 1.35rem;
+}
+
+.tt-header__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tt-header__eyebrow {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tt-header__title {
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--led-amber);
+  text-shadow: 0 0 10px var(--led-glow);
+}
+
+/* ── Buttons ────────────────────────────────────────────────────── */
+
+.tt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--btn-ctrl-bdr);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1e293b 0%, var(--btn-ctrl) 100%);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s, color 0.15s, box-shadow 0.15s, filter 0.15s, transform 0.1s;
+}
+.tt-btn:hover:not(:disabled) { border-color: var(--accent-gold); color: var(--led-amber); }
+.tt-btn:active:not(:disabled) { transform: translateY(1px); }
+.tt-btn:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }
+.tt-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.tt-btn--sm { min-height: 34px; padding: 0 12px; font-size: 0.72rem; }
+.tt-btn--ghost { background: transparent; }
+
+.tt-btn--switch {
+  color: var(--led-amber);
+  border-color: rgba(245, 158, 11, 0.6);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.2) 0%, rgba(180, 83, 9, 0.18) 100%);
+  box-shadow: 0 0 12px rgba(252, 211, 77, 0.15);
+}
+.tt-btn--switch:hover:not(:disabled) { border-color: var(--led-amber); box-shadow: 0 0 16px var(--led-glow); }
+
+.tt-btn--primary {
+  color: #ffffff;
+  border-color: #10b981;
+  background: linear-gradient(180deg, #10b981 0%, var(--btn-green) 100%);
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+}
+.tt-btn--primary:hover:not(:disabled) { color: #ffffff; border-color: #34d399; filter: brightness(1.07); }
+
+/* ── Liga picker ────────────────────────────────────────────────── */
+
+.tt-picker {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 4vw, 48px) 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tt-picker__hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--border-orange);
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(23, 31, 45, 0.9) 55%),
+    var(--cp-panel);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.tt-picker__hero-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  font-size: 1.8rem;
+}
+
+.tt-picker__hero-text { flex: 1; min-width: 0; }
+
+.tt-picker__title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--led-amber);
+  text-shadow: 0 0 12px var(--led-glow);
+}
+
+.tt-picker__sub {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.tt-picker__create {
+  display: flex;
+  gap: 10px;
+}
+
+.tt-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--btn-ctrl-bdr);
+  border-radius: 10px;
+  background: var(--cp-led-bg);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.tt-input::placeholder { color: var(--text-muted); }
+.tt-input:focus { border-color: var(--accent-gold); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); }
+
+.tt-picker__list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tt-picker__list-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-label);
+}
+
+.tt-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--led-amber);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.tt-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.tt-picker__empty {
+  margin: 0;
+  padding: 28px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.tt-picker__error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.08);
+  font-size: 0.85rem;
+  color: #fca5a5;
+}
+
+/* Liga cards */
+.tt-liga-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--cp-panel) 0%, var(--cp-bg2) 100%);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.tt-liga-card:hover {
+  border-color: rgba(245, 158, 11, 0.6);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(252, 211, 77, 0.12);
+}
+.tt-liga-card:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }
+.tt-liga-card--active {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35), 0 0 16px rgba(252, 211, 77, 0.15);
+}
+
+.tt-liga-card__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 1.3rem;
+}
+
+.tt-liga-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tt-liga-card__name {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.tt-liga-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.tt-liga-card__badge {
+  padding: 1px 8px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--led-amber);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tt-liga-card__go {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-label);
+}
+
+@media (max-width: 720px) {
+  .tt-header { flex-wrap: wrap; }
+  .tt-picker__create { flex-direction: column; }
+}

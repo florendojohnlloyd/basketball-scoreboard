@@ -50,6 +50,8 @@ const VALID_CONFIG: GameConfig = {
   bonusThreshold: 4,
   fullTimeoutsPerTeam: 5,
   twentySecTimeoutsPerTeam: 0,
+  foulOutLimit: 5,
+  timeoutDurationSeconds: 60,
 };
 
 function makeStore(): PresetStore {
@@ -504,6 +506,8 @@ describe('Property 18 — preset save/load round trip', () => {
           bonusThreshold: fc.integer({ min: 1, max: 10 }),
           fullTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
           twentySecTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
+          foulOutLimit: fc.integer({ min: 1, max: 10 }),
+          timeoutDurationSeconds: fc.integer({ min: 10, max: 120 }),
         }),
         fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9 _-]{0,28}$/).filter(
           (name) => name !== 'NBA Rules' && name !== 'FIBA Rules'
@@ -534,6 +538,8 @@ describe('Property 18 — preset save/load round trip', () => {
           bonusThreshold: fc.integer({ min: 1, max: 10 }),
           fullTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
           twentySecTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
+          foulOutLimit: fc.integer({ min: 1, max: 10 }),
+          timeoutDurationSeconds: fc.integer({ min: 10, max: 120 }),
         }),
         (config) => {
           mockStorage = {};
@@ -609,6 +615,8 @@ describe('Property 19 — preset name validation accepts valid and rejects inval
           bonusThreshold: fc.integer({ min: 1, max: 10 }),
           fullTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
           twentySecTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
+          foulOutLimit: fc.integer({ min: 1, max: 10 }),
+          timeoutDurationSeconds: fc.integer({ min: 10, max: 120 }),
         }),
         (name, config) => {
           mockStorage = {};
@@ -644,6 +652,8 @@ describe('Property 19 — preset name validation accepts valid and rejects inval
           bonusThreshold: fc.integer({ min: 1, max: 10 }),
           fullTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
           twentySecTimeoutsPerTeam: fc.integer({ min: 0, max: 10 }),
+          foulOutLimit: fc.integer({ min: 1, max: 10 }),
+          timeoutDurationSeconds: fc.integer({ min: 10, max: 120 }),
         }),
         (builtInName, config) => {
           mockStorage = {};

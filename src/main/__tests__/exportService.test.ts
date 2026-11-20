@@ -8,7 +8,7 @@
  */
 
 import { describe, test, expect, afterEach } from 'vitest'
-import { mkdirSync, existsSync, unlinkSync, mkdtempSync, chmodSync, rmdirSync, readdirSync, statSync, writeFileSync } from 'fs'
+import { existsSync, unlinkSync, mkdtempSync, readdirSync, statSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import ExcelJS from 'exceljs'

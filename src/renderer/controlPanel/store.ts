@@ -21,6 +21,8 @@ interface ControlPanelStore {
   setGameState: (state: GameState) => void
   session: UserSession | null
   setSession: (session: UserSession | null) => void
+  controlsLocked: boolean
+  setControlsLocked: (locked: boolean | ((prev: boolean) => boolean)) => void
 }
 
 // ---------------------------------------------------------------------------
@@ -32,6 +34,8 @@ export const useControlPanelStore = create<ControlPanelStore>((set) => ({
   setGameState: (state: GameState) => set({ gameState: state }),
   session: null,
   setSession: (session: UserSession | null) => set({ session }),
+  controlsLocked: false,
+  setControlsLocked: (locked) => set((s) => ({ controlsLocked: typeof locked === 'function' ? locked(s.controlsLocked) : locked })),
 }))
 
 // ---------------------------------------------------------------------------

@@ -7,7 +7,9 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "build:win": "electron-vite build && electron-builder --win",
+    "build:win": "electron-vite build && electron-builder --win --x64",
+    "build:win32": "electron-vite build && electron-builder --win --ia32",
+    "build:win-all": "electron-vite build && electron-builder --win --x64 --ia32",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -63,7 +65,15 @@
     ],
     "icon": "assets/icon.ico",
     "win": {
-      "target": "nsis",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
+      ],
       "icon": "assets/icon.ico"
     },
     "nsis": {
@@ -99,6 +109,7 @@
     "@types/react-dom": "^18.3.0",
     "@types/supertest": "7.2.1",
     "@types/swagger-ui-express": "4.1.8",
+    "@types/three": "^0.160.0",
     "@types/uuid": "10.0.0",
     "@types/ws": "8.18.1",
     "@vitejs/plugin-react": "^4.3.0",
@@ -133,6 +144,7 @@
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "swagger-ui-express": "5.0.1",
+    "three": "^0.160.1",
     "unzipper": "0.12.5",
     "uuid": "14.0.1",
     "ws": "8.21.0",

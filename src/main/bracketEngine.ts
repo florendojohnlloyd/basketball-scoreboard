@@ -50,16 +50,6 @@ const VALID_FORMATS: BracketFormat[] = [
   'round-robin',
 ];
 
-function tournamentsDir(ligaId: string): string {
-  const dir = join(app.getPath('userData'), 'tournaments', ligaId);
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-function tournamentPath(ligaId: string, tournamentId: string): string {
-  return join(tournamentsDir(ligaId), `${tournamentId}.json`);
-}
-
 /**
  * Validates that the minimum required fields are present on a parsed Tournament.
  * Requirements 1.5, 7.5
@@ -75,35 +65,6 @@ function isValidTournamentData(data: unknown): data is Tournament {
     typeof t.createdAt === 'string' && t.createdAt.length > 0 &&
     typeof t.ligaId === 'string' && t.ligaId.length > 0
   );
-}
-
-/**
- * Reads and parses a single tournament JSON file.
- * Returns null (and logs a warning) if the file is missing or corrupted.
- * Requirement 7.5
- */
-function readTournamentFile(filePath: string): Tournament | null {
-  try {
-    const raw = readFileSync(filePath, 'utf-8');
-    const parsed = JSON.parse(raw);
-    if (!isValidTournamentData(parsed)) {
-      console.warn(`[BracketEngine] Tournament file failed validation: ${filePath}`);
-      return null;
-    }
-    return parsed;
-  } catch {
-    console.warn(`[BracketEngine] Failed to read tournament file: ${filePath}`);
-    return null;
-  }
-}
-
-/**
- * Writes the full tournament state to disk.
- * Requirement 7.1
- */
-function writeTournamentFile(tournament: Tournament): void {
-  const path = tournamentPath(tournament.ligaId, tournament.id);
-  writeFileSync(path, JSON.stringify(tournament, null, 2), 'utf-8');
 }
 
 // ---------------------------------------------------------------------------
@@ -1367,8 +1328,9 @@ export function createBracketEngine(deps: BracketEngineDeps): BracketEngine {
           }
         }
 
-        const newStatus: TournamentStatus =
-          tournament.status === 'completed' ? 'in-progress' : tournament.status;
+        // Only in-progress tournaments reach this point (see the guard at the top
+        // of the loop), so the status stays in-progress after the revert.
+        const newStatus: TournamentStatus = tournament.status;
 
         const updated: Tournament = {
           ...tournament,

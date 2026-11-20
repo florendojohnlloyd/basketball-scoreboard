@@ -47,7 +47,7 @@ test('Property 6: game clock display is always formatted as MM:SS', () => {
  * Property 9 — Shot clock display shows whole seconds only
  *
  * For any shot clock internal millisecond value V in [0, 30000], the
- * displayed value is Math.ceil(V / 1000) as a whole integer.
+ * displayed value is Math.floor(V / 1000) as a whole integer (same as the TV and the mobile viewer).
  *
  * Validates: Requirements 5.5
  */
@@ -61,8 +61,8 @@ test('Property 9: shot clock display shows whole seconds only', () => {
         // Must be a whole integer (no fractional part)
         expect(Number.isInteger(displayed)).toBe(true)
 
-        // Must equal Math.ceil(ms / 1000)
-        expect(displayed).toBe(Math.ceil(ms / 1000))
+        // Must equal Math.floor(ms / 1000) — every screen shows the same second
+        expect(displayed).toBe(Math.floor(ms / 1000))
 
         // Must be in range [0, 30]
         expect(displayed).toBeGreaterThanOrEqual(0)

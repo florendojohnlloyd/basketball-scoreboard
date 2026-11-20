@@ -17,18 +17,18 @@
 }
 
 .monitor-selector__alert--error {
-  color: #eb5757;
-  background: rgba(235, 87, 87, 0.1);
-  border: 1px solid rgba(235, 87, 87, 0.4);
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
 /* ---- Status message (single monitor) ---- */
 
 .monitor-selector__status {
   font-size: 0.82rem;
-  color: #f2994a;
-  background: rgba(242, 153, 74, 0.1);
-  border: 1px solid rgba(242, 153, 74, 0.35);
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
   border-radius: 5px;
   padding: 0.4rem 0.7rem;
 }
@@ -44,10 +44,10 @@
 .monitor-selector__select {
   flex: 1;
   padding: 0.4rem 0.6rem;
-  background: #12122a;
-  border: 1px solid #3a3a5a;
+  background: #111723;
+  border: 1px solid #334155;
   border-radius: 5px;
-  color: #e0e0e0;
+  color: #e2e8f0;
   font-size: 0.88rem;
   cursor: pointer;
   outline-offset: 2px;
@@ -55,7 +55,7 @@
 }
 
 .monitor-selector__select:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
 }
 
 .monitor-selector__select:disabled {
@@ -65,10 +65,10 @@
 
 .monitor-selector__btn {
   padding: 0.4rem 1rem;
-  background: #1a4a8a;
-  border: 1px solid #2a5aaa;
+  background: #1e40af;
+  border: 1px solid #1d4ed8;
   border-radius: 5px;
-  color: #e0e6ff;
+  color: #e2e8f0;
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
@@ -79,12 +79,12 @@
 }
 
 .monitor-selector__btn:hover:not(:disabled) {
-  background: #2255aa;
+  background: #1d4ed8;
   color: #ffffff;
 }
 
 .monitor-selector__btn:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
 }
 
 .monitor-selector__btn:disabled {

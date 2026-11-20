@@ -14,6 +14,8 @@ import React from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Mock } from 'vitest'
+import { AUTH_DISABLED } from '../../../shared/featureFlags'
 
 // ---------------------------------------------------------------------------
 // IPC mock setup (same pattern as MonitorSelector.test.tsx)
@@ -22,10 +24,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 type Listener = (...args: unknown[]) => void
 
 interface FakeIpc {
-  invoke: ReturnType<typeof vi.fn>
-  on: ReturnType<typeof vi.fn>
-  send: ReturnType<typeof vi.fn>
-  removeAllListeners: ReturnType<typeof vi.fn>
+  invoke: Mock
+  on: Mock
+  send: Mock
+  removeAllListeners: Mock
   emit: (channel: string, payload: unknown) => void
 }
 
@@ -47,7 +49,7 @@ describe('LoginScreen', () => {
     Object.defineProperty(window, 'electron', { value: { ipcRenderer: ipc }, writable: true, configurable: true })
   })
 
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => { vi.restoreAllMocks() })
 
   async function mountLoginScreen(onLogin = vi.fn()) {
     // Dynamic import to pick up the fresh window.electron mock each time
@@ -56,7 +58,55 @@ describe('LoginScreen', () => {
     return { ...result, onLogin }
   }
 
-  it('shows login form when accounts exist', async () => {
+  // Event mode (featureFlags.AUTH_DISABLED): the form is replaced by a PLAY button
+  it.runIf(AUTH_DISABLED)('PLAY button opens the app without a password', async () => {
+    const user = { id: 'event-operator', username: 'operator', role: 'Admin' }
+    ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
+      if (q.type === 'AUTH_QUICK_START') return Promise.resolve({ success: true, user })
+      return Promise.resolve({ success: false })
+    })
+
+    const { onLogin } = await mountLoginScreen()
+
+    expect(screen.queryByLabelText('Password')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /play/i }))
+
+    await waitFor(() => {
+      expect(onLogin).toHaveBeenCalledWith(user)
+    }, { timeout: 3000 })
+    expect(ipc.invoke).toHaveBeenCalledWith(expect.anything(), { type: 'AUTH_QUICK_START' })
+  })
+
+  it.runIf(AUTH_DISABLED)('"Create account" makes an account and goes back to PLAY', async () => {
+    ipc.invoke.mockResolvedValue({ success: true, user: { id: 'u1', username: 'coach1', role: 'Viewer' } })
+    const user = userEvent.setup()
+    const { onLogin } = await mountLoginScreen()
+
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await user.type(screen.getByLabelText('Username'), 'coach1')
+    await user.type(screen.getByLabelText('Password'), 'Secret#123')
+    await user.type(screen.getByLabelText('Confirm Password'), 'Secret#123')
+    await user.click(screen.getByRole('button', { name: /Create Account/ }))
+
+    await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith('scoreboard:query', { type: 'AUTH_SIGNUP', username: 'coach1', password: 'Secret#123' }))
+    expect(await screen.findByText(/Account "coach1" created/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /PLAY/ })).toBeTruthy()
+    expect(onLogin).not.toHaveBeenCalled()
+  })
+
+  it.runIf(AUTH_DISABLED)('"Create account" refuses passwords that do not match', async () => {
+    const user = userEvent.setup()
+    await mountLoginScreen()
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await user.type(screen.getByLabelText('Username'), 'coach1')
+    await user.type(screen.getByLabelText('Password'), 'Secret#123')
+    await user.type(screen.getByLabelText('Confirm Password'), 'Secret#999')
+    await user.click(screen.getByRole('button', { name: /Create Account/ }))
+    expect(await screen.findByText('Passwords do not match.')).toBeTruthy()
+    expect(ipc.invoke).not.toHaveBeenCalledWith('scoreboard:query', expect.objectContaining({ type: 'AUTH_SIGNUP' }))
+  })
+
+  it.skipIf(AUTH_DISABLED)('shows login form when accounts exist', async () => {
     ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
       if (q.type === 'AUTH_HAS_ACCOUNTS') return Promise.resolve({ hasAccounts: true })
       return Promise.resolve({ success: false })
@@ -73,7 +123,7 @@ describe('LoginScreen', () => {
     expect(onLogin).not.toHaveBeenCalled()
   })
 
-  it('shows Admin Setup screen when no accounts exist (first launch)', async () => {
+  it.skipIf(AUTH_DISABLED)('shows Admin Setup screen when no accounts exist (first launch)', async () => {
     ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
       if (q.type === 'AUTH_HAS_ACCOUNTS') return Promise.resolve({ hasAccounts: false })
       return Promise.resolve({ success: false })
@@ -90,7 +140,7 @@ describe('LoginScreen', () => {
     expect(screen.getByRole('button', { name: /create admin account/i })).toBeTruthy()
   })
 
-  it('shows error message on wrong password', async () => {
+  it.skipIf(AUTH_DISABLED)('shows error message on wrong password', async () => {
     ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
       if (q.type === 'AUTH_HAS_ACCOUNTS') return Promise.resolve({ hasAccounts: true })
       if (q.type === 'AUTH_LOGIN') return Promise.resolve({ success: false, error: 'Invalid username or password.' })
@@ -114,7 +164,7 @@ describe('LoginScreen', () => {
     expect(onLogin).not.toHaveBeenCalled()
   })
 
-  it('shows lockout message after 3 failed attempts', async () => {
+  it.skipIf(AUTH_DISABLED)('shows lockout message after 3 failed attempts', async () => {
     const lockedUntil = new Date(Date.now() + 5 * 60 * 1000).toISOString()
 
     ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
@@ -148,7 +198,7 @@ describe('LoginScreen', () => {
     expect(onLogin).not.toHaveBeenCalled()
   })
 
-  it('calls onLogin on successful login', async () => {
+  it.skipIf(AUTH_DISABLED)('calls onLogin on successful login', async () => {
     const testUser = { id: 'u1', username: 'admin', role: 'Admin' }
 
     ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
@@ -171,7 +221,7 @@ describe('LoginScreen', () => {
     })
   })
 
-  it('validates password requirements during Admin setup', async () => {
+  it.skipIf(AUTH_DISABLED)('validates password requirements during Admin setup', async () => {
     ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
       if (q.type === 'AUTH_HAS_ACCOUNTS') return Promise.resolve({ hasAccounts: false })
       return Promise.resolve({ success: false })
@@ -195,7 +245,7 @@ describe('LoginScreen', () => {
     expect(onLogin).not.toHaveBeenCalled()
   })
 
-  it('successful admin setup calls onLogin', async () => {
+  it.skipIf(AUTH_DISABLED)('successful admin setup calls onLogin', async () => {
     const testUser = { id: 'u1', username: 'newadmin', role: 'Admin' }
 
     ipc.invoke.mockImplementation((_ch: string, q: { type: string }) => {
@@ -232,7 +282,8 @@ describe('App session management (login/logout flow)', () => {
       setSession: (s: { id: string; username: string; role: string } | null) => void
     }
 
-    const useStore = create<SessionStore>((set: any) => ({
+    // `create` comes from require() (untyped), so type the store via the factory's return value
+    const useStore = create((set: any): SessionStore => ({
       session: null,
       setSession: (session: any) => set({ session }),
     }))

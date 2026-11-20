@@ -1,3 +1,6 @@
+import { uiAlert } from '../../shared/uiDialog'
+import QuarterScoreTable from '@renderer/shared/QuarterScoreTable'
+import { useSmoothCountdownMs } from '@renderer/shared/useSmoothCountdown'
 import React from 'react'
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useScoreboardStore, sendCommand } from '../store'
@@ -8,6 +11,7 @@ import type { TimeoutLayoutStore } from '../timeoutLayoutStore'
 import { useLanguageStore, useT, TRANSLATIONS } from '../../shared/languageStore'
 import { EditableWidget } from './EditableWidget'
 import { EditableText } from './EditableText'
+import { TvShotClockValue } from './TvShotClockValue'
 import { formatClockDisplay, formatClockPrecise } from '@renderer/shared/clockUtils'
 import { formatPeriodLabel } from '@renderer/shared/periodUtils'
 import { getImageUrl, readFileAsDataUrl } from '../../shared/imageUtils'
@@ -308,8 +312,10 @@ function ScoreboardLayout(): React.ReactElement {
     }
   }
 
-  const clockDisplay = formatClockPrecise(gameClock.displayMs)
-  const shotSec = Math.ceil(shotClock.displayMs / 1000)
+  // Same smoothing as the shot clock so both clocks tick over at the same instant
+  const smoothGameMs = useSmoothCountdownMs(gameClock.displayMs, gameClock.running)
+  const clockDisplay = formatClockPrecise(smoothGameMs)
+  const shotSec = Math.floor(Math.max(0, shotClock.displayMs) / 1000) // floor: matches TvShotClockValue
   const periodLabel = formatPeriodLabel(period, gameConfig)
   const isFlashing = gameClock.displayMs <= 10000 && (gameClock.running || gameClock.displayMs === 0)
 
@@ -458,6 +464,7 @@ function ScoreboardLayout(): React.ReactElement {
           <div className="tv-go__sep">—</div>
           <div><div className="tv-go__name" style={{ color: away.config.color }}>{away.config.name}</div><div className="tv-go__score">{away.score}</div></div>
         </div>
+        <div style={{ fontSize: '2.2vw' }}><QuarterScoreTable gameState={gs} variant="tv" /></div>
         {winner && <div className="tv-go__winner">🏆 {winner.config.name} WINS!</div>}
         {mvp && <div className="tv-go__mvp">⭐ MVP: #{mvp.number} {mvp.name} — {mvp.points} PTS</div>}
       </div>
@@ -530,7 +537,7 @@ function ScoreboardLayout(): React.ReactElement {
                 <button className="tv-tools-dropdown__item" onClick={() => { setTvTemplateName(''); setShowTvTemplateModal('load'); setToolsOpen(false) }}>📂 Load</button>
                 <div className="tv-tools-dropdown__sep" />
                 <button className="tv-tools-dropdown__item tv-tools-dropdown__item--save" onClick={() => { setTvTemplateName(''); setShowTvTemplateModal('export'); setToolsOpen(false) }}>⬇ Export File</button>
-                <button className="tv-tools-dropdown__item" onClick={async () => { setToolsOpen(false); const name = await importLayoutFromFile(); if (name) alert(`✓ Loaded: ${name}`) }}>⬆ Import File</button>
+                <button className="tv-tools-dropdown__item" onClick={async () => { setToolsOpen(false); const name = await importLayoutFromFile(); if (name) void uiAlert(`✓ Loaded: ${name}`) }}>⬆ Import File</button>
               </div>
             )}
           </div>
@@ -635,7 +642,7 @@ function ScoreboardLayout(): React.ReactElement {
       {/* Home Score */}
       <EditableWidget id="tv-home-score" rect={tvLayouts['tv-home-score']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Home Score">
         <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center'}}>
-          <span className="tv-side__score tv-side__score--home">{home.score}</span>
+          <span key={home.score} className="tv-side__score tv-side__score--home tv-anim-pop">{home.score}</span>
         </div>
       </EditableWidget>
 
@@ -646,8 +653,8 @@ function ScoreboardLayout(): React.ReactElement {
             <img src={getImageUrl(home.config.logoPath)} alt="Home Logo" style={{maxWidth:'100%',maxHeight:'100%',objectFit:'contain',borderRadius:'8px'}} />
           ) : (
             <svg viewBox="0 0 100 100" style={{width:'85%',height:'85%',maxHeight:'100%',objectFit:'contain',filter:'drop-shadow(0 2px 6px rgba(0,0,0,0.5))'}}>
-              <circle cx="50" cy="50" r="45" fill="rgba(3,10,20,0.85)" stroke={home.config.color || '#2f8bff'} strokeWidth="4" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke={home.config.color || '#2f8bff'} strokeWidth="1.5" strokeDasharray="4 2" opacity="0.6" />
+              <circle cx="50" cy="50" r="45" fill="rgba(7, 9, 14, 0.85)" stroke={home.config.color || '#3b82f6'} strokeWidth="4" />
+              <circle cx="50" cy="50" r="38" fill="none" stroke={home.config.color || '#3b82f6'} strokeWidth="1.5" strokeDasharray="4 2" opacity="0.6" />
               <circle cx="50" cy="50" r="25" fill="none" stroke="#ffffff" strokeWidth="2.5" opacity="0.9" />
               <path d="M 25 50 L 75 50" stroke="#ffffff" strokeWidth="2.5" opacity="0.9" />
               <path d="M 50 25 L 50 75" stroke="#ffffff" strokeWidth="2.5" opacity="0.9" />
@@ -667,7 +674,7 @@ function ScoreboardLayout(): React.ReactElement {
       {/* Away Score */}
       <EditableWidget id="tv-away-score" rect={tvLayouts['tv-away-score']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Away Score">
         <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center'}}>
-          <span className="tv-side__score tv-side__score--away">{away.score}</span>
+          <span key={away.score} className="tv-side__score tv-side__score--away tv-anim-pop">{away.score}</span>
         </div>
       </EditableWidget>
 
@@ -678,8 +685,8 @@ function ScoreboardLayout(): React.ReactElement {
             <img src={getImageUrl(away.config.logoPath)} alt="Away Logo" style={{maxWidth:'100%',maxHeight:'100%',objectFit:'contain',borderRadius:'8px'}} />
           ) : (
             <svg viewBox="0 0 100 100" style={{width:'85%',height:'85%',maxHeight:'100%',objectFit:'contain',filter:'drop-shadow(0 2px 6px rgba(0,0,0,0.5))'}}>
-              <circle cx="50" cy="50" r="45" fill="rgba(3,10,20,0.85)" stroke={away.config.color || '#ff2f4d'} strokeWidth="4" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke={away.config.color || '#ff2f4d'} strokeWidth="1.5" strokeDasharray="4 2" opacity="0.6" />
+              <circle cx="50" cy="50" r="45" fill="rgba(7, 9, 14, 0.85)" stroke={away.config.color || '#ef4444'} strokeWidth="4" />
+              <circle cx="50" cy="50" r="38" fill="none" stroke={away.config.color || '#ef4444'} strokeWidth="1.5" strokeDasharray="4 2" opacity="0.6" />
               <circle cx="50" cy="50" r="25" fill="none" stroke="#ffffff" strokeWidth="2.5" opacity="0.9" />
               <path d="M 25 50 L 75 50" stroke="#ffffff" strokeWidth="2.5" opacity="0.9" />
               <path d="M 50 25 L 50 75" stroke="#ffffff" strokeWidth="2.5" opacity="0.9" />
@@ -700,7 +707,7 @@ function ScoreboardLayout(): React.ReactElement {
       <EditableWidget id="tv-home-name" rect={tvLayouts['tv-home-name']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Home Name">
         <ScoreboardName
           text={home.config.name}
-          color={home.config.color || '#2f8bff'}
+          color={home.config.color || '#3b82f6'}
           align="left"
         />
       </EditableWidget>
@@ -709,7 +716,7 @@ function ScoreboardLayout(): React.ReactElement {
       <EditableWidget id="tv-away-name" rect={tvLayouts['tv-away-name']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Away Name">
         <ScoreboardName
           text={away.config.name}
-          color={away.config.color || '#ff2f4d'}
+          color={away.config.color || '#ef4444'}
           align="right"
         />
       </EditableWidget>
@@ -732,8 +739,9 @@ function ScoreboardLayout(): React.ReactElement {
 
       {/* Home F value (fouls used) */}
       <EditableWidget id="tv-home-to-f-val" rect={tvLayouts['tv-home-to-f-val']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Home: F value">
-        <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',paddingLeft:'0.15em',paddingRight:'0.4em'}}>
-          <span className="tv-side__to-val">{home.fouls}</span>
+        <div style={{position:'relative',width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',paddingLeft:'0.15em',paddingRight:'0.4em'}}>
+          <span key={home.fouls} className="tv-side__to-val tv-anim-pop">{home.fouls}</span>
+          {home.fouls >= gameConfig.bonusThreshold && <span className="tv-bonus" role="status" aria-label="Home in bonus">BONUS</span>}
         </div>
       </EditableWidget>
 
@@ -747,7 +755,7 @@ function ScoreboardLayout(): React.ReactElement {
       {/* Home T value (timeouts remaining) */}
       <EditableWidget id="tv-home-to-t-val" rect={tvLayouts['tv-home-to-t-val']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Home: T value">
         <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',paddingLeft:'0.15em'}}>
-          <span className="tv-side__to-val">{home.timeouts.fullRemaining}</span>
+          <span key={home.timeouts.fullRemaining} className="tv-side__to-val tv-anim-pop">{home.timeouts.fullRemaining}</span>
         </div>
       </EditableWidget>
 
@@ -769,8 +777,9 @@ function ScoreboardLayout(): React.ReactElement {
 
       {/* Away F value (fouls used) */}
       <EditableWidget id="tv-away-to-f-val" rect={tvLayouts['tv-away-to-f-val']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Away: F value">
-        <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',paddingLeft:'0.15em',paddingRight:'0.4em'}}>
-          <span className="tv-side__to-val">{away.fouls}</span>
+        <div style={{position:'relative',width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',paddingLeft:'0.15em',paddingRight:'0.4em'}}>
+          <span key={away.fouls} className="tv-side__to-val tv-anim-pop">{away.fouls}</span>
+          {away.fouls >= gameConfig.bonusThreshold && <span className="tv-bonus" role="status" aria-label="Away in bonus">BONUS</span>}
         </div>
       </EditableWidget>
 
@@ -784,7 +793,7 @@ function ScoreboardLayout(): React.ReactElement {
       {/* Away T value (timeouts remaining) */}
       <EditableWidget id="tv-away-to-t-val" rect={tvLayouts['tv-away-to-t-val']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Away: T value">
         <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',paddingLeft:'0.15em'}}>
-          <span className="tv-side__to-val">{away.timeouts.fullRemaining}</span>
+          <span key={away.timeouts.fullRemaining} className="tv-side__to-val tv-anim-pop">{away.timeouts.fullRemaining}</span>
         </div>
       </EditableWidget>
 
@@ -804,12 +813,14 @@ function ScoreboardLayout(): React.ReactElement {
 
       {/* Clock */}
       <EditableWidget id="tv-clock" rect={tvLayouts['tv-clock']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Clock">
-        <div className={`tv-mid__clock${isFlashing ? ' tv-mid__clock--flash' : ''}`} style={{display:'flex',alignItems:'center',justifyContent:'center'}}>{clockDisplay}</div>
+        {/* Under 1 minute the clock becomes "M:SS.T" (one extra character), so shrink the
+            font proportionally to keep it inside its own box instead of overlapping the scores. */}
+        <div className={`tv-mid__clock${isFlashing ? ' tv-mid__clock--flash' : ''}`} style={{display:'flex',alignItems:'center',justifyContent:'center',whiteSpace:'nowrap',overflow:'hidden',width:'100%',height:'100%',boxSizing:'border-box',fontSize: clockDisplay.length > 5 ? `calc(1.25em * ${5 / clockDisplay.length * 0.85})` : undefined}}>{clockDisplay}</div>
       </EditableWidget>
 
       {/* Period */}
       <EditableWidget id="tv-period" rect={tvLayouts['tv-period']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Period">
-        <div className="tv-mid__period" style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center'}}>{periodLabel}</div>
+        <div key={periodLabel} className="tv-mid__period tv-anim-flip" style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center'}}>{periodLabel}</div>
       </EditableWidget>
 
       {/* Shot Clock LABEL — separate draggable widget */}
@@ -822,27 +833,15 @@ function ScoreboardLayout(): React.ReactElement {
       {/* Shot Clock NUMBER — separate draggable widget */}
       <EditableWidget id="tv-shot-clock" rect={tvLayouts['tv-shot-clock']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Shot Clock Number">
         <div className={`tv-mid__shot-num-widget${shotSec <= 5 ? ' tv-mid__shot--warn' : ''}`} style={{width:'100%',height:'100%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'0.1em'}}>
-          <span className="tv-mid__shot-num">{shotClock.enabled ? shotSec : ''}</span>
-          {shotClock.enabled && (
-            <span style={{
-              fontFamily: "'Cursed Timer ULiL', 'Courier New', monospace",
-              fontSize: '0.45em',
-              fontWeight: 900,
-              color: '#ffffff',
-              letterSpacing: '0.08em',
-              lineHeight: 1
-            }}>
-              .{Math.floor((shotClock.displayMs % 1000) / 10).toString().padStart(2, '0')}
-            </span>
-          )}
+          <TvShotClockValue displayMs={shotClock.displayMs} running={shotClock.running} enabled={shotClock.enabled} />
         </div>
       </EditableWidget>
 
       {/* Possession — arrows flanking the shot clock (always visible; active side highlighted) */}
       <EditableWidget id="tv-possession" rect={tvLayouts['tv-possession']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Possession">
         <div className="tv-mid__poss" style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-          <span className={`tv-mid__shot-arrow tv-mid__shot-arrow--left${possession === 'home' ? ' is-active' : ''}`}>◀</span>
-          <span className={`tv-mid__shot-arrow tv-mid__shot-arrow--right${possession === 'away' ? ' is-active' : ''}`}>▶</span>
+          <span className={`tv-mid__shot-arrow tv-mid__shot-arrow--left${possession === 'home' ? ' is-active' : ''}`}>{'◀︎'}</span>
+          <span className={`tv-mid__shot-arrow tv-mid__shot-arrow--right${possession === 'away' ? ' is-active' : ''}`}>{'▶︎'}</span>
         </div>
       </EditableWidget>
 
@@ -1046,10 +1045,10 @@ function TimeoutOverlay({ gs, home, away, period, gameClock, videoSrc, toLayout 
 
   const rect = (id: string) => layouts[id] ?? TO_WIDGET_DEFAULTS[id] ?? { x: 0, y: 0, w: 20, h: 10 }
   const remainingMs = gs.timeout?.remainingMs ?? 0
-  const teamName = gs.timeout ? gs[gs.timeout.team].config.name : ''
+  // halftime / quarter break uses this same screen, with its own label and no team
+  const isBreak = gs.timeout?.kind === 'break'
+  const teamName = gs.timeout && !isBreak ? gs[gs.timeout.team].config.name : ''
   const timeStr = `${String(Math.floor(remainingMs / 60000)).padStart(2, '0')}:${String(Math.ceil((remainingMs % 60000) / 1000)).padStart(2, '0')}`
-  const ringPct = remainingMs / 60000
-  const ringCircum = 2 * Math.PI * 90
 
   return (
     <div className="tv-timeout tv-timeout--canvas" style={{ position: 'absolute', inset: 0, background: '#000', zIndex: 100 }}>
@@ -1075,14 +1074,14 @@ function TimeoutOverlay({ gs, home, away, period, gameClock, videoSrc, toLayout 
           </label>
         )}
         {editing && customImg && (
-          <button className="tv-edit-toggle__btn" style={{ color: '#f88' }} onClick={handleRemoveCustomImg} title="Alisin ang uploaded image, ibalik ang video">✕ Remove Image</button>
+          <button className="tv-edit-toggle__btn" style={{ color: '#f87171' }} onClick={handleRemoveCustomImg} title="Alisin ang uploaded image, ibalik ang video">✕ Remove Image</button>
         )}
       </div>
 
       {/* TIMEOUT flash text */}
       <EditableWidget id="to-flash" rect={rect('to-flash')} editing={editing} onUpdate={updateWidget} onRemove={removeWidget} label="TIMEOUT Text">
         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <EditableText id="to-flash-label" value={labels['to-flash-label'] ?? 'TIMEOUT'} editing={editing} onChange={setLabel} className="tv-timeout__flash" style={{ color: toLayout.flashColor || '#ffd700' }} />
+          <EditableText id="to-flash-label" value={isBreak ? (gs.timeout?.label ?? 'BREAK') : (labels['to-flash-label'] ?? 'TIMEOUT')} editing={editing && !isBreak} onChange={setLabel} className="tv-timeout__flash" style={{ color: toLayout.flashColor || '#fcd34d' }} />
         </div>
       </EditableWidget>
 
@@ -1135,8 +1134,8 @@ function TimeoutOverlay({ gs, home, away, period, gameClock, videoSrc, toLayout 
           <EditableWidget id="to-bar-home" rect={rect('to-bar-home')} editing={editing} onUpdate={updateWidget} onRemove={removeWidget} label="Bar: Home">
             <div style={{
               width: '100%', height: '100%', display: 'flex', alignItems: 'center',
-              justifyContent: 'flex-start', gap: '0.4em', padding: '0 1.2vw', background: '#0a1020',
-              borderTop: gs.timeout?.team === 'home' ? '3px solid #4a9eff' : '3px solid #17a2b8',
+              justifyContent: 'flex-start', gap: '0.4em', padding: '0 1.2vw', background: '#0d121b',
+              borderTop: gs.timeout?.team === 'home' ? '3px solid #60a5fa' : '3px solid #3b82f6',
               overflow: 'hidden',
             }}>
               <span className="tv-timeout__bar-score" style={{ flexShrink: 0, color: '#fff', fontSize: '2rem' }}>{home.score}</span>
@@ -1145,13 +1144,13 @@ function TimeoutOverlay({ gs, home, away, period, gameClock, videoSrc, toLayout 
                 align="left"
                 fill={true}
                 baseFontPx={34}
-                color={gs.timeout?.team === 'home' ? '#4a9eff' : (home.config.color || '#4a9eff')}
+                color={gs.timeout?.team === 'home' ? '#60a5fa' : (home.config.color || '#60a5fa')}
               />
             </div>
           </EditableWidget>
 
           <EditableWidget id="to-bar-center" rect={rect('to-bar-center')} editing={editing} onUpdate={updateWidget} onRemove={removeWidget} label="Bar: Center">
-            <div className="tv-timeout__bar-center" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0a1020', borderTop: '3px solid #17a2b8' }}>
+            <div className="tv-timeout__bar-center" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0d121b', borderTop: '3px solid #3b82f6' }}>
               <span className="tv-timeout__bar-period">Q{period.current}</span>
               <span className="tv-timeout__bar-clock">{formatClockDisplay(gameClock.displayMs)}</span>
             </div>
@@ -1160,8 +1159,8 @@ function TimeoutOverlay({ gs, home, away, period, gameClock, videoSrc, toLayout 
           <EditableWidget id="to-bar-away" rect={rect('to-bar-away')} editing={editing} onUpdate={updateWidget} onRemove={removeWidget} label="Bar: Away">
             <div style={{
               width: '100%', height: '100%', display: 'flex', alignItems: 'center',
-              justifyContent: 'flex-end', gap: '0.4em', padding: '0 1.2vw', background: '#0a1020',
-              borderTop: gs.timeout?.team === 'away' ? '3px solid #ff4a4a' : '3px solid #17a2b8',
+              justifyContent: 'flex-end', gap: '0.4em', padding: '0 1.2vw', background: '#0d121b',
+              borderTop: gs.timeout?.team === 'away' ? '3px solid #ef4444' : '3px solid #3b82f6',
               overflow: 'hidden',
             }}>
               <FitText
@@ -1169,7 +1168,7 @@ function TimeoutOverlay({ gs, home, away, period, gameClock, videoSrc, toLayout 
                 align="right"
                 fill={true}
                 baseFontPx={34}
-                color={gs.timeout?.team === 'away' ? '#ff4a4a' : (away.config.color || '#ff4a4a')}
+                color={gs.timeout?.team === 'away' ? '#ef4444' : (away.config.color || '#ef4444')}
               />
               <span className="tv-timeout__bar-score" style={{ flexShrink: 0, color: '#fff', fontSize: '2rem' }}>{away.score}</span>
             </div>

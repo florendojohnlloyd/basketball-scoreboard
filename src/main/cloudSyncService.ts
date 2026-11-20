@@ -49,7 +49,6 @@ const POLL_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 const DEBOUNCE_MS = 30 * 1000; // 30 seconds
 const TEST_CONNECTION_TIMEOUT_MS = 10 * 1000; // 10 seconds
 const SYNC_REQUEST_TIMEOUT_MS = 60 * 1000; // 60 seconds
-const LAST_SYNC_META_KEY = 'lastSyncAt';
 
 // ---------------------------------------------------------------------------
 // Injectable collaborators

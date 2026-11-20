@@ -4,10 +4,10 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #f4f4f4;
+  background: #f1f5f9;
   font-family: 'Segoe UI', Tahoma, sans-serif;
   font-size: 12px;
-  color: #222;
+  color: #171f2d;
 }
 
 .settings__header {
@@ -16,7 +16,7 @@
   justify-content: space-between;
   padding: 0.5rem 1rem;
   background: #fff;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid #cbd5e1;
 }
 
 .settings__title {
@@ -25,16 +25,16 @@
 }
 
 .settings__close {
-  background: #eee;
-  border: 1px solid #aaa;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
   border-radius: 3px;
   padding: 0.3em 0.8em;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
-  color: #333;
+  color: #273449;
 }
-.settings__close:hover { background: #ddd; }
+.settings__close:hover { background: #cbd5e1; }
 
 .settings__body {
   display: flex;
@@ -48,7 +48,7 @@
   flex-direction: column;
   width: 9rem;
   background: #fff;
-  border-right: 1px solid #ddd;
+  border-right: 1px solid #cbd5e1;
   padding: 0.3rem 0;
 }
 
@@ -61,15 +61,15 @@
   text-align: center;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #333;
+  color: #273449;
   cursor: pointer;
   border-left: 3px solid transparent;
 }
-.settings__tab:hover { background: #f0f0f0; }
+.settings__tab:hover { background: #f1f5f9; }
 .settings__tab--active {
-  background: #c0392b;
+  background: #dc2626;
   color: #fff;
-  border-left-color: #900;
+  border-left-color: #991b1b;
   font-weight: 700;
 }
 
@@ -87,7 +87,7 @@
 }
 
 .settings__fieldset {
-  border: 1px solid #ccc;
+  border: 1px solid #cbd5e1;
   border-radius: 4px;
   padding: 0.6rem 0.8rem;
   margin: 0;
@@ -96,7 +96,7 @@
 .settings__fieldset legend {
   font-weight: 700;
   font-size: 0.78rem;
-  color: #333;
+  color: #273449;
   padding: 0 0.3rem;
 }
 
@@ -110,29 +110,29 @@
 
 .settings__row label {
   font-size: 0.75rem;
-  color: #444;
+  color: #334155;
   min-width: 10rem;
 }
 
 .settings__val {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #222;
+  color: #171f2d;
 }
 
 .settings__input {
-  border: 1px solid #bbb;
+  border: 1px solid #cbd5e1;
   border-radius: 3px;
   padding: 0.25rem 0.5rem;
   font-size: 0.78rem;
   width: 10rem;
 }
-.settings__input:focus { border-color: #48f; outline: none; }
+.settings__input:focus { border-color: #3b82f6; outline: none; }
 
 .settings__color {
   width: 2.5rem;
   height: 1.5rem;
-  border: 1px solid #bbb;
+  border: 1px solid #cbd5e1;
   border-radius: 3px;
   cursor: pointer;
 }
@@ -140,7 +140,7 @@
 
 /* ═══ Player List — dark NBA style ═══ */
 .pl {
-  background: #1e2433;
+  background: #1e293b;
   border-radius: 6px;
   padding: 0.6rem;
   margin-top: 0.5rem;
@@ -157,14 +157,14 @@
   display: flex;
   align-items: center;
   padding: 0.3rem 0.5rem;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid #273449;
   gap: 0.4rem;
 }
 
 .pl__col {
   font-size: 0.7rem;
   font-weight: 700;
-  color: #8899aa;
+  color: #94a3b8;
   text-transform: uppercase;
 }
 .pl__col--num { width: 2rem; text-align: center; }
@@ -185,16 +185,16 @@
   display: flex;
   align-items: center;
   padding: 0.5rem 0.5rem;
-  background: #2a3344;
+  background: #273449;
   border-radius: 4px;
-  border: 1px solid #3a4a5a;
+  border: 1px solid #334155;
   gap: 0.4rem;
 }
 
 .pl__row .pl__col--num {
   font-size: 0.9rem;
   font-weight: 800;
-  color: #aabbcc;
+  color: #94a3b8;
 }
 
 .pl__name {
@@ -207,9 +207,9 @@
 .pl__pts {
   font-size: 0.8rem;
   font-weight: 800;
-  color: #4a4;
-  background: #1a2a1a;
-  border: 1px solid #3a5a3a;
+  color: #10b981;
+  background: #1e293b;
+  border: 1px solid #065f46;
   border-radius: 3px;
   padding: 0.1em 0.3em;
 }
@@ -217,19 +217,19 @@
 .pl__pf {
   font-size: 0.8rem;
   font-weight: 800;
-  color: #c44;
-  background: #2a1a1a;
-  border: 1px solid #5a3a3a;
+  color: #dc2626;
+  background: #171f2d;
+  border: 1px solid #334155;
   border-radius: 3px;
   padding: 0.1em 0.3em;
 }
 
 /* Player list buttons */
 .pl__btn {
-  background: #1a2233;
-  border: 1px solid #3a4a5a;
+  background: #171f2d;
+  border: 1px solid #334155;
   border-radius: 3px;
-  color: #ccc;
+  color: #cbd5e1;
   font-size: 0.72rem;
   font-weight: 800;
   width: 2rem;
@@ -239,12 +239,12 @@
   align-items: center;
   justify-content: center;
 }
-.pl__btn:hover { background: #2a3a4a; }
+.pl__btn:hover { background: #273449; }
 
-.pl__btn--pts { color: #6c6; }
-.pl__btn--foul { color: #fc6; }
-.pl__btn--remove { color: #888; }
-.pl__btn--remove:hover { color: #f44; }
+.pl__btn--pts { color: #34d399; }
+.pl__btn--foul { color: #fcd34d; }
+.pl__btn--remove { color: #64748b; }
+.pl__btn--remove:hover { color: #ef4444; }
 
 /* Add player button */
 .pl__add-btn {
@@ -252,17 +252,17 @@
   width: 100%;
   margin-top: 0.4rem;
   padding: 0.5rem;
-  background: #2a3344;
-  border: 1px dashed #4a5a6a;
+  background: #273449;
+  border: 1px dashed #475569;
   border-radius: 4px;
-  color: #8899aa;
+  color: #94a3b8;
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
 }
 .pl__add-btn:hover {
-  background: #3a4455;
+  background: #334155;
   color: #fff;
-  border-color: #6a7a8a;
+  border-color: #64748b;
 }

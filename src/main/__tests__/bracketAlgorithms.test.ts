@@ -73,7 +73,6 @@ describe('generateSeedPositions', () => {
     const positions = generateSeedPositions(8);
     const half = positions.length / 2;
     const firstHalf = positions.slice(0, half);
-    const secondHalf = positions.slice(half);
 
     const seed1InFirst = firstHalf.includes(1);
     const seed2InFirst = firstHalf.includes(2);
@@ -329,17 +328,15 @@ describe('generateSingleElimBracket', () => {
   describe('seed placement', () => {
     it('seed 1 and seed 2 are in different halves for 8 teams', () => {
       const seeds = makeSeeds(8);
-      const { rounds, matchNodes } = generateSingleElimBracket(seeds, defaultOptions);
+      const { matchNodes } = generateSingleElimBracket(seeds, defaultOptions);
 
       // In a bracket of 8, first round has 4 matches
       // Top half: matches 0, 1 → feed into semifinal 0
       // Bottom half: matches 2, 3 → feed into semifinal 1
       const firstRound = matchNodes.filter((n) => n.roundIndex === 0);
       const topHalf = firstRound.slice(0, 2);
-      const bottomHalf = firstRound.slice(2, 4);
 
       const topSeeds = topHalf.flatMap((n) => [n.homeSeed, n.awaySeed]).filter(Boolean);
-      const bottomSeeds = bottomHalf.flatMap((n) => [n.homeSeed, n.awaySeed]).filter(Boolean);
 
       // Seed 1 and Seed 2 should not both be in the same half
       const seed1InTop = topSeeds.includes(1);
@@ -840,10 +837,8 @@ describe('generateDoubleElimBracket', () => {
       );
       const half = wbR0.length / 2;
       const topHalf = wbR0.slice(0, half);
-      const bottomHalf = wbR0.slice(half);
 
       const topSeeds = topHalf.flatMap((n) => [n.homeSeed, n.awaySeed]).filter(Boolean);
-      const bottomSeeds = bottomHalf.flatMap((n) => [n.homeSeed, n.awaySeed]).filter(Boolean);
 
       const seed1InTop = topSeeds.includes(1);
       const seed2InTop = topSeeds.includes(2);

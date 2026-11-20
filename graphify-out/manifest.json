@@ -1,0 +1,1519 @@
+{
+  ".agents/tasks/review.json": {
+    "mtime": 1793149374.502582,
+    "seen": 1795138119.8584058,
+    "ast_hash": "0119e62904bf1311672e8f6b73ddce2d",
+    "semantic_hash": "0119e62904bf1311672e8f6b73ddce2d",
+    "ast_empty": true
+  },
+  ".agents/tasks/vb-ui-review.json": {
+    "mtime": 1791356289.819687,
+    "seen": 1795138119.8584197,
+    "ast_hash": "fa32e48fb5cfb10cdb8e77afa94e89a8",
+    "semantic_hash": "fa32e48fb5cfb10cdb8e77afa94e89a8",
+    "ast_empty": true
+  },
+  ".agents/tasks/volleyball-ui-fix-review.json": {
+    "mtime": 1792046165.171524,
+    "seen": 1795138119.8584256,
+    "ast_hash": "ee5b82429fabb39d55105b4a80d6293e",
+    "semantic_hash": "ee5b82429fabb39d55105b4a80d6293e",
+    "ast_empty": true
+  },
+  ".kiro/specs/basketball-scoreboard/tasks.meta.json": {
+    "mtime": 1788225549.4201996,
+    "seen": 1795138119.8584294,
+    "ast_hash": "439df1c4ee1dc7729aba3e9cd65ea9e6",
+    "semantic_hash": "439df1c4ee1dc7729aba3e9cd65ea9e6",
+    "ast_empty": true
+  },
+  ".kiro/specs/tournament-bracketing/tasks.meta.json": {
+    "mtime": 1786161562.9069347,
+    "seen": 1795138119.858433,
+    "ast_hash": "410d55a76ae380a8c52fd452f57a9c35",
+    "semantic_hash": "410d55a76ae380a8c52fd452f57a9c35",
+    "ast_empty": true
+  },
+  "backup/fire-animation-2026-11-10/src/renderer/controlPanel/components/LoginCourt.tsx": {
+    "mtime": 1794271494.2132342,
+    "seen": 1795138119.8584352,
+    "ast_hash": "9b62ff7a0042c04f7036582801880c9c",
+    "semantic_hash": "9b62ff7a0042c04f7036582801880c9c"
+  },
+  "backup/fire-animation-2026-11-10/src/renderer/controlPanel/components/liquidFire.ts": {
+    "mtime": 1794271306.0718298,
+    "seen": 1795138119.8589466,
+    "ast_hash": "4d54789b4b08e0363446ff1a872f09a4",
+    "semantic_hash": "4d54789b4b08e0363446ff1a872f09a4"
+  },
+  "backup/login-pin-2026-11-10/src/main/ipcRouter.ts": {
+    "mtime": 1794288223.9084074,
+    "seen": 1795138119.859301,
+    "ast_hash": "ba5898a5b2562e804f48b618463e5e43",
+    "semantic_hash": "ba5898a5b2562e804f48b618463e5e43"
+  },
+  "backup/login-pin-2026-11-10/src/main/remoteStatsServer.ts": {
+    "mtime": 1794286529.4788196,
+    "seen": 1795138119.8596494,
+    "ast_hash": "363f4f7c275109cb4cfa32c598f7c63d",
+    "semantic_hash": "363f4f7c275109cb4cfa32c598f7c63d"
+  },
+  "backup/login-pin-2026-11-10/src/renderer/controlPanel/App.tsx": {
+    "mtime": 1794284778.1658092,
+    "seen": 1795138119.8599641,
+    "ast_hash": "2a3936e9ea4482973e44c7695f3d25e0",
+    "semantic_hash": "2a3936e9ea4482973e44c7695f3d25e0"
+  },
+  "backup/login-pin-2026-11-10/src/renderer/controlPanel/components/ControlLockOverlay.tsx": {
+    "mtime": 1793156424.8598144,
+    "seen": 1795138119.8602924,
+    "ast_hash": "2972abbef0dd8e9c77e07f1f434bd56a",
+    "semantic_hash": "2972abbef0dd8e9c77e07f1f434bd56a"
+  },
+  "backup/login-pin-2026-11-10/src/renderer/controlPanel/components/LoginScreen.tsx": {
+    "mtime": 1794209867.287877,
+    "seen": 1795138119.8606994,
+    "ast_hash": "a6bfe29282950a58e67b2f775d44dbd2",
+    "semantic_hash": "a6bfe29282950a58e67b2f775d44dbd2"
+  },
+  "e2e/extended.spec.ts": {
+    "mtime": 1788223110.289838,
+    "seen": 1795138119.8610196,
+    "ast_hash": "08044b29e329c8577f7afbe9f59e3672",
+    "semantic_hash": "08044b29e329c8577f7afbe9f59e3672"
+  },
+  "e2e/scoreboard.spec.ts": {
+    "mtime": 1782968954.0,
+    "seen": 1795138119.8614223,
+    "ast_hash": "87f5ee697fc084dc2694f1afa0165379",
+    "semantic_hash": "87f5ee697fc084dc2694f1afa0165379"
+  },
+  "electron.vite.config.ts": {
+    "mtime": 1794585412.8861542,
+    "seen": 1795138119.8618674,
+    "ast_hash": "ba2fb6213e4e7ed94cd5b8b39ec30980",
+    "semantic_hash": "ba2fb6213e4e7ed94cd5b8b39ec30980"
+  },
+  "package.json": {
+    "mtime": 1794552724.1532366,
+    "seen": 1795138119.8622684,
+    "ast_hash": "e1b6c1b0179b32d07c9f8d7576a70642",
+    "semantic_hash": "e1b6c1b0179b32d07c9f8d7576a70642"
+  },
+  "playwright.config.ts": {
+    "mtime": 1782968891.0,
+    "seen": 1795138119.8630815,
+    "ast_hash": "b4c702fe9e96642f49fe55e50c639007",
+    "semantic_hash": "b4c702fe9e96642f49fe55e50c639007"
+  },
+  "relay_trigger.py": {
+    "mtime": 1792125194.4885316,
+    "seen": 1795138119.8634734,
+    "ast_hash": "4eaf135fff199021da6b7fc3a7c34b36",
+    "semantic_hash": "4eaf135fff199021da6b7fc3a7c34b36"
+  },
+  "scripts/make-docs.mjs": {
+    "mtime": 1790927601.8221555,
+    "seen": 1795138119.8637834,
+    "ast_hash": "2bc9a1e4ca7eab68bb7198842b463bdd",
+    "semantic_hash": "2bc9a1e4ca7eab68bb7198842b463bdd"
+  },
+  "scripts/make-endorsement.mjs": {
+    "mtime": 1791355070.6578424,
+    "seen": 1795138119.8642485,
+    "ast_hash": "a150b36649cee2d97b96b5da779a36df",
+    "semantic_hash": "a150b36649cee2d97b96b5da779a36df"
+  },
+  "scripts/make-icon.ps1": {
+    "mtime": 1789713037.9412384,
+    "seen": 1795138119.8645892,
+    "ast_hash": "9ea11c7ac169449808618f6092bb0f2a",
+    "semantic_hash": "9ea11c7ac169449808618f6092bb0f2a"
+  },
+  "scripts/make-user-manual.mjs": {
+    "mtime": 1791355062.2850978,
+    "seen": 1795138119.864877,
+    "ast_hash": "92502be275254f136534afe2d2374fbd",
+    "semantic_hash": "92502be275254f136534afe2d2374fbd"
+  },
+  "scripts/take-screenshots.ps1": {
+    "mtime": 1790907439.490193,
+    "seen": 1795138119.8651688,
+    "ast_hash": "d184f7b82c43596e9b5689042d318aa9",
+    "semantic_hash": "d184f7b82c43596e9b5689042d318aa9"
+  },
+  "scripts/test-full.mjs": {
+    "mtime": 1790927547.5656126,
+    "seen": 1795138119.865482,
+    "ast_hash": "f0953b85fe463828223c4c1a593957f4",
+    "semantic_hash": "f0953b85fe463828223c4c1a593957f4"
+  },
+  "scripts/test-image.mjs": {
+    "mtime": 1790927490.432235,
+    "seen": 1795138119.8657937,
+    "ast_hash": "d61d80b3ffd0251c6bd46be23da2c96b",
+    "semantic_hash": "d61d80b3ffd0251c6bd46be23da2c96b"
+  },
+  "src/main/__tests__/analytics.test.ts": {
+    "mtime": 1783705681.0,
+    "seen": 1795138119.8660815,
+    "ast_hash": "7b53ad201d2031f7e10f0db87e712beb",
+    "semantic_hash": "7b53ad201d2031f7e10f0db87e712beb"
+  },
+  "src/main/__tests__/apiKeyStore.test.ts": {
+    "mtime": 1793424095.5676694,
+    "seen": 1795138119.8664176,
+    "ast_hash": "1cd666a9622831f56693ed9219623882",
+    "semantic_hash": "1cd666a9622831f56693ed9219623882"
+  },
+  "src/main/__tests__/apiServer.test.ts": {
+    "mtime": 1787966505.8614695,
+    "seen": 1795138119.866751,
+    "ast_hash": "bf6088406f43d3ccb78dcedbbbae9343",
+    "semantic_hash": "bf6088406f43d3ccb78dcedbbbae9343"
+  },
+  "src/main/__tests__/attendance.test.ts": {
+    "mtime": 1793424095.570662,
+    "seen": 1795138119.8670492,
+    "ast_hash": "2614153207aa01dd1461a229af304bb6",
+    "semantic_hash": "2614153207aa01dd1461a229af304bb6"
+  },
+  "src/main/__tests__/auditStore.test.ts": {
+    "mtime": 1794529843.5611813,
+    "seen": 1795138119.867362,
+    "ast_hash": "861443ab8f83d9b529860593e07ae648",
+    "semantic_hash": "861443ab8f83d9b529860593e07ae648"
+  },
+  "src/main/__tests__/backupService.test.ts": {
+    "mtime": 1790296115.295802,
+    "seen": 1795138119.8676958,
+    "ast_hash": "199d9a69d306946059181b2aa7e31ffb",
+    "semantic_hash": "199d9a69d306946059181b2aa7e31ffb"
+  },
+  "src/main/__tests__/boxScore.test.ts": {
+    "mtime": 1783722118.0,
+    "seen": 1795138119.8679976,
+    "ast_hash": "146460e7c32141fe080cf8b96681ad2c",
+    "semantic_hash": "146460e7c32141fe080cf8b96681ad2c"
+  },
+  "src/main/__tests__/bracketAlgorithms.test.ts": {
+    "mtime": 1793424095.5738113,
+    "seen": 1795138119.8682995,
+    "ast_hash": "e8f571d199f46e561783c2522c687a8d",
+    "semantic_hash": "e8f571d199f46e561783c2522c687a8d"
+  },
+  "src/main/__tests__/bracketEngine.overlay.test.ts": {
+    "mtime": 1793424095.5773695,
+    "seen": 1795138119.8688471,
+    "ast_hash": "46246b7570efb00d3271c19cf0676464",
+    "semantic_hash": "46246b7570efb00d3271c19cf0676464"
+  },
+  "src/main/__tests__/bracketEngine.test.ts": {
+    "mtime": 1790296174.1953087,
+    "seen": 1795138119.8692772,
+    "ast_hash": "238ee4fda6f67f096a43f3e2a9575126",
+    "semantic_hash": "238ee4fda6f67f096a43f3e2a9575126"
+  },
+  "src/main/__tests__/clockBuzzerZero.test.ts": {
+    "mtime": 1795049633.9338484,
+    "seen": 1795138119.869941,
+    "ast_hash": "714c8eb523d1bda27d50a3db1d923225",
+    "semantic_hash": "714c8eb523d1bda27d50a3db1d923225"
+  },
+  "src/main/__tests__/clockEngine.test.ts": {
+    "mtime": 1788225013.7137582,
+    "seen": 1795138119.870399,
+    "ast_hash": "c7f7844d38564f8c91a88d73a42e20c3",
+    "semantic_hash": "c7f7844d38564f8c91a88d73a42e20c3"
+  },
+  "src/main/__tests__/cloudSyncService.test.ts": {
+    "mtime": 1787966188.9283767,
+    "seen": 1795138119.8707533,
+    "ast_hash": "c4bab8ed2a7d9fe19fc53f9aa73ef1d9",
+    "semantic_hash": "c4bab8ed2a7d9fe19fc53f9aa73ef1d9"
+  },
+  "src/main/__tests__/exportService.test.ts": {
+    "mtime": 1793424095.580992,
+    "seen": 1795138119.8710678,
+    "ast_hash": "63473fdedda3e44f181e0134ed691d39",
+    "semantic_hash": "63473fdedda3e44f181e0134ed691d39"
+  },
+  "src/main/__tests__/gameFeatures.test.ts": {
+    "mtime": 1794527830.82409,
+    "seen": 1795138119.8713837,
+    "ast_hash": "0099935af252e6c517d781644e9988a1",
+    "semantic_hash": "0099935af252e6c517d781644e9988a1"
+  },
+  "src/main/__tests__/gameReducer.test.ts": {
+    "mtime": 1788224023.9558654,
+    "seen": 1795138119.8717608,
+    "ast_hash": "974dbfeb6b4aab8f8261af6f78e850d1",
+    "semantic_hash": "974dbfeb6b4aab8f8261af6f78e850d1"
+  },
+  "src/main/__tests__/gameStore.integration.test.ts": {
+    "mtime": 1793424095.5840127,
+    "seen": 1795138119.8720627,
+    "ast_hash": "a832dc5365880c8f00069f8614fae164",
+    "semantic_hash": "a832dc5365880c8f00069f8614fae164"
+  },
+  "src/main/__tests__/gameStore.test.ts": {
+    "mtime": 1795049612.921496,
+    "seen": 1795138119.8724108,
+    "ast_hash": "1139a1d2cbdff5b16ee607313ad33015",
+    "semantic_hash": "1139a1d2cbdff5b16ee607313ad33015"
+  },
+  "src/main/__tests__/integration.servers.test.ts": {
+    "mtime": 1795049633.9623995,
+    "seen": 1795138119.872712,
+    "ast_hash": "e1807185d0d87d5bea50bd38393c6e29",
+    "semantic_hash": "e1807185d0d87d5bea50bd38393c6e29"
+  },
+  "src/main/__tests__/ipcRbac.test.ts": {
+    "mtime": 1793424095.5903702,
+    "seen": 1795138119.8730154,
+    "ast_hash": "b5c49dd000c9d4a78c01ba3f7d5d12bd",
+    "semantic_hash": "b5c49dd000c9d4a78c01ba3f7d5d12bd"
+  },
+  "src/main/__tests__/ligaStore.gameLog.test.ts": {
+    "mtime": 1793424095.592369,
+    "seen": 1795138119.8733413,
+    "ast_hash": "f1c8fe1e379b38c8e8ac30d132cf2f4a",
+    "semantic_hash": "f1c8fe1e379b38c8e8ac30d132cf2f4a"
+  },
+  "src/main/__tests__/ligaStore.staff.test.ts": {
+    "mtime": 1793424095.5946615,
+    "seen": 1795138119.8736525,
+    "ast_hash": "2028fd44fd1a8a7e31e6713bfb8bd994",
+    "semantic_hash": "2028fd44fd1a8a7e31e6713bfb8bd994"
+  },
+  "src/main/__tests__/ligaStore.venue.test.ts": {
+    "mtime": 1790296180.7838604,
+    "seen": 1795138119.8739493,
+    "ast_hash": "6c6c879a93a61ad7e01d8746521af98b",
+    "semantic_hash": "6c6c879a93a61ad7e01d8746521af98b"
+  },
+  "src/main/__tests__/mobileViewerServer.test.ts": {
+    "mtime": 1790296026.4347417,
+    "seen": 1795138119.8742418,
+    "ast_hash": "1d74f8782ef754f3c44bd57ba4dd1020",
+    "semantic_hash": "1d74f8782ef754f3c44bd57ba4dd1020"
+  },
+  "src/main/__tests__/offlineSyncService.test.ts": {
+    "mtime": 1793424095.5969753,
+    "seen": 1795138119.874549,
+    "ast_hash": "0c115560f5f666be01586c15e6d46b66",
+    "semantic_hash": "0c115560f5f666be01586c15e6d46b66"
+  },
+  "src/main/__tests__/overlayServer.rtmp.test.ts": {
+    "mtime": 1788223368.146629,
+    "seen": 1795138119.8748372,
+    "ast_hash": "1b6cead454c64843bb5c28ee92c54d6f",
+    "semantic_hash": "1b6cead454c64843bb5c28ee92c54d6f"
+  },
+  "src/main/__tests__/overlayServer.test.ts": {
+    "mtime": 1785830693.1414583,
+    "seen": 1795138119.8751354,
+    "ast_hash": "b62ec5c497079c3bffaea10f9a5e8001",
+    "semantic_hash": "b62ec5c497079c3bffaea10f9a5e8001"
+  },
+  "src/main/__tests__/playerPhoto.test.ts": {
+    "mtime": 1795049688.8700726,
+    "seen": 1795138119.8755352,
+    "ast_hash": "7cc55cc0ac747e9a288cd99d65d8b456",
+    "semantic_hash": "7cc55cc0ac747e9a288cd99d65d8b456"
+  },
+  "src/main/__tests__/presetStore.test.ts": {
+    "mtime": 1793424095.6033125,
+    "seen": 1795138119.8760715,
+    "ast_hash": "d2450897fe6f3194b47208ae3570097b",
+    "semantic_hash": "d2450897fe6f3194b47208ae3570097b"
+  },
+  "src/main/__tests__/remoteStatsServer.test.ts": {
+    "mtime": 1794291723.16315,
+    "seen": 1795138119.876736,
+    "ast_hash": "1127e34de1b4e231a43b0d09ada20ef3",
+    "semantic_hash": "1127e34de1b4e231a43b0d09ada20ef3"
+  },
+  "src/main/__tests__/roleStore.test.ts": {
+    "mtime": 1789712247.6817641,
+    "seen": 1795138119.877103,
+    "ast_hash": "8875d29ab85262b8edc995d3ce988715",
+    "semantic_hash": "8875d29ab85262b8edc995d3ce988715"
+  },
+  "src/main/__tests__/socialShareService.test.ts": {
+    "mtime": 1793424095.6057234,
+    "seen": 1795138119.8775055,
+    "ast_hash": "3c593cc73a27a4c2213e440079228fe2",
+    "semantic_hash": "3c593cc73a27a4c2213e440079228fe2"
+  },
+  "src/main/__tests__/volleyLinkServer.test.ts": {
+    "mtime": 1794539374.9247255,
+    "seen": 1795138119.87786,
+    "ast_hash": "88792ebf594a06ad25117e90cfb5281a",
+    "semantic_hash": "88792ebf594a06ad25117e90cfb5281a"
+  },
+  "src/main/__tests__/volleyballScore.test.ts": {
+    "mtime": 1792980673.6561522,
+    "seen": 1795138119.8781743,
+    "ast_hash": "5aeea79ba809dfeb12142ef71bdf54f0",
+    "semantic_hash": "5aeea79ba809dfeb12142ef71bdf54f0"
+  },
+  "src/main/__tests__/zz_auditPerf.tmp.test.ts": {
+    "mtime": 1794288261.1543095,
+    "seen": 1795138119.8784943,
+    "ast_hash": "c7bf06b9041db294041670d36c9527c3",
+    "semantic_hash": "c7bf06b9041db294041670d36c9527c3"
+  },
+  "src/main/analytics.ts": {
+    "mtime": 1793424095.6089249,
+    "seen": 1795138119.878805,
+    "ast_hash": "908465ae839ea8b27db9da0801ec1be5",
+    "semantic_hash": "908465ae839ea8b27db9da0801ec1be5"
+  },
+  "src/main/apiKeyStore.ts": {
+    "mtime": 1787964321.1652987,
+    "seen": 1795138119.8790934,
+    "ast_hash": "898d8262f00354299486d17ccd648f7f",
+    "semantic_hash": "898d8262f00354299486d17ccd648f7f"
+  },
+  "src/main/apiServer.ts": {
+    "mtime": 1793424095.6114442,
+    "seen": 1795138119.8794036,
+    "ast_hash": "126f0257e178aaf606d8a149e8b97c7d",
+    "semantic_hash": "126f0257e178aaf606d8a149e8b97c7d"
+  },
+  "src/main/auditStore.ts": {
+    "mtime": 1794529804.8156638,
+    "seen": 1795138119.8796878,
+    "ast_hash": "236b48bf4af66c52fb8c3285600e27a6",
+    "semantic_hash": "236b48bf4af66c52fb8c3285600e27a6"
+  },
+  "src/main/autoUpdater.ts": {
+    "mtime": 1791763910.3556137,
+    "seen": 1795138119.879971,
+    "ast_hash": "d09392a5ee4bc4d5bc51f745ccca2fff",
+    "semantic_hash": "d09392a5ee4bc4d5bc51f745ccca2fff"
+  },
+  "src/main/autosaveStore.ts": {
+    "mtime": 1783297735.0,
+    "seen": 1795138119.8802605,
+    "ast_hash": "191194171423882b838c9660a6e7e9bc",
+    "semantic_hash": "191194171423882b838c9660a6e7e9bc"
+  },
+  "src/main/backupService.ts": {
+    "mtime": 1793424095.6167057,
+    "seen": 1795138119.880645,
+    "ast_hash": "6d16b81188647e4a47f7abed829fa644",
+    "semantic_hash": "6d16b81188647e4a47f7abed829fa644"
+  },
+  "src/main/bracketAlgorithms.ts": {
+    "mtime": 1785742262.5047162,
+    "seen": 1795138119.8809388,
+    "ast_hash": "484faf4708ca6ce4f777fe992e40dce1",
+    "semantic_hash": "484faf4708ca6ce4f777fe992e40dce1"
+  },
+  "src/main/bracketEngine.ts": {
+    "mtime": 1793424095.6189373,
+    "seen": 1795138119.8812232,
+    "ast_hash": "7cb27d674554c28dcd2f3ddad4c0e547",
+    "semantic_hash": "7cb27d674554c28dcd2f3ddad4c0e547"
+  },
+  "src/main/clockEngine.ts": {
+    "mtime": 1783300513.0,
+    "seen": 1795138119.881546,
+    "ast_hash": "0d2c1b782bccb9982caff96041200cea",
+    "semantic_hash": "0d2c1b782bccb9982caff96041200cea"
+  },
+  "src/main/cloudSyncService.ts": {
+    "mtime": 1793424095.6221297,
+    "seen": 1795138119.8818262,
+    "ast_hash": "2913493458cd22b1ee764117e817841d",
+    "semantic_hash": "2913493458cd22b1ee764117e817841d"
+  },
+  "src/main/exportService.ts": {
+    "mtime": 1793424095.6245832,
+    "seen": 1795138119.8821118,
+    "ast_hash": "e649e8682c6416de7adbaf4d6c38d8c5",
+    "semantic_hash": "e649e8682c6416de7adbaf4d6c38d8c5"
+  },
+  "src/main/firewallHelper.ts": {
+    "mtime": 1794296927.9286928,
+    "seen": 1795138119.8825524,
+    "ast_hash": "c9760ee71f75e55df4e5cefcd052e228",
+    "semantic_hash": "c9760ee71f75e55df4e5cefcd052e228"
+  },
+  "src/main/gameStore.ts": {
+    "mtime": 1795049457.7095883,
+    "seen": 1795138119.8830407,
+    "ast_hash": "f900a4c1d9d561de9320efdaf963e325",
+    "semantic_hash": "f900a4c1d9d561de9320efdaf963e325"
+  },
+  "src/main/index.ts": {
+    "mtime": 1794539002.2121296,
+    "seen": 1795138119.883577,
+    "ast_hash": "b080d6a8baa219502f13308db41bbb69",
+    "semantic_hash": "b080d6a8baa219502f13308db41bbb69"
+  },
+  "src/main/ipcRouter.ts": {
+    "mtime": 1795049476.8986151,
+    "seen": 1795138119.8840752,
+    "ast_hash": "514ce393d6c44527947d91a31b8767ba",
+    "semantic_hash": "514ce393d6c44527947d91a31b8767ba"
+  },
+  "src/main/ligaStore.ts": {
+    "mtime": 1793424095.635109,
+    "seen": 1795138119.884472,
+    "ast_hash": "fd06e0c0efd6452be1a738e9a9ddb4b5",
+    "semantic_hash": "fd06e0c0efd6452be1a738e9a9ddb4b5"
+  },
+  "src/main/mobileViewerServer.ts": {
+    "mtime": 1794296896.501911,
+    "seen": 1795138119.8847723,
+    "ast_hash": "b433178809323cdfbbc3a81a25385647",
+    "semantic_hash": "b433178809323cdfbbc3a81a25385647"
+  },
+  "src/main/offlineSyncService.ts": {
+    "mtime": 1793424095.6382368,
+    "seen": 1795138119.8851473,
+    "ast_hash": "531eae38c0f71f89b67f80f25d7aaeca",
+    "semantic_hash": "531eae38c0f71f89b67f80f25d7aaeca"
+  },
+  "src/main/overlayServer.ts": {
+    "mtime": 1788223283.6045344,
+    "seen": 1795138119.8855774,
+    "ast_hash": "8c3d1a5433e51688d54914503b5c8661",
+    "semantic_hash": "8c3d1a5433e51688d54914503b5c8661"
+  },
+  "src/main/presetStore.ts": {
+    "mtime": 1793424095.6404507,
+    "seen": 1795138119.885874,
+    "ast_hash": "2412e06286f97e79f81837a1962a6e9b",
+    "semantic_hash": "2412e06286f97e79f81837a1962a6e9b"
+  },
+  "src/main/relayBridgeServer.ts": {
+    "mtime": 1792946704.1527302,
+    "seen": 1795138119.8861642,
+    "ast_hash": "96c63b705c76d56b7f8536afbf8e41c8",
+    "semantic_hash": "96c63b705c76d56b7f8536afbf8e41c8"
+  },
+  "src/main/remoteStatsServer.ts": {
+    "mtime": 1794296899.280469,
+    "seen": 1795138119.8864827,
+    "ast_hash": "b13bf64d632e565fbdb5b7d1bcacd676",
+    "semantic_hash": "b13bf64d632e565fbdb5b7d1bcacd676"
+  },
+  "src/main/remoteStatsSettings.ts": {
+    "mtime": 1794529735.1771457,
+    "seen": 1795138119.886781,
+    "ast_hash": "d216bcf16a79ba1348bcf48c7b79009b",
+    "semantic_hash": "d216bcf16a79ba1348bcf48c7b79009b"
+  },
+  "src/main/roleStore.ts": {
+    "mtime": 1793424095.643579,
+    "seen": 1795138119.8870778,
+    "ast_hash": "9d4c4cd1e1a83b9eb0db0983b9f7a048",
+    "semantic_hash": "9d4c4cd1e1a83b9eb0db0983b9f7a048"
+  },
+  "src/main/socialShareService.ts": {
+    "mtime": 1793424095.645576,
+    "seen": 1795138119.8873816,
+    "ast_hash": "5d612be1ddfec35212b1fd440977f23b",
+    "semantic_hash": "5d612be1ddfec35212b1fd440977f23b"
+  },
+  "src/main/volleyLinkServer.ts": {
+    "mtime": 1794538985.2954829,
+    "seen": 1795138119.8876956,
+    "ast_hash": "6d7282c2038a61fcbaab1dc3d9954fa5",
+    "semantic_hash": "6d7282c2038a61fcbaab1dc3d9954fa5"
+  },
+  "src/main/windowManager.ts": {
+    "mtime": 1794194901.8559034,
+    "seen": 1795138119.8879855,
+    "ast_hash": "306487894549815eaedc10efb7f66de8",
+    "semantic_hash": "306487894549815eaedc10efb7f66de8"
+  },
+  "src/preload/index.ts": {
+    "mtime": 1792990730.304074,
+    "seen": 1795138119.8882887,
+    "ast_hash": "a79f0560dc89d9d0dc2e5db54ce9e329",
+    "semantic_hash": "a79f0560dc89d9d0dc2e5db54ce9e329"
+  },
+  "src/renderer/controlPanel/App.tsx": {
+    "mtime": 1794527767.595036,
+    "seen": 1795138119.8885963,
+    "ast_hash": "58c7ae13841d873851563776e665386f",
+    "semantic_hash": "58c7ae13841d873851563776e665386f"
+  },
+  "src/renderer/controlPanel/__tests__/ApiKeysPanel.test.tsx": {
+    "mtime": 1787964811.963097,
+    "seen": 1795138119.8888922,
+    "ast_hash": "e2142a420d91461a9f30b8d7b86b077e",
+    "semantic_hash": "e2142a420d91461a9f30b8d7b86b077e"
+  },
+  "src/renderer/controlPanel/__tests__/AudioEngine.test.ts": {
+    "mtime": 1782966565.0,
+    "seen": 1795138119.8892038,
+    "ast_hash": "63437d0f562a308a8ff368ee0fce6332",
+    "semantic_hash": "63437d0f562a308a8ff368ee0fce6332"
+  },
+  "src/renderer/controlPanel/__tests__/AuditLogView.test.tsx": {
+    "mtime": 1788225378.2651477,
+    "seen": 1795138119.8896098,
+    "ast_hash": "06cbb031f17ba4f3c99a34972b942524",
+    "semantic_hash": "06cbb031f17ba4f3c99a34972b942524"
+  },
+  "src/renderer/controlPanel/__tests__/CloudSyncPanel.test.tsx": {
+    "mtime": 1787963627.2703173,
+    "seen": 1795138119.8899434,
+    "ast_hash": "d20d8c7cb0db620870719782b6fa0ead",
+    "semantic_hash": "d20d8c7cb0db620870719782b6fa0ead"
+  },
+  "src/renderer/controlPanel/__tests__/FoulPanel.test.tsx": {
+    "mtime": 1782969513.0,
+    "seen": 1795138119.8904567,
+    "ast_hash": "ba4d49513382aa55880b2d8d858b531e",
+    "semantic_hash": "ba4d49513382aa55880b2d8d858b531e"
+  },
+  "src/renderer/controlPanel/__tests__/GameClockControl.test.tsx": {
+    "mtime": 1782969475.0,
+    "seen": 1795138119.8908596,
+    "ast_hash": "247e87431c912b1273c150bd75497fda",
+    "semantic_hash": "247e87431c912b1273c150bd75497fda"
+  },
+  "src/renderer/controlPanel/__tests__/LiveStreamingPanel.test.tsx": {
+    "mtime": 1787965902.7734928,
+    "seen": 1795138119.8912656,
+    "ast_hash": "a505a31c61a96288c17b1d482292accf",
+    "semantic_hash": "a505a31c61a96288c17b1d482292accf"
+  },
+  "src/renderer/controlPanel/__tests__/LoginScreen.test.tsx": {
+    "mtime": 1794531903.3558588,
+    "seen": 1795138119.8916247,
+    "ast_hash": "c39fbf4eb62ac29829b6bfee94e5f72b",
+    "semantic_hash": "c39fbf4eb62ac29829b6bfee94e5f72b"
+  },
+  "src/renderer/controlPanel/__tests__/MobileViewerPanel.test.tsx": {
+    "mtime": 1787965093.1944473,
+    "seen": 1795138119.891929,
+    "ast_hash": "f3a827806700fa69b9ccee7806d70cd1",
+    "semantic_hash": "f3a827806700fa69b9ccee7806d70cd1"
+  },
+  "src/renderer/controlPanel/__tests__/MonitorSelector.test.tsx": {
+    "mtime": 1793424095.665768,
+    "seen": 1795138119.892231,
+    "ast_hash": "6dab0735fbfd9bd6be42fa78a1ea3721",
+    "semantic_hash": "6dab0735fbfd9bd6be42fa78a1ea3721"
+  },
+  "src/renderer/controlPanel/__tests__/PeriodControl.test.tsx": {
+    "mtime": 1793424095.666933,
+    "seen": 1795138119.8927565,
+    "ast_hash": "a1be81539720ee6fdf492c434a65ac8c",
+    "semantic_hash": "a1be81539720ee6fdf492c434a65ac8c"
+  },
+  "src/renderer/controlPanel/__tests__/RosterManagementView.test.tsx": {
+    "mtime": 1783718431.0,
+    "seen": 1795138119.8931782,
+    "ast_hash": "f2805ee54f26ea48d03c82d4e0e269b6",
+    "semantic_hash": "f2805ee54f26ea48d03c82d4e0e269b6"
+  },
+  "src/renderer/controlPanel/__tests__/ScheduleManagementView.test.tsx": {
+    "mtime": 1783719862.0,
+    "seen": 1795138119.8935194,
+    "ast_hash": "9a137e227be00fff1650b16a6e8b0279",
+    "semantic_hash": "9a137e227be00fff1650b16a6e8b0279"
+  },
+  "src/renderer/controlPanel/__tests__/ScorePanel.test.tsx": {
+    "mtime": 1782969452.0,
+    "seen": 1795138119.893821,
+    "ast_hash": "916991cd578ec58bbb259e71fd9acb3a",
+    "semantic_hash": "916991cd578ec58bbb259e71fd9acb3a"
+  },
+  "src/renderer/controlPanel/__tests__/ShotClockControl.test.tsx": {
+    "mtime": 1794293001.5139594,
+    "seen": 1795138119.8941233,
+    "ast_hash": "cc9b0feca4cbf56f42b84e4860eeefa9",
+    "semantic_hash": "cc9b0feca4cbf56f42b84e4860eeefa9"
+  },
+  "src/renderer/controlPanel/__tests__/SocialSharePanel.test.tsx": {
+    "mtime": 1787965140.9328942,
+    "seen": 1795138119.8944387,
+    "ast_hash": "7cd70e52e0d2c034f19e9065a89e5fb8",
+    "semantic_hash": "7cd70e52e0d2c034f19e9065a89e5fb8"
+  },
+  "src/renderer/controlPanel/__tests__/SyncConflictDialog.test.tsx": {
+    "mtime": 1787963122.0427625,
+    "seen": 1795138119.8948264,
+    "ast_hash": "5b98b3931e3f64524c1be22aca91ad69",
+    "semantic_hash": "5b98b3931e3f64524c1be22aca91ad69"
+  },
+  "src/renderer/controlPanel/__tests__/TeamStatsPanel.test.tsx": {
+    "mtime": 1783688218.0,
+    "seen": 1795138119.895265,
+    "ast_hash": "67acefcb2dd052a7828771ee230c4fc0",
+    "semantic_hash": "67acefcb2dd052a7828771ee230c4fc0"
+  },
+  "src/renderer/controlPanel/__tests__/TimeoutPanel.test.tsx": {
+    "mtime": 1782969532.0,
+    "seen": 1795138119.8958623,
+    "ast_hash": "756c46f16ba136636488dff8adeb6264",
+    "semantic_hash": "756c46f16ba136636488dff8adeb6264"
+  },
+  "src/renderer/controlPanel/__tests__/UserManagementView.test.tsx": {
+    "mtime": 1785383037.0,
+    "seen": 1795138119.896235,
+    "ast_hash": "955bf83f3281635cad3f2fedd1824ad0",
+    "semantic_hash": "955bf83f3281635cad3f2fedd1824ad0"
+  },
+  "src/renderer/controlPanel/__tests__/advancedMetrics.test.ts": {
+    "mtime": 1783711126.0,
+    "seen": 1795138119.896987,
+    "ast_hash": "72c9fc3ac22c618df9f7442c82bd6bb4",
+    "semantic_hash": "72c9fc3ac22c618df9f7442c82bd6bb4"
+  },
+  "src/renderer/controlPanel/__tests__/clockDisplay.test.ts": {
+    "mtime": 1794293000.5139608,
+    "seen": 1795138119.8974442,
+    "ast_hash": "ecff1fb157819488054a1bb1edfe88c2",
+    "semantic_hash": "ecff1fb157819488054a1bb1edfe88c2"
+  },
+  "src/renderer/controlPanel/__tests__/loginArena3d.test.tsx": {
+    "mtime": 1794556445.7980509,
+    "seen": 1795138119.8977575,
+    "ast_hash": "9d51a70fd61f624b0ed21a8fa177b62b",
+    "semantic_hash": "9d51a70fd61f624b0ed21a8fa177b62b"
+  },
+  "src/renderer/controlPanel/__tests__/loginBallMorph.test.tsx": {
+    "mtime": 1794818819.782789,
+    "seen": 1795138119.8981452,
+    "ast_hash": "7ad7c6c4ed22100b5eb8b9f8f72dae86",
+    "semantic_hash": "7ad7c6c4ed22100b5eb8b9f8f72dae86"
+  },
+  "src/renderer/controlPanel/__tests__/loginHoops3d.test.tsx": {
+    "mtime": 1794737940.3921204,
+    "seen": 1795138119.8985126,
+    "ast_hash": "7f6107e60eee724952cf865976974155",
+    "semantic_hash": "7f6107e60eee724952cf865976974155"
+  },
+  "src/renderer/controlPanel/__tests__/loginShowcase.test.tsx": {
+    "mtime": 1794545340.281551,
+    "seen": 1795138119.8988137,
+    "ast_hash": "5692541f77e72df1a2556ff32d35e60f",
+    "semantic_hash": "5692541f77e72df1a2556ff32d35e60f"
+  },
+  "src/renderer/controlPanel/__tests__/loginSportPicker.test.tsx": {
+    "mtime": 1794542177.7513874,
+    "seen": 1795138119.8991067,
+    "ast_hash": "9f68e703c0c7ef359fa2e7d417277ecf",
+    "semantic_hash": "9f68e703c0c7ef359fa2e7d417277ecf"
+  },
+  "src/renderer/controlPanel/__tests__/rimEffect.test.ts": {
+    "mtime": 1794486004.0258403,
+    "seen": 1795138119.8995113,
+    "ast_hash": "69dc91a062dee105fb676174cdc529e7",
+    "semantic_hash": "69dc91a062dee105fb676174cdc529e7"
+  },
+  "src/renderer/controlPanel/__tests__/validation.test.ts": {
+    "mtime": 1788223916.4944947,
+    "seen": 1795138119.8998168,
+    "ast_hash": "5dacbfcc11f83c0b206fd7aa92e650e4",
+    "semantic_hash": "5dacbfcc11f83c0b206fd7aa92e650e4"
+  },
+  "src/renderer/controlPanel/__tests__/volleyPlayer.test.tsx": {
+    "mtime": 1794542080.1924353,
+    "seen": 1795138119.900133,
+    "ast_hash": "583e49ae0ad771f55971992a46645381",
+    "semantic_hash": "583e49ae0ad771f55971992a46645381"
+  },
+  "src/renderer/controlPanel/audio/audioEngine.ts": {
+    "mtime": 1793932157.0971148,
+    "seen": 1795138119.9004567,
+    "ast_hash": "b0e4c4ed6b7d865449a1e8276a0d24b7",
+    "semantic_hash": "b0e4c4ed6b7d865449a1e8276a0d24b7"
+  },
+  "src/renderer/controlPanel/colorLayout.ts": {
+    "mtime": 1794202745.366145,
+    "seen": 1795138119.9008389,
+    "ast_hash": "477e8f1ec41ff33fcab05136bc4bde24",
+    "semantic_hash": "477e8f1ec41ff33fcab05136bc4bde24"
+  },
+  "src/renderer/controlPanel/components/AdvancedMetricsPanel.tsx": {
+    "mtime": 1783710570.0,
+    "seen": 1795138119.9011338,
+    "ast_hash": "844cb037cfda441a4716d966e07d6b39",
+    "semantic_hash": "844cb037cfda441a4716d966e07d6b39"
+  },
+  "src/renderer/controlPanel/components/ApiKeysPanel.tsx": {
+    "mtime": 1793424095.6737342,
+    "seen": 1795138119.9014826,
+    "ast_hash": "e4d318ee25d6d333fcccf05e90b55ec8",
+    "semantic_hash": "e4d318ee25d6d333fcccf05e90b55ec8"
+  },
+  "src/renderer/controlPanel/components/AuditLogView.tsx": {
+    "mtime": 1794485826.5206282,
+    "seen": 1795138119.90181,
+    "ast_hash": "0389a529046a6ed796ba8c1dadad9379",
+    "semantic_hash": "0389a529046a6ed796ba8c1dadad9379"
+  },
+  "src/renderer/controlPanel/components/BackupPanel.tsx": {
+    "mtime": 1792131703.3254948,
+    "seen": 1795138119.9021592,
+    "ast_hash": "1e9bf70946440a4a361ff6cc63bae1cc",
+    "semantic_hash": "1e9bf70946440a4a361ff6cc63bae1cc"
+  },
+  "src/renderer/controlPanel/components/BoxScoreView.tsx": {
+    "mtime": 1794214713.6739914,
+    "seen": 1795138119.9025013,
+    "ast_hash": "4dd9d80f51cdb84141dc1408663a7652",
+    "semantic_hash": "4dd9d80f51cdb84141dc1408663a7652"
+  },
+  "src/renderer/controlPanel/components/BracketViewer.test.tsx": {
+    "mtime": 1790296151.1171072,
+    "seen": 1795138119.9028,
+    "ast_hash": "59c85d91be04227b1dd3988452e34d9b",
+    "semantic_hash": "59c85d91be04227b1dd3988452e34d9b"
+  },
+  "src/renderer/controlPanel/components/BracketViewer.tsx": {
+    "mtime": 1794199306.5839014,
+    "seen": 1795138119.9031255,
+    "ast_hash": "524aea3ff237dfa70a15a3a719b5ecc7",
+    "semantic_hash": "524aea3ff237dfa70a15a3a719b5ecc7"
+  },
+  "src/renderer/controlPanel/components/CloudSyncPanel.tsx": {
+    "mtime": 1792992404.719119,
+    "seen": 1795138119.903491,
+    "ast_hash": "1ee40062f26786692c7bb43dd073f153",
+    "semantic_hash": "1ee40062f26786692c7bb43dd073f153"
+  },
+  "src/renderer/controlPanel/components/ColorLayoutSettings.tsx": {
+    "mtime": 1794199127.4091141,
+    "seen": 1795138119.9039526,
+    "ast_hash": "d21b62f6a43575d49143916a5de7b8ab",
+    "semantic_hash": "d21b62f6a43575d49143916a5de7b8ab"
+  },
+  "src/renderer/controlPanel/components/ControlLockOverlay.tsx": {
+    "mtime": 1794291568.755552,
+    "seen": 1795138119.9043057,
+    "ast_hash": "176a9ec4017e260404008ed52556ed3a",
+    "semantic_hash": "176a9ec4017e260404008ed52556ed3a"
+  },
+  "src/renderer/controlPanel/components/DoubleElimView.tsx": {
+    "mtime": 1790295494.8313348,
+    "seen": 1795138119.9046364,
+    "ast_hash": "5a29c4d0336b5c8cbb6b56063d4e82b2",
+    "semantic_hash": "5a29c4d0336b5c8cbb6b56063d4e82b2"
+  },
+  "src/renderer/controlPanel/components/DraggableWidget.tsx": {
+    "mtime": 1783725112.0,
+    "seen": 1795138119.9050066,
+    "ast_hash": "01a5db517d542505a5785db208fe06f6",
+    "semantic_hash": "01a5db517d542505a5785db208fe06f6"
+  },
+  "src/renderer/controlPanel/components/EditableWidget.tsx": {
+    "mtime": 1790756617.6998823,
+    "seen": 1795138119.9053118,
+    "ast_hash": "ed76b947fd425bb8541bd00c5487046f",
+    "semantic_hash": "ed76b947fd425bb8541bd00c5487046f"
+  },
+  "src/renderer/controlPanel/components/FoulPanel.tsx": {
+    "mtime": 1782955052.0,
+    "seen": 1795138119.9056175,
+    "ast_hash": "afeeac0dea91ad4b9769666a605f8055",
+    "semantic_hash": "afeeac0dea91ad4b9769666a605f8055"
+  },
+  "src/renderer/controlPanel/components/GameClockControl.tsx": {
+    "mtime": 1782953948.0,
+    "seen": 1795138119.905924,
+    "ast_hash": "11c31ef5f58e7a6d9671b7a0ed8cd75c",
+    "semantic_hash": "11c31ef5f58e7a6d9671b7a0ed8cd75c"
+  },
+  "src/renderer/controlPanel/components/GameConfigPanel.tsx": {
+    "mtime": 1793424095.6883862,
+    "seen": 1795138119.90623,
+    "ast_hash": "e779217397cb756f76e6e66481b6b542",
+    "semantic_hash": "e779217397cb756f76e6e66481b6b542"
+  },
+  "src/renderer/controlPanel/components/GameHistoryView.tsx": {
+    "mtime": 1793424095.6922624,
+    "seen": 1795138119.9065418,
+    "ast_hash": "bff5d8e8c1f8b37c9899fc41e797c3d3",
+    "semantic_hash": "bff5d8e8c1f8b37c9899fc41e797c3d3"
+  },
+  "src/renderer/controlPanel/components/LanguagePicker.tsx": {
+    "mtime": 1791361068.498695,
+    "seen": 1795138119.9068267,
+    "ast_hash": "417c2cac18cce2ba6da582a70ceb6add",
+    "semantic_hash": "417c2cac18cce2ba6da582a70ceb6add"
+  },
+  "src/renderer/controlPanel/components/LayoutEditor.tsx": {
+    "mtime": 1794292951.914769,
+    "seen": 1795138119.9071174,
+    "ast_hash": "6424f7799e58a7940002f598d8aab123",
+    "semantic_hash": "6424f7799e58a7940002f598d8aab123"
+  },
+  "src/renderer/controlPanel/components/LeaderboardsView.tsx": {
+    "mtime": 1793424095.6950476,
+    "seen": 1795138119.9075859,
+    "ast_hash": "6d6c9ca4e6ef2f44c0723ec4505b277d",
+    "semantic_hash": "6d6c9ca4e6ef2f44c0723ec4505b277d"
+  },
+  "src/renderer/controlPanel/components/LegendModal.tsx": {
+    "mtime": 1794529921.6222868,
+    "seen": 1795138119.9079304,
+    "ast_hash": "0bd1134aadc6a9e0b9ecead288e5382f",
+    "semantic_hash": "0bd1134aadc6a9e0b9ecead288e5382f"
+  },
+  "src/renderer/controlPanel/components/LiveStreamingPanel.tsx": {
+    "mtime": 1792992421.8406198,
+    "seen": 1795138119.9082282,
+    "ast_hash": "538997f32622e69e5ec7d8dbaccf7ce4",
+    "semantic_hash": "538997f32622e69e5ec7d8dbaccf7ce4"
+  },
+  "src/renderer/controlPanel/components/LoginArena3D.tsx": {
+    "mtime": 1794931680.8006103,
+    "seen": 1795138119.908539,
+    "ast_hash": "79b30383de12d7aaa2acf4bdac869516",
+    "semantic_hash": "79b30383de12d7aaa2acf4bdac869516"
+  },
+  "src/renderer/controlPanel/components/LoginBallMorph.tsx": {
+    "mtime": 1794874524.7570565,
+    "seen": 1795138119.9088297,
+    "ast_hash": "7498059ee1b225a0c3dc23a010b3cd06",
+    "semantic_hash": "7498059ee1b225a0c3dc23a010b3cd06"
+  },
+  "src/renderer/controlPanel/components/LoginCourt.tsx": {
+    "mtime": 1794486656.1517925,
+    "seen": 1795138119.9091341,
+    "ast_hash": "f5adc5eba118df7cf138e8eefb34ad71",
+    "semantic_hash": "f5adc5eba118df7cf138e8eefb34ad71"
+  },
+  "src/renderer/controlPanel/components/LoginHoops3D.tsx": {
+    "mtime": 1794931679.54366,
+    "seen": 1795138119.9094377,
+    "ast_hash": "2688fdde127852fd5be630a8e7feb087",
+    "semantic_hash": "2688fdde127852fd5be630a8e7feb087"
+  },
+  "src/renderer/controlPanel/components/LoginScreen.tsx": {
+    "mtime": 1794931635.1714106,
+    "seen": 1795138119.9097264,
+    "ast_hash": "542cea0b409880d9505822f2c2eed26e",
+    "semantic_hash": "542cea0b409880d9505822f2c2eed26e"
+  },
+  "src/renderer/controlPanel/components/LoginShowcase.tsx": {
+    "mtime": 1794545340.0856006,
+    "seen": 1795138119.9100668,
+    "ast_hash": "f5f003219cda128518c7a62280a1e827",
+    "semantic_hash": "f5f003219cda128518c7a62280a1e827"
+  },
+  "src/renderer/controlPanel/components/LoginVolley.tsx": {
+    "mtime": 1794542166.0205169,
+    "seen": 1795138119.9104905,
+    "ast_hash": "fe52efd6785d2e95dff1b344030fcc81",
+    "semantic_hash": "fe52efd6785d2e95dff1b344030fcc81"
+  },
+  "src/renderer/controlPanel/components/ManualBuzzerButton.tsx": {
+    "mtime": 1792049330.002544,
+    "seen": 1795138119.910829,
+    "ast_hash": "e4eda14b8b8d60ed4d55d0ac30b7a715",
+    "semantic_hash": "e4eda14b8b8d60ed4d55d0ac30b7a715"
+  },
+  "src/renderer/controlPanel/components/MatchCard.tsx": {
+    "mtime": 1790295441.3045068,
+    "seen": 1795138119.911143,
+    "ast_hash": "9df584fab0adab0ba1e17b8b51238f41",
+    "semantic_hash": "9df584fab0adab0ba1e17b8b51238f41"
+  },
+  "src/renderer/controlPanel/components/MobileViewerPanel.tsx": {
+    "mtime": 1794297018.277274,
+    "seen": 1795138119.911527,
+    "ast_hash": "2e727f3aa3b75708af059ae87a889bd7",
+    "semantic_hash": "2e727f3aa3b75708af059ae87a889bd7"
+  },
+  "src/renderer/controlPanel/components/MonitorSelector.tsx": {
+    "mtime": 1782958112.0,
+    "seen": 1795138119.9118876,
+    "ast_hash": "a2060eed2b7ad78385e9caab2d2c962e",
+    "semantic_hash": "a2060eed2b7ad78385e9caab2d2c962e"
+  },
+  "src/renderer/controlPanel/components/NavIcon.tsx": {
+    "mtime": 1794208204.7951527,
+    "seen": 1795138119.9121997,
+    "ast_hash": "38c4723957e15d7fbcdf6aba52468a40",
+    "semantic_hash": "38c4723957e15d7fbcdf6aba52468a40"
+  },
+  "src/renderer/controlPanel/components/NetworkHelp.tsx": {
+    "mtime": 1794296998.0868297,
+    "seen": 1795138119.9125915,
+    "ast_hash": "b34ac58fe4496121b43827021112adf7",
+    "semantic_hash": "b34ac58fe4496121b43827021112adf7"
+  },
+  "src/renderer/controlPanel/components/PeriodControl.tsx": {
+    "mtime": 1793424095.7023337,
+    "seen": 1795138119.9129045,
+    "ast_hash": "26fd55f8027b90c5ad3b104fc4a9fcb5",
+    "semantic_hash": "26fd55f8027b90c5ad3b104fc4a9fcb5"
+  },
+  "src/renderer/controlPanel/components/PlayerCardParts.tsx": {
+    "mtime": 1794199306.6125765,
+    "seen": 1795138119.913265,
+    "ast_hash": "6092c5de3d1ea5b8626826df50207c79",
+    "semantic_hash": "6092c5de3d1ea5b8626826df50207c79"
+  },
+  "src/renderer/controlPanel/components/PlayerList.tsx": {
+    "mtime": 1794199306.6163664,
+    "seen": 1795138119.9135733,
+    "ast_hash": "1403ff78279954361fe127adc3132c35",
+    "semantic_hash": "1403ff78279954361fe127adc3132c35"
+  },
+  "src/renderer/controlPanel/components/QuickStartScreen.tsx": {
+    "mtime": 1794291626.384048,
+    "seen": 1795138119.9138677,
+    "ast_hash": "0eec13a8610322bd594393b279d9e570",
+    "semantic_hash": "0eec13a8610322bd594393b279d9e570"
+  },
+  "src/renderer/controlPanel/components/RelayBuzzerSettings.tsx": {
+    "mtime": 1794199306.6189878,
+    "seen": 1795138119.914178,
+    "ast_hash": "81b0055010cd1bfb9e6d119b0a908ba5",
+    "semantic_hash": "81b0055010cd1bfb9e6d119b0a908ba5"
+  },
+  "src/renderer/controlPanel/components/RemoteStatsPanel.tsx": {
+    "mtime": 1794296999.9593198,
+    "seen": 1795138119.914536,
+    "ast_hash": "369d43e54565142b79081a4aaf767b87",
+    "semantic_hash": "369d43e54565142b79081a4aaf767b87"
+  },
+  "src/renderer/controlPanel/components/RosterManagementView.tsx": {
+    "mtime": 1794199306.6224074,
+    "seen": 1795138119.914828,
+    "ast_hash": "0289cfe88cd7127a59b7e71312c5ca98",
+    "semantic_hash": "0289cfe88cd7127a59b7e71312c5ca98"
+  },
+  "src/renderer/controlPanel/components/RoundRobinGrid.tsx": {
+    "mtime": 1790295525.8202636,
+    "seen": 1795138119.9151256,
+    "ast_hash": "cc35d738046cfdfebf33d7c06993dda3",
+    "semantic_hash": "cc35d738046cfdfebf33d7c06993dda3"
+  },
+  "src/renderer/controlPanel/components/ScheduleManagementView.tsx": {
+    "mtime": 1793424095.7140164,
+    "seen": 1795138119.9154332,
+    "ast_hash": "4299ba5de46557a73eb1b7a6bf8bff45",
+    "semantic_hash": "4299ba5de46557a73eb1b7a6bf8bff45"
+  },
+  "src/renderer/controlPanel/components/ScorePanel.tsx": {
+    "mtime": 1782952829.0,
+    "seen": 1795138119.9157302,
+    "ast_hash": "d051a5662632107dea1a54063101c9ae",
+    "semantic_hash": "d051a5662632107dea1a54063101c9ae"
+  },
+  "src/renderer/controlPanel/components/ScoreTab.backup.tsx": {
+    "mtime": 1792995985.1711395,
+    "seen": 1795138119.9160628,
+    "ast_hash": "f73a210bdbf4fb0fa2362bc3244ee5a3",
+    "semantic_hash": "f73a210bdbf4fb0fa2362bc3244ee5a3"
+  },
+  "src/renderer/controlPanel/components/ScoreTab.tsx": {
+    "mtime": 1795046684.7828312,
+    "seen": 1795138119.9163678,
+    "ast_hash": "614755c6bac126bc6353c07b75c124cd",
+    "semantic_hash": "614755c6bac126bc6353c07b75c124cd"
+  },
+  "src/renderer/controlPanel/components/SeasonStatsView.tsx": {
+    "mtime": 1793424095.7223835,
+    "seen": 1795138119.9166653,
+    "ast_hash": "6108866a02adafaa846b9634889d4e74",
+    "semantic_hash": "6108866a02adafaa846b9634889d4e74"
+  },
+  "src/renderer/controlPanel/components/SettingsPanel.tsx": {
+    "mtime": 1794269642.1726975,
+    "seen": 1795138119.9169745,
+    "ast_hash": "404ae36b14d99cde3cd7a97f5985c308",
+    "semantic_hash": "404ae36b14d99cde3cd7a97f5985c308"
+  },
+  "src/renderer/controlPanel/components/ShotClockControl.tsx": {
+    "mtime": 1794292951.9269588,
+    "seen": 1795138119.917429,
+    "ast_hash": "077fa52e6bbf95d066749856494fc729",
+    "semantic_hash": "077fa52e6bbf95d066749856494fc729"
+  },
+  "src/renderer/controlPanel/components/SingleElimTree.tsx": {
+    "mtime": 1793424095.7284086,
+    "seen": 1795138119.9178317,
+    "ast_hash": "c42c6df3f6c9d67b1be501ebbc487c6c",
+    "semantic_hash": "c42c6df3f6c9d67b1be501ebbc487c6c"
+  },
+  "src/renderer/controlPanel/components/SocialSharePanel.tsx": {
+    "mtime": 1787964668.457095,
+    "seen": 1795138119.9182563,
+    "ast_hash": "b959ef41eb4bc41d21eda87a707be952",
+    "semantic_hash": "b959ef41eb4bc41d21eda87a707be952"
+  },
+  "src/renderer/controlPanel/components/SportSelector.tsx": {
+    "mtime": 1794818634.9282584,
+    "seen": 1795138119.9186494,
+    "ast_hash": "fcbda5ad3c5b3c7b084d4513b258ff5c",
+    "semantic_hash": "fcbda5ad3c5b3c7b084d4513b258ff5c"
+  },
+  "src/renderer/controlPanel/components/StaffManagementView.tsx": {
+    "mtime": 1793424095.7318673,
+    "seen": 1795138119.9189844,
+    "ast_hash": "be15babee6adf560fe6f7b9d70086f77",
+    "semantic_hash": "be15babee6adf560fe6f7b9d70086f77"
+  },
+  "src/renderer/controlPanel/components/StatusBar.tsx": {
+    "mtime": 1793424095.735344,
+    "seen": 1795138119.919322,
+    "ast_hash": "b6007c11f862a0ccc98d83ce78c8986f",
+    "semantic_hash": "b6007c11f862a0ccc98d83ce78c8986f"
+  },
+  "src/renderer/controlPanel/components/SyncConflictDialog.tsx": {
+    "mtime": 1786330380.1449316,
+    "seen": 1795138119.919682,
+    "ast_hash": "f7c75e394b17c11f23abe7494a1cdea2",
+    "semantic_hash": "f7c75e394b17c11f23abe7494a1cdea2"
+  },
+  "src/renderer/controlPanel/components/TeamConfigPanel.tsx": {
+    "mtime": 1794199306.6511827,
+    "seen": 1795138119.9199796,
+    "ast_hash": "f00db704d0f5180c48e4fa758a2978a8",
+    "semantic_hash": "f00db704d0f5180c48e4fa758a2978a8"
+  },
+  "src/renderer/controlPanel/components/TeamRosterModal.tsx": {
+    "mtime": 1783381526.0,
+    "seen": 1795138119.920289,
+    "ast_hash": "4ab6303963bf9b31c93bd8175c6ef256",
+    "semantic_hash": "4ab6303963bf9b31c93bd8175c6ef256"
+  },
+  "src/renderer/controlPanel/components/TeamScorePad.tsx": {
+    "mtime": 1795046681.6894095,
+    "seen": 1795138119.9206161,
+    "ast_hash": "b029c97a7596446b4d2a9b507a9d2f49",
+    "semantic_hash": "b029c97a7596446b4d2a9b507a9d2f49"
+  },
+  "src/renderer/controlPanel/components/TeamStatsPanel.tsx": {
+    "mtime": 1783688092.0,
+    "seen": 1795138119.9209313,
+    "ast_hash": "dfe73658c92ae795855ad596f2bef2a5",
+    "semantic_hash": "dfe73658c92ae795855ad596f2bef2a5"
+  },
+  "src/renderer/controlPanel/components/TimeoutPanel.tsx": {
+    "mtime": 1782955726.0,
+    "seen": 1795138119.9212365,
+    "ast_hash": "c87f321bcfff99140f230e2ce1984c96",
+    "semantic_hash": "c87f321bcfff99140f230e2ce1984c96"
+  },
+  "src/renderer/controlPanel/components/TimeoutSettings.tsx": {
+    "mtime": 1794199306.6571841,
+    "seen": 1795138119.9215605,
+    "ast_hash": "6289172a87034b79f5530d3b967a19d9",
+    "semantic_hash": "6289172a87034b79f5530d3b967a19d9"
+  },
+  "src/renderer/controlPanel/components/TournamentManager.tsx": {
+    "mtime": 1793424095.7455573,
+    "seen": 1795138119.921855,
+    "ast_hash": "f56a30e4ca893d58febd93f27fbe479a",
+    "semantic_hash": "f56a30e4ca893d58febd93f27fbe479a"
+  },
+  "src/renderer/controlPanel/components/TutorialVideo.tsx": {
+    "mtime": 1794530036.0525088,
+    "seen": 1795138119.9221635,
+    "ast_hash": "5df779b44bf6cc61fb1c2a29a8e1b5ee",
+    "semantic_hash": "5df779b44bf6cc61fb1c2a29a8e1b5ee"
+  },
+  "src/renderer/controlPanel/components/UserManagementView.tsx": {
+    "mtime": 1794199306.665229,
+    "seen": 1795138119.9224877,
+    "ast_hash": "5789ee0f5f9fc467e81d98e52e453c3c",
+    "semantic_hash": "5789ee0f5f9fc467e81d98e52e453c3c"
+  },
+  "src/renderer/controlPanel/components/VolleyHands.tsx": {
+    "mtime": 1794541982.2878668,
+    "seen": 1795138119.922822,
+    "ast_hash": "67339bf023edad815f66bb07d71dcdca",
+    "semantic_hash": "67339bf023edad815f66bb07d71dcdca"
+  },
+  "src/renderer/controlPanel/components/VolleyPlayer.tsx": {
+    "mtime": 1794545249.371274,
+    "seen": 1795138119.9231267,
+    "ast_hash": "415b5dd5293d1f9611a9a6993dd6af89",
+    "semantic_hash": "415b5dd5293d1f9611a9a6993dd6af89"
+  },
+  "src/renderer/controlPanel/components/VolleyballBoxScore.tsx": {
+    "mtime": 1794214713.7042606,
+    "seen": 1795138119.9236465,
+    "ast_hash": "296a6bd664d1ef1a995a723a2197c300",
+    "semantic_hash": "296a6bd664d1ef1a995a723a2197c300"
+  },
+  "src/renderer/controlPanel/components/VolleyballScoreTab.backup.tsx": {
+    "mtime": 1793001271.400748,
+    "seen": 1795138119.923983,
+    "ast_hash": "b86f127f4758ae9a1a58bcd4854224a8",
+    "semantic_hash": "b86f127f4758ae9a1a58bcd4854224a8"
+  },
+  "src/renderer/controlPanel/components/VolleyballScoreTab.tsx": {
+    "mtime": 1795049356.3530867,
+    "seen": 1795138119.9243982,
+    "ast_hash": "8cc92123f04e995c6d3b64d2ae371120",
+    "semantic_hash": "8cc92123f04e995c6d3b64d2ae371120"
+  },
+  "src/renderer/controlPanel/components/VolumeControl.tsx": {
+    "mtime": 1782958961.0,
+    "seen": 1795138119.9249732,
+    "ast_hash": "5df02887d9ac0b55f6db64a606c44e7d",
+    "semantic_hash": "5df02887d9ac0b55f6db64a606c44e7d"
+  },
+  "src/renderer/controlPanel/components/__tests__/MatchCard.test.tsx": {
+    "mtime": 1786093689.882903,
+    "seen": 1795138119.9254227,
+    "ast_hash": "547fa1ac9e41fddf9b09c3684a020b62",
+    "semantic_hash": "547fa1ac9e41fddf9b09c3684a020b62"
+  },
+  "src/renderer/controlPanel/components/arena3dPlay.ts": {
+    "mtime": 1794737066.947189,
+    "seen": 1795138119.9257915,
+    "ast_hash": "3c6ca9dfe2f297a8ab574f6ee113d7ff",
+    "semantic_hash": "3c6ca9dfe2f297a8ab574f6ee113d7ff"
+  },
+  "src/renderer/controlPanel/components/ballMorphPlay.ts": {
+    "mtime": 1794818660.5068293,
+    "seen": 1795138119.9261255,
+    "ast_hash": "9be89f0c97d9a6de6be4c9ce08878112",
+    "semantic_hash": "9be89f0c97d9a6de6be4c9ce08878112"
+  },
+  "src/renderer/controlPanel/components/hoops3dPlay.ts": {
+    "mtime": 1794737896.057955,
+    "seen": 1795138119.9264457,
+    "ast_hash": "f0cb1372555dcf67ea16eccd85d130ce",
+    "semantic_hash": "f0cb1372555dcf67ea16eccd85d130ce"
+  },
+  "src/renderer/controlPanel/components/liquidFire.ts": {
+    "mtime": 1794486653.7095828,
+    "seen": 1795138119.9267614,
+    "ast_hash": "ae46cecd8628c99cb9ad8ee7297db987",
+    "semantic_hash": "ae46cecd8628c99cb9ad8ee7297db987"
+  },
+  "src/renderer/controlPanel/components/useLayoutStore.ts": {
+    "mtime": 1791265835.5463476,
+    "seen": 1795138119.9271832,
+    "ast_hash": "46239225ee01cae1563aaee842648bf7",
+    "semantic_hash": "46239225ee01cae1563aaee842648bf7"
+  },
+  "src/renderer/controlPanel/hardware/relayBuzzerService.ts": {
+    "mtime": 1793424095.758321,
+    "seen": 1795138119.9274993,
+    "ast_hash": "2e07459fce0494eb448b39dddaa2d019",
+    "semantic_hash": "2e07459fce0494eb448b39dddaa2d019"
+  },
+  "src/renderer/controlPanel/index.tsx": {
+    "mtime": 1794199351.8444262,
+    "seen": 1795138119.92783,
+    "ast_hash": "356cbc90db76df816fd717df23eb1185",
+    "semantic_hash": "356cbc90db76df816fd717df23eb1185"
+  },
+  "src/renderer/controlPanel/store.ts": {
+    "mtime": 1793424095.7636814,
+    "seen": 1795138119.9281397,
+    "ast_hash": "601b6226c688122d0dcc5567aa2a226e",
+    "semantic_hash": "601b6226c688122d0dcc5567aa2a226e"
+  },
+  "src/renderer/env.d.ts": {
+    "mtime": 1793424095.7651167,
+    "seen": 1795138119.9284391,
+    "ast_hash": "8ca21f89c8fafd98f61960a26356f487",
+    "semantic_hash": "8ca21f89c8fafd98f61960a26356f487"
+  },
+  "src/renderer/scoreboard/App.tsx": {
+    "mtime": 1791270323.546556,
+    "seen": 1795138119.9287748,
+    "ast_hash": "a84ae0c7a631167eceb0fb89dfe725d9",
+    "semantic_hash": "a84ae0c7a631167eceb0fb89dfe725d9"
+  },
+  "src/renderer/scoreboard/__tests__/TimeoutIndicator.test.tsx": {
+    "mtime": 1782963469.0,
+    "seen": 1795138119.9290757,
+    "ast_hash": "f40fc975729d27ec7831eef04867d91c",
+    "semantic_hash": "f40fc975729d27ec7831eef04867d91c"
+  },
+  "src/renderer/scoreboard/__tests__/periodLabel.test.ts": {
+    "mtime": 1782963304.0,
+    "seen": 1795138119.929376,
+    "ast_hash": "21f07dbc2805bbb2ccff9b21706631df",
+    "semantic_hash": "21f07dbc2805bbb2ccff9b21706631df"
+  },
+  "src/renderer/scoreboard/__tests__/scoreboardDisplay.test.tsx": {
+    "mtime": 1795049790.9379897,
+    "seen": 1795138119.929734,
+    "ast_hash": "1f619fd975d48e74f653a11a36fd4933",
+    "semantic_hash": "1f619fd975d48e74f653a11a36fd4933"
+  },
+  "src/renderer/scoreboard/components/ClockDisplay.tsx": {
+    "mtime": 1794199306.6804068,
+    "seen": 1795138119.9300764,
+    "ast_hash": "3547d547a3d2f9f2acca1cb2c511de6b",
+    "semantic_hash": "3547d547a3d2f9f2acca1cb2c511de6b"
+  },
+  "src/renderer/scoreboard/components/EditableText.tsx": {
+    "mtime": 1792480862.3047988,
+    "seen": 1795138119.930376,
+    "ast_hash": "a962b47a3037bea79e8366e23aa0ea91",
+    "semantic_hash": "a962b47a3037bea79e8366e23aa0ea91"
+  },
+  "src/renderer/scoreboard/components/EditableWidget.tsx": {
+    "mtime": 1794530155.1259992,
+    "seen": 1795138119.9307096,
+    "ast_hash": "c69ef254dfa9928dbe86a22d7ac5473b",
+    "semantic_hash": "c69ef254dfa9928dbe86a22d7ac5473b"
+  },
+  "src/renderer/scoreboard/components/PeriodDisplay.tsx": {
+    "mtime": 1794199306.6858556,
+    "seen": 1795138119.9313755,
+    "ast_hash": "7aee492d4a97299a1e7f71dbfa0ebbcf",
+    "semantic_hash": "7aee492d4a97299a1e7f71dbfa0ebbcf"
+  },
+  "src/renderer/scoreboard/components/ScoreboardLayout.tsx": {
+    "mtime": 1794527644.998244,
+    "seen": 1795138119.9321358,
+    "ast_hash": "618c86ca64e123c0a7189ba6b344e6cc",
+    "semantic_hash": "618c86ca64e123c0a7189ba6b344e6cc"
+  },
+  "src/renderer/scoreboard/components/ShotClockDisplay.tsx": {
+    "mtime": 1794292951.9785953,
+    "seen": 1795138119.9325752,
+    "ast_hash": "56ca4eaba579385ee1c7c1c9ac12b4b3",
+    "semantic_hash": "56ca4eaba579385ee1c7c1c9ac12b4b3"
+  },
+  "src/renderer/scoreboard/components/TeamSection.tsx": {
+    "mtime": 1794199306.6946418,
+    "seen": 1795138119.9329038,
+    "ast_hash": "017f7253e97393db2c0a3c4fcf54f32a",
+    "semantic_hash": "017f7253e97393db2c0a3c4fcf54f32a"
+  },
+  "src/renderer/scoreboard/components/TvShotClockValue.tsx": {
+    "mtime": 1793154947.5280144,
+    "seen": 1795138119.9332163,
+    "ast_hash": "92c7b50546eec93d3a936e5617826556",
+    "semantic_hash": "92c7b50546eec93d3a936e5617826556"
+  },
+  "src/renderer/scoreboard/components/VolleyballScoreboardLayout.tsx": {
+    "mtime": 1794199871.5697622,
+    "seen": 1795138119.933548,
+    "ast_hash": "ce7ce49efe561fc8f484468f0eb9deed",
+    "semantic_hash": "ce7ce49efe561fc8f484468f0eb9deed"
+  },
+  "src/renderer/scoreboard/index.tsx": {
+    "mtime": 1794199438.8705676,
+    "seen": 1795138119.9338555,
+    "ast_hash": "253b6556d31254a738e894d003108648",
+    "semantic_hash": "253b6556d31254a738e894d003108648"
+  },
+  "src/renderer/scoreboard/store.ts": {
+    "mtime": 1783899941.0,
+    "seen": 1795138119.9341614,
+    "ast_hash": "98e5d7ae07dff490589cd6245bc1429e",
+    "semantic_hash": "98e5d7ae07dff490589cd6245bc1429e"
+  },
+  "src/renderer/scoreboard/timeoutLayoutStore.ts": {
+    "mtime": 1794199306.6998694,
+    "seen": 1795138119.934494,
+    "ast_hash": "01d4a886b6f91c5e868dfc29f0f1c157",
+    "semantic_hash": "01d4a886b6f91c5e868dfc29f0f1c157"
+  },
+  "src/renderer/scoreboard/tvLayoutStore.ts": {
+    "mtime": 1791258883.433515,
+    "seen": 1795138119.934793,
+    "ast_hash": "ac63e00917b95498438a4ff63e8023ec",
+    "semantic_hash": "ac63e00917b95498438a4ff63e8023ec"
+  },
+  "src/renderer/shared/QuarterScoreTable.tsx": {
+    "mtime": 1793422928.0454047,
+    "seen": 1795138119.9350886,
+    "ast_hash": "4cef9fd005563762489cce4f65452290",
+    "semantic_hash": "4cef9fd005563762489cce4f65452290"
+  },
+  "src/renderer/shared/clockUtils.ts": {
+    "mtime": 1794292932.206718,
+    "seen": 1795138119.9353902,
+    "ast_hash": "9ce4f7d6b68218643f5231ccddc00309",
+    "semantic_hash": "9ce4f7d6b68218643f5231ccddc00309"
+  },
+  "src/renderer/shared/imageUtils.ts": {
+    "mtime": 1790295234.7134254,
+    "seen": 1795138119.9356785,
+    "ast_hash": "3eef1e4155970db8f3f8055a2413de70",
+    "semantic_hash": "3eef1e4155970db8f3f8055a2413de70"
+  },
+  "src/renderer/shared/languageStore.ts": {
+    "mtime": 1791360755.713715,
+    "seen": 1795138119.93597,
+    "ast_hash": "0e6d9c8d08446bdd9748ea99e1ac3550",
+    "semantic_hash": "0e6d9c8d08446bdd9748ea99e1ac3550"
+  },
+  "src/renderer/shared/monitor2Link.ts": {
+    "mtime": 1794203369.1539211,
+    "seen": 1795138119.9362628,
+    "ast_hash": "1635e173038cab2c97c3651e14a46d50",
+    "semantic_hash": "1635e173038cab2c97c3651e14a46d50"
+  },
+  "src/renderer/shared/periodUtils.test.ts": {
+    "mtime": 1782954694.0,
+    "seen": 1795138119.9365723,
+    "ast_hash": "f97882054aded5ed5968cf6fb44d9b05",
+    "semantic_hash": "f97882054aded5ed5968cf6fb44d9b05"
+  },
+  "src/renderer/shared/periodUtils.ts": {
+    "mtime": 1782954627.0,
+    "seen": 1795138119.936863,
+    "ast_hash": "424142ea6a1fdace588bc4c167d52b3a",
+    "semantic_hash": "424142ea6a1fdace588bc4c167d52b3a"
+  },
+  "src/renderer/shared/uiDialog.tsx": {
+    "mtime": 1794199306.7028642,
+    "seen": 1795138119.9371462,
+    "ast_hash": "0dd5451fade9de2f5007b1710f5f791b",
+    "semantic_hash": "0dd5451fade9de2f5007b1710f5f791b"
+  },
+  "src/renderer/shared/useSmoothCountdown.ts": {
+    "mtime": 1793154877.9802535,
+    "seen": 1795138119.9374516,
+    "ast_hash": "1a84337cb04ac55f44e89a1282fc8029",
+    "semantic_hash": "1a84337cb04ac55f44e89a1282fc8029"
+  },
+  "src/renderer/shared/validation.ts": {
+    "mtime": 1782962019.0,
+    "seen": 1795138119.9377449,
+    "ast_hash": "e7d92ceb8b79df8b59a98ca932a58dc4",
+    "semantic_hash": "e7d92ceb8b79df8b59a98ca932a58dc4"
+  },
+  "src/renderer/shotclock/SevenSegment.tsx": {
+    "mtime": 1793154896.220954,
+    "seen": 1795138119.9381084,
+    "ast_hash": "7591cf3189e7842df360ecbb131e3564",
+    "semantic_hash": "7591cf3189e7842df360ecbb131e3564"
+  },
+  "src/renderer/shotclock/ShotClockApp.tsx": {
+    "mtime": 1791960569.6985245,
+    "seen": 1795138119.9384775,
+    "ast_hash": "4aaa5e753d9000007297fc615c7c5322",
+    "semantic_hash": "4aaa5e753d9000007297fc615c7c5322"
+  },
+  "src/renderer/shotclock/ShotClockDisplay.tsx": {
+    "mtime": 1793424095.7884407,
+    "seen": 1795138119.9389482,
+    "ast_hash": "0718045ffd26bbf6ba860931a56f1419",
+    "semantic_hash": "0718045ffd26bbf6ba860931a56f1419"
+  },
+  "src/renderer/statsControl/StatsControlApp.tsx": {
+    "mtime": 1795049490.7809076,
+    "seen": 1795138119.9394867,
+    "ast_hash": "8322e397ab081b56c789a3e0a1ff7c02",
+    "semantic_hash": "8322e397ab081b56c789a3e0a1ff7c02"
+  },
+  "src/renderer/statsControl/main.tsx": {
+    "mtime": 1794185454.6189559,
+    "seen": 1795138119.9400403,
+    "ast_hash": "6e54c709724ddb501e0ac7de979af3c8",
+    "semantic_hash": "6e54c709724ddb501e0ac7de979af3c8"
+  },
+  "src/renderer/volleyGuest/main.tsx": {
+    "mtime": 1794539290.3934376,
+    "seen": 1795138119.94067,
+    "ast_hash": "8fd961df097d99fa649fe400eb305441",
+    "semantic_hash": "8fd961df097d99fa649fe400eb305441"
+  },
+  "src/shared/featureFlags.ts": {
+    "mtime": 1794291516.5720718,
+    "seen": 1795138119.9411798,
+    "ast_hash": "ece01e0e1bfc89700abc38fd38e099a0",
+    "semantic_hash": "ece01e0e1bfc89700abc38fd38e099a0"
+  },
+  "src/shared/reportTypes.ts": {
+    "mtime": 1794194904.3311408,
+    "seen": 1795138119.9416425,
+    "ast_hash": "b9918481eaf05603ce29fcd9631dec51",
+    "semantic_hash": "b9918481eaf05603ce29fcd9631dec51"
+  },
+  "src/shared/types.ts": {
+    "mtime": 1795049422.0105493,
+    "seen": 1795138119.9420133,
+    "ast_hash": "7d88db20342bfdb22c57826aeb862d04",
+    "semantic_hash": "7d88db20342bfdb22c57826aeb862d04"
+  },
+  "src/shared/vitest-globals.d.ts": {
+    "mtime": 1793161300.266067,
+    "seen": 1795138119.9424424,
+    "ast_hash": "f6409fc4f3355730485642b6993a5d6f",
+    "semantic_hash": "f6409fc4f3355730485642b6993a5d6f"
+  },
+  "tsconfig.json": {
+    "mtime": 1782892912.0,
+    "seen": 1795138119.9428892,
+    "ast_hash": "dc116a28fd1138547b2fee3ccd7993d8",
+    "semantic_hash": "dc116a28fd1138547b2fee3ccd7993d8"
+  },
+  "tsconfig.node.json": {
+    "mtime": 1793428664.435613,
+    "seen": 1795138119.9432306,
+    "ast_hash": "2db311590239f9a132a566da8f66f044",
+    "semantic_hash": "2db311590239f9a132a566da8f66f044"
+  },
+  "tsconfig.web.json": {
+    "mtime": 1790296404.8149617,
+    "seen": 1795138119.9435663,
+    "ast_hash": "6a3d59123c627e8253dd39fb4d679191",
+    "semantic_hash": "6a3d59123c627e8253dd39fb4d679191"
+  },
+  "vitest.config.ts": {
+    "mtime": 1793424095.7980397,
+    "seen": 1795138119.9439504,
+    "ast_hash": "6e07ac9e4565265dce45e6e89f2922d1",
+    "semantic_hash": "6e07ac9e4565265dce45e6e89f2922d1"
+  },
+  "vitest.setup.ts": {
+    "mtime": 1795049753.1141796,
+    "seen": 1795138119.9442618,
+    "ast_hash": "628584ccc87a096b7fa65f5d935e0b41",
+    "semantic_hash": "628584ccc87a096b7fa65f5d935e0b41"
+  },
+  "5 Minute Timer Basketball Buzzer , basketball background with Start and Finish Buzzer Sound HD Free!.mp3": {
+    "mtime": 1793931567.1081045,
+    "seen": 1795138119.944686,
+    "ast_hash": "a0ab7792d97bb4713107e999f7599ca6",
+    "semantic_hash": "a0ab7792d97bb4713107e999f7599ca6"
+  },
+  "Buzzer original sound.mp3": {
+    "mtime": 1793931955.3033388,
+    "seen": 1795138119.9451852,
+    "ast_hash": "81dca7d1c8cf90d13b353e6776366556",
+    "semantic_hash": "81dca7d1c8cf90d13b353e6776366556"
+  },
+  "NBA Sound.mp3": {
+    "mtime": 1793932699.9851005,
+    "seen": 1795138119.9456966,
+    "ast_hash": "882f24aed6063ae4262129633944f2bd",
+    "semantic_hash": "882f24aed6063ae4262129633944f2bd"
+  },
+  "sounds/horn.mp3": {
+    "mtime": 1783759334.0,
+    "seen": 1795138119.946229,
+    "ast_hash": "25976064d2e4253391eb46a53c44f4c3",
+    "semantic_hash": "25976064d2e4253391eb46a53c44f4c3"
+  },
+  "src/renderer/shared/sounds/attack.mp3": {
+    "mtime": 1793932699.9851005,
+    "seen": 1795138119.9467537,
+    "ast_hash": "882f24aed6063ae4262129633944f2bd",
+    "semantic_hash": "882f24aed6063ae4262129633944f2bd"
+  },
+  "src/renderer/shared/sounds/buzzer.mp3": {
+    "mtime": 1793931955.3033388,
+    "seen": 1795138119.9472816,
+    "ast_hash": "81dca7d1c8cf90d13b353e6776366556",
+    "semantic_hash": "81dca7d1c8cf90d13b353e6776366556"
+  },
+  "src/renderer/shared/sounds/horn.mp3": {
+    "mtime": 1783759334.0,
+    "seen": 1795138119.9478202,
+    "ast_hash": "25976064d2e4253391eb46a53c44f4c3",
+    "semantic_hash": "25976064d2e4253391eb46a53c44f4c3"
+  }
+}

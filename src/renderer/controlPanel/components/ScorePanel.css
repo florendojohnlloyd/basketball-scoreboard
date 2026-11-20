@@ -6,8 +6,8 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background: #1a1a2e;
-  border: 1px solid #2a2a4a;
+  background: #171f2d;
+  border: 1px solid #273449;
   border-radius: 8px;
 }
 
@@ -17,7 +17,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7f8ea3;
+  color: #94a3b8;
 }
 
 /* Numeric score */
@@ -44,10 +44,10 @@
   min-width: 70px;
   min-height: 50px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #3a3a5a;
+  border: 1px solid #334155;
   border-radius: 5px;
-  background: #2a2a4a;
-  color: #e0e0e0;
+  background: #273449;
+  color: #e2e8f0;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
@@ -57,26 +57,26 @@
 }
 
 .score-panel__btn:hover:not(:disabled) {
-  background: #3a3a6a;
+  background: #334155;
   color: #ffffff;
 }
 
 .score-panel__btn:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
 }
 
 /* Add buttons — green tint on hover */
 .score-panel__btn--add:hover:not(:disabled) {
-  background: #1e4d2b;
-  border-color: #2a7a40;
-  color: #6fcf97;
+  background: #064e3b;
+  border-color: #047857;
+  color: #34d399;
 }
 
 /* Subtract button — red tint on hover */
 .score-panel__btn--subtract:hover:not(:disabled) {
-  background: #4d1e1e;
-  border-color: #7a2a2a;
-  color: #eb5757;
+  background: #450a0a;
+  border-color: #7f1d1d;
+  color: #ef4444;
 }
 
 /* Disabled state */

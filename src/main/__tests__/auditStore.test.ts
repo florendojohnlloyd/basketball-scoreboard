@@ -14,7 +14,7 @@
  * Properties:
  * - Property 32 — Every state-changing dispatch produces a complete audit entry.
  *   Validates: Requirements 31.1, 31.2
- * - Property 33 — Purge removes only entries older than 12 months.
+ * - Property 33 — Year-end reset removes only entries from before 1 January of this year.
  *   Validates: Requirement 31.5
  * - Property 34 — CSV export row count matches filtered entry count with correct
  *   header field names. Validates: Requirement 31.7
@@ -26,7 +26,7 @@ import { readFileSync, rmSync, mkdtempSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { randomUUID } from 'crypto';
-import { createAuditStore, type AuditStore } from '../auditStore';
+import { createAuditStore, yearStartIso, type AuditStore } from '../auditStore';
 import type { AuditEntry, Role } from '../../shared/types';
 
 // ---------------------------------------------------------------------------
@@ -185,11 +185,11 @@ describe('Property 32 — every state-changing dispatch produces a complete audi
 });
 
 // ---------------------------------------------------------------------------
-// Property 33 — purge removes only entries older than 12 months
+// Property 33 — year-end reset removes only entries from before 1 January
 // ---------------------------------------------------------------------------
 
-describe('Property 33 — purge removes only entries older than 12 months', () => {
-  it('keeps entries within 12 months unchanged and removes older ones (Validates: Requirement 31.5)', () => {
+describe('Property 33 — year-end reset removes only entries from before 1 January', () => {
+  it('keeps entries from this year unchanged and removes older ones', () => {
     // A relative-day generator lets us reliably straddle the 12-month cutoff.
     const relativeEntryArb = fc.record({
       id: fc.uuid(),
@@ -214,10 +214,8 @@ describe('Property 33 — purge removes only entries older than 12 months', () =
           const localStore = createAuditStore(':memory:', () => null);
           try {
             const now = Date.now();
-            // 12-month cutoff computed the same way as the implementation.
-            const cutoff = new Date();
-            cutoff.setMonth(cutoff.getMonth() - 12);
-            const cutoffMs = cutoff.getTime();
+            // Year-end reset cutoff: 1 January (local time) of the current year.
+            const cutoffMs = Date.parse(yearStartIso());
 
             const entries: AuditEntry[] = rawEntries.map((e) => {
               const ts = new Date(now - e.daysAgo * 24 * 60 * 60 * 1000).toISOString();

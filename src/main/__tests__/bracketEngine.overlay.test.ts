@@ -76,8 +76,8 @@ beforeEach(() => {
   // Create a real Liga with two teams
   const liga = ligaStore.createLiga('Test Liga', 2024);
   testLigaId = liga.id;
-  ligaStore.addTeam(testLigaId, { name: 'Alpha' });
-  ligaStore.addTeam(testLigaId, { name: 'Beta' });
+  ligaStore.addTeam(testLigaId, { name: 'Alpha', color: '#1D428A', logoPath: null, playerImagePath: null, players: [] });
+  ligaStore.addTeam(testLigaId, { name: 'Beta', color: '#C8102E', logoPath: null, playerImagePath: null, players: [] });
 });
 
 afterEach(() => {

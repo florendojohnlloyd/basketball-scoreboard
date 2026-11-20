@@ -10,14 +10,14 @@
 
 /* Editing mode visuals */
 .dw--editing {
-  border: 1px dashed rgba(224, 168, 0, 0.5);
+  border: 1px dashed rgba(245, 158, 11, 0.5);
   cursor: move;
   z-index: 10;
 }
 
 .dw--editing:hover {
-  border-color: #e0a800;
-  box-shadow: 0 0 12px rgba(224, 168, 0, 0.2);
+  border-color: #f59e0b;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
 }
 
 .dw--dragging {
@@ -33,7 +33,7 @@
   left: 2px;
   font-size: 0.55rem;
   font-weight: 700;
-  color: #e0a800;
+  color: #f59e0b;
   background: rgba(0, 0, 0, 0.8);
   padding: 1px 5px;
   border-radius: 2px;
@@ -60,11 +60,11 @@
   width: 14px;
   height: 14px;
   cursor: nwse-resize;
-  background: linear-gradient(135deg, transparent 50%, rgba(224, 168, 0, 0.6) 50%);
+  background: linear-gradient(135deg, transparent 50%, rgba(245, 158, 11, 0.6) 50%);
   border-radius: 0 0 4px 0;
   z-index: 20;
 }
 
 .dw__resize:hover {
-  background: linear-gradient(135deg, transparent 40%, #e0a800 40%);
+  background: linear-gradient(135deg, transparent 40%, #f59e0b 40%);
 }

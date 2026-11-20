@@ -1,6 +1,6 @@
 /* LiveStreamingPanel — Admin-only Live Streaming UI (Task 72, Requirement 33)
 
-   Matches the Control Panel dark theme (bg #161c2e, text #dce8f5 ≈ 12:1 ✓ WCAG AA). */
+   Matches the Control Panel dark theme (bg #171f2d, text #e2e8f0 ≈ 12:1 ✓ WCAG AA). */
 
 .live-streaming-panel {
   display: flex;
@@ -11,17 +11,17 @@
 
 /* ── Fieldset ── */
 .live-streaming-panel__fieldset {
-  border: 1px solid #2a3550;
+  border: 1px solid #273449;
   border-radius: 6px;
   padding: 0.75rem 1rem;
   margin: 0;
-  background: #161c2e;
+  background: #171f2d;
 }
 
 .live-streaming-panel__fieldset legend {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #8db4e0;
+  color: #94a3b8;
   padding: 0 0.4rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -34,9 +34,9 @@
   gap: 0.6rem;
   border-radius: 6px;
   padding: 0.6rem 0.8rem;
-  background: rgba(176, 32, 32, 0.22);
-  border: 1px solid #b02020;
-  color: #f8d0d0; /* ≈ 8.4:1 ✓ */
+  background: rgba(185, 28, 28, 0.22);
+  border: 1px solid #b91c1c;
+  color: #cbd5e1; /* ≈ 8.4:1 ✓ */
   font-size: 0.8rem;
   line-height: 1.5;
   margin-bottom: 0.6rem;
@@ -72,7 +72,7 @@
 /* ── Labels ── */
 .live-streaming-panel__label {
   font-size: 0.78rem;
-  color: #b0c4de;
+  color: #cbd5e1;
   min-width: 8rem;
   display: flex;
   align-items: center;
@@ -83,10 +83,10 @@
 .live-streaming-panel__input {
   flex: 1;
   min-width: 12rem;
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 4px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.78rem;
   padding: 0.3rem 0.5rem;
   outline: none;
@@ -99,8 +99,8 @@
 }
 
 .live-streaming-panel__input:focus {
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.25);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
 }
 
 .live-streaming-panel__input:disabled {
@@ -109,7 +109,7 @@
 }
 
 .live-streaming-panel__input::placeholder {
-  color: #48607e;
+  color: #475569;
 }
 
 /* ── Checkbox group ── */
@@ -121,7 +121,7 @@
 
 .live-streaming-panel__check {
   font-size: 0.78rem;
-  color: #cfe0f2;
+  color: #e2e8f0;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -131,7 +131,7 @@
 .live-streaming-panel__val {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #dce8f5;
+  color: #e2e8f0;
   min-width: 3rem;
   text-align: right;
 }
@@ -140,7 +140,7 @@
 .live-streaming-panel__hint {
   display: block;
   font-size: 0.7rem;
-  color: #7a94b4; /* ≈ 5.5:1 ✓ */
+  color: #94a3b8; /* ≈ 5.5:1 ✓ */
   margin: 0.1rem 0 0.5rem 0;
   line-height: 1.4;
 }
@@ -166,20 +166,20 @@
 }
 
 .live-streaming-panel__btn--primary {
-  background: #1a6bcc; /* white on #1a6bcc ≈ 4.7:1 ✓ */
+  background: #2563eb; /* white on #2563eb ≈ 4.7:1 ✓ */
   color: #fff;
 }
 .live-streaming-panel__btn--primary:not(:disabled):hover {
-  background: #2278e0;
+  background: #2563eb;
 }
 
 .live-streaming-panel__btn--secondary {
-  background: #2a3550;
-  color: #b0c8e8;
-  border: 1px solid #3a4a68;
+  background: #273449;
+  color: #cbd5e1;
+  border: 1px solid #475569;
 }
 .live-streaming-panel__btn--secondary:not(:disabled):hover {
-  background: #36446a;
+  background: #334155;
 }
 
 /* ── Streaming badge (Req 33.5) ── */
@@ -189,7 +189,7 @@
   gap: 0.4rem;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #ff6b6b; /* live red ≈ 4.9:1 on panel bg ✓ */
+  color: #f87171; /* live red ≈ 4.9:1 on panel bg ✓ */
 }
 
 /* ── Notices ── */
@@ -211,9 +211,9 @@
 }
 
 .live-streaming-panel__notice--warning {
-  background: rgba(240, 180, 70, 0.12);
-  border: 1px solid rgba(240, 180, 70, 0.35);
-  color: #f0c674; /* ≈ 8.6:1 ✓ */
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fbbf24; /* ≈ 8.6:1 ✓ */
 }
 
 .live-streaming-panel__notice-icon {
@@ -232,21 +232,21 @@
 }
 
 .live-streaming-panel__status--running {
-  color: #6ecf8e; /* ≈ 8.2:1 ✓ */
+  color: #34d399; /* ≈ 8.2:1 ✓ */
 }
 
 .live-streaming-panel__status--stopped {
-  color: #90a4c0;
+  color: #94a3b8;
 }
 
 /* ── URL link ── */
 .live-streaming-panel__url {
   font-size: 0.78rem;
-  color: #7ec8f0; /* ≈ 7.5:1 ✓ */
+  color: #cbd5e1; /* ≈ 7.5:1 ✓ */
   word-break: break-all;
   text-decoration: underline;
 }
 
 .live-streaming-panel__url:hover {
-  color: #a6dbf7;
+  color: #cbd5e1;
 }

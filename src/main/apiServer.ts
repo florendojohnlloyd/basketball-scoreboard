@@ -329,7 +329,7 @@ export function createApiServer(options: ApiServerOptions): ApiServer {
     // Key by API key id (all requests are local, so IP is not meaningful).
     keyGenerator: (req: Request): string =>
       (req as Request & { apiKeyId?: string }).apiKeyId ?? 'anonymous',
-    handler: (req: Request, res: Response): void => {
+    handler: (_req: Request, res: Response): void => {
       const retryAfterSeconds = Math.ceil(RATE_LIMIT_WINDOW_MS / 1000);
       res.setHeader('Retry-After', String(retryAfterSeconds));
       res.status(429).json({

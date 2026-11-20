@@ -1,105 +1,120 @@
-/* SportSelector — sport module selection screen */
+/* SportSelector — sport module selection screen
+   Motion: dribbling basketball that catches fire on hover, spinning volleyball,
+   drifting court lines, and a "shoot" animation when a sport is picked. */
 
 .sport-selector {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
   width: 100%;
-  background: #0f1117;
-  background-image:
-    radial-gradient(ellipse at 20% 20%, rgba(255, 180, 0, 0.03) 0%, transparent 60%),
-    radial-gradient(ellipse at 80% 80%, rgba(255, 180, 0, 0.02) 0%, transparent 60%);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 45%, rgba(201, 139, 38, 0.07), transparent 70%),
+    var(--c-bg, #0b0f17);
   padding: 2rem;
   box-sizing: border-box;
 }
 
+/* ---- Court lines background ---- */
+.sport-selector__court {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.07);
+  stroke-width: 3;
+  pointer-events: none;
+  animation: sportCourtDrift 24s ease-in-out infinite alternate;
+}
+@keyframes sportCourtDrift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  to   { transform: translate3d(1.5%, 1%, 0) scale(1.03); }
+}
+
 .sport-selector__content {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.25rem;
   width: 100%;
-  max-width: 760px;
+  max-width: 920px;
 }
 
-/* ---- Keyframes ---- */
-
+/* ---- Entrance keyframes ---- */
 @keyframes sportFadeSlideUp {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  0%   { opacity: 0; transform: translate3d(0, 24px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-
 @keyframes sportCardPop {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 32px, 0) scale(0.94);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+  0%   { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.94); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 /* ---- Title ---- */
-
 .sport-selector__title {
-  font-size: 2.4rem;
+  font-size: 2.6rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   color: #ffffff;
   text-align: center;
   margin: 0;
   text-transform: uppercase;
   animation: sportFadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
 }
+.sport-selector__title::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin: 0.6rem auto 0;
+  border-radius: 3px;
+  background: var(--c-accent, #c98b26);
+  transform-origin: center;
+  animation: sportLineGrow 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+@keyframes sportLineGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 .sport-selector__subtitle {
   font-size: 0.95rem;
-  color: #8a92a0;
+  color: #94a3b8;
   text-align: center;
   margin: 0;
   letter-spacing: 0.02em;
   animation: sportFadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-  will-change: transform, opacity;
 }
 
-/* ---- Card Grid ---- */
-
+/* ---- Card grid ---- */
 .sport-selector__grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  gap: 1.4rem;
   width: 100%;
   margin-top: 0.5rem;
 }
 
-/* ---- Sport Card ---- */
-
+/* ---- Sport card ---- */
 .sport-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  padding: 1.75rem 1rem;
-  background: #181c26;
-  border: 1px solid #252a38;
-  border-radius: 12px;
+  padding: 2rem 1rem 1.8rem;
+  min-height: 220px;
+  background: var(--c-surface-2, #171f2d);
+  border: 1px solid var(--c-border, #232d3d);
+  border-radius: 14px;
   cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, transform 0.15s, box-shadow 0.2s;
   text-align: center;
   outline-offset: 2px;
-  will-change: transform, opacity;
+  overflow: hidden;
+  transition: background 0.25s, border-color 0.25s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s;
 }
-
 .sport-card:nth-child(1) { animation: sportCardPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both; }
 .sport-card:nth-child(2) { animation: sportCardPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both; }
 .sport-card:nth-child(3) { animation: sportCardPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both; }
@@ -107,54 +122,213 @@
 .sport-card:nth-child(5) { animation: sportCardPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.48s both; }
 
 .sport-card--available {
-  border-color: #e0a800;
-  background: #1a1e2a;
-  box-shadow: 0 0 0 1px rgba(224, 168, 0, 0.25);
+  border-color: rgba(201, 139, 38, 0.55);
 }
-
-.sport-card--available:hover {
-  background: #22283a;
-  border-color: #f2c94c;
-  box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.4), 0 4px 20px rgba(242, 201, 76, 0.12);
-  transform: translateY(-2px) !important;
+/* warm light that rises from the bottom on hover */
+.sport-card--available::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% 110%, rgba(234, 108, 26, 0.28), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
 }
-
+.sport-card--available.is-hot,
 .sport-card--available:focus-visible {
-  outline: 2px solid #f2c94c;
+  background: #1b2434;
+  border-color: #d9a040;
+  transform: translateY(-6px) !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
 }
+.sport-card--available.is-hot::before,
+.sport-card--available:focus-visible::before { opacity: 1; }
+.sport-card--available:active { transform: translateY(-2px) scale(0.98) !important; }
+.sport-card--available:focus-visible { outline: 2px solid #d9a040; }
 
 .sport-card--disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
-.sport-card--disabled:hover {
-  background: #181c26;
-  border-color: #252a38;
+/* ---- Ball stage ---- */
+.sport-card__stage {
+  position: relative;
+  width: 96px;
+  height: 92px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
-
-/* ---- Card internals ---- */
-
 .sport-card__icon {
-  font-size: 2.8rem;
+  position: relative;
+  z-index: 2;
+  display: block;
+  font-size: 3rem;
   line-height: 1;
-  /* Desaturate unavailable sport icons */
+  margin-bottom: 10px;
+}
+.sport-card--disabled .sport-card__icon { filter: grayscale(1) brightness(0.7); margin-bottom: 18px; }
+.sport-card__svg { display: block; }
+
+.sport-card__shadow {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 42px;
+  height: 8px;
+  margin-left: -21px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  filter: blur(2px);
+  z-index: 1;
 }
 
-.sport-card--disabled .sport-card__icon {
-  filter: grayscale(1) brightness(0.7);
+/* Basketball: dribble (squash on the floor) */
+.sport-card--basketball .sport-card__icon {
+  animation: sportDribble 1.1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  transform-origin: 50% 100%;
+}
+.sport-card--basketball .sport-card__shadow { animation: sportDribbleShadow 1.1s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+@keyframes sportDribble {
+  0%, 100% { transform: translateY(-26px) scale(1, 1); }
+  45%      { transform: translateY(0) scale(1.06, 0.92); }
+  55%      { transform: translateY(0) scale(1.06, 0.92); }
+}
+@keyframes sportDribbleShadow {
+  0%, 100% { transform: scale(0.55); opacity: 0.35; }
+  50%      { transform: scale(1);    opacity: 0.7; }
+}
+.sport-card--basketball.is-hot .sport-card__icon,
+.sport-card--basketball:focus-visible .sport-card__icon,
+.sport-card--basketball.is-hot .sport-card__shadow,
+.sport-card--basketball:focus-visible .sport-card__shadow { animation-duration: 0.6s; }
+
+/* Volleyball: gentle float + spin */
+.sport-card--volleyball .sport-card__icon { animation: sportFloat 3s ease-in-out infinite; }
+.sport-card--volleyball .sport-card__shadow { animation: sportFloatShadow 3s ease-in-out infinite; }
+.sport-card--volleyball.is-hot .sport-card__icon,
+.sport-card--volleyball:focus-visible .sport-card__icon {
+  animation: sportFloat 3s ease-in-out infinite, sportSpin 1.2s linear infinite;
+}
+@keyframes sportFloat {
+  0%, 100% { translate: 0 -8px; }
+  50%      { translate: 0 -18px; }
+}
+@keyframes sportFloatShadow {
+  0%, 100% { transform: scale(0.85); opacity: 0.6; }
+  50%      { transform: scale(0.6);  opacity: 0.35; }
+}
+@keyframes sportSpin { to { rotate: 360deg; } }
+
+/* ---- Fire (basketball) ---- */
+.sport-card__fire {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: 80px;
+  height: 90px;
+  margin-left: -40px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.35;
+  transform: scale(0.7);
+  transform-origin: 50% 85%;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: sportFireFollow 1.1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+@keyframes sportFireFollow {
+  0%, 100% { translate: 0 -26px; }
+  50%      { translate: 0 0; }
+}
+.sport-card--basketball.is-hot .sport-card__fire,
+.sport-card--basketball:focus-visible .sport-card__fire {
+  opacity: 1;
+  transform: scale(1.05);
+  animation-duration: 0.6s;
 }
 
+.sport-card__flame {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  transform-origin: 50% 100%;
+  mix-blend-mode: screen;
+}
+.sport-card__flame--1 {
+  width: 64px; height: 84px; margin-left: -32px;
+  background: radial-gradient(ellipse at 50% 80%, #ff8a1f 0%, #e5401a 45%, rgba(170, 30, 20, 0) 72%);
+  animation: sportFlicker 0.42s ease-in-out infinite alternate;
+}
+.sport-card__flame--2 {
+  width: 46px; height: 66px; margin-left: -23px;
+  background: radial-gradient(ellipse at 50% 80%, #ffd36a 0%, #ff8a1f 50%, rgba(229, 64, 26, 0) 75%);
+  animation: sportFlicker 0.33s ease-in-out infinite alternate-reverse;
+}
+.sport-card__flame--3 {
+  width: 26px; height: 40px; margin-left: -13px; bottom: 6px;
+  background: radial-gradient(ellipse at 50% 85%, #fff4c2 0%, #ffd36a 55%, rgba(255, 138, 31, 0) 80%);
+  animation: sportFlicker 0.27s ease-in-out infinite alternate;
+}
+@keyframes sportFlicker {
+  0%   { transform: scale(1, 1) skewX(0deg); opacity: 0.9; }
+  50%  { transform: scale(0.94, 1.08) skewX(-4deg); opacity: 1; }
+  100% { transform: scale(1.04, 0.95) skewX(4deg); opacity: 0.85; }
+}
+
+.sport-card__ember {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffc15a;
+  opacity: 0;
+}
+.sport-card--basketball.is-hot .sport-card__ember,
+.sport-card--basketball:focus-visible .sport-card__ember { animation: sportEmber 1.2s ease-out infinite; }
+.sport-card__ember--1 { margin-left: -14px; animation-delay: 0s !important; }
+.sport-card__ember--2 { margin-left: 10px;  animation-delay: 0.3s !important; }
+.sport-card__ember--3 { margin-left: -4px;  animation-delay: 0.6s !important; }
+.sport-card__ember--4 { margin-left: 18px;  animation-delay: 0.9s !important; }
+@keyframes sportEmber {
+  0%   { opacity: 0; transform: translate(0, 0) scale(1); }
+  15%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(6px, -70px) scale(0.3); }
+}
+
+/* ---- Picked: the ball shoots up, the rest fades away ---- */
+/* !important: the entrance animation's fill would otherwise keep opacity/transform */
+.sport-selector.is-launching .sport-card:not(.is-picked) {
+  opacity: 0.25 !important;
+  transform: scale(0.96) !important;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.sport-card.is-picked {
+  border-color: #d9a040;
+  background: #1b2434;
+}
+.sport-card.is-picked .sport-card__icon,
+.sport-card.is-picked .sport-card__fire {
+  animation: sportShoot 0.62s cubic-bezier(0.55, 0, 0.75, 0.2) forwards !important;
+}
+.sport-card.is-picked .sport-card__fire { opacity: 1; }
+.sport-card.is-picked .sport-card__shadow { animation: none; opacity: 0; transition: opacity 0.2s; }
+@keyframes sportShoot {
+  0%   { transform: translateY(0) scale(1); opacity: 1; translate: 0 0; }
+  100% { transform: translateY(-160px) scale(1.6); opacity: 0; translate: 0 0; }
+}
+
+/* ---- Card text ---- */
 .sport-card__name {
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #e8ecf2;
+  color: #e2e8f0;
   letter-spacing: 0.01em;
 }
-
-.sport-card--disabled .sport-card__name {
-  color: #606878;
-}
+.sport-card--disabled .sport-card__name { color: #64748b; }
 
 .sport-card__badge {
   font-size: 0.65rem;
@@ -164,37 +338,63 @@
   border-radius: 4px;
   text-transform: uppercase;
 }
-
 .sport-card--available .sport-card__badge {
-  background: #e0a800;
-  color: #1a1400;
+  background: var(--c-accent, #c98b26);
+  color: #1c1203;
 }
-
 .sport-card--disabled .sport-card__badge {
-  background: #252a38;
-  color: #606878;
+  background: #1e293b;
+  color: #64748b;
 }
 
 /* ---- Footer ---- */
-
 .sport-selector__footer {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #e0a800;
+  color: #c99a3a;
   text-align: center;
   text-transform: uppercase;
   margin-top: 0.5rem;
   opacity: 0.85;
 }
 
-/* ---- Responsive: 2 columns on narrower windows ---- */
 @media (max-width: 560px) {
-  .sport-selector__grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  .sport-selector__grid { grid-template-columns: repeat(2, 1fr); }
+  .sport-selector__title { font-size: 1.8rem; }
+}
 
-  .sport-selector__title {
-    font-size: 1.8rem;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .sport-selector__court,
+  .sport-card__icon,
+  .sport-card__shadow,
+  .sport-card__fire,
+  .sport-card__flame { animation: none !important; }
+}
+
+/* ---- Touch support ----
+   .is-hot = mouse hover OR finger down (set from pointer events), so the fire,
+   lift and spin also show on a touch screen. A ripple marks where the card was tapped. */
+.sport-card { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; }
+.sport-card__ripple {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  background: rgba(217, 160, 64, 0.35);
+  pointer-events: none;
+  animation: sportRipple 0.6s ease-out forwards;
+}
+@keyframes sportRipple {
+  from { transform: scale(0); opacity: 1; }
+  to   { transform: scale(18); opacity: 0; }
+}
+.sport-card--available.is-hot .sport-card__badge { transform: scale(1.06); }
+.sport-card__badge { transition: transform 0.2s ease; }
+.sport-card__hint { display: none; font-size: 0.7rem; color: #94a3b8; letter-spacing: 0.06em; }
+/* Touch screens have no hover: keep a small flame lit and say "Tap" */
+@media (hover: none) {
+  .sport-card--basketball .sport-card__fire { opacity: 0.7; transform: scale(0.9); }
+  .sport-card--available .sport-card__hint { display: block; }
 }

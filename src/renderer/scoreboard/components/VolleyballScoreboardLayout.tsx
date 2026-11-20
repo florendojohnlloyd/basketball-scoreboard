@@ -273,8 +273,6 @@ function VolleyballScoreboardLayout(): React.ReactElement {
 
   const remainingMs = timeout?.remainingMs ?? 0
   const timeoutTeamName = timeout ? gs[timeout.team].config.name : ''
-  const ringPct = remainingMs / 30000
-  const ringCircum = 2 * Math.PI * 90
   const timeoutTimeStr = formatClockPrecise(remainingMs)
 
   // ═══ LIVE SCOREBOARD ═══
@@ -292,11 +290,11 @@ function VolleyballScoreboardLayout(): React.ReactElement {
             <div className="vb-badge vb-badge--away" style={{ width: '100%', height: '100%' }}>
               <ScoreboardName
                 text={away.config.name || 'AWAY'}
-                color={away.config.color || '#00a2ff'}
+                color={away.config.color || '#60a5fa'}
                 align="left"
               />
               {servingTeam === 'away' && (
-                <span className="vb-serve-arrow" title="Away Serving">◀</span>
+                <span className="vb-serve-arrow" title="Away Serving">{'◀︎'}</span>
               )}
             </div>
           </div>
@@ -311,11 +309,11 @@ function VolleyballScoreboardLayout(): React.ReactElement {
           <div className="vb-badge-container vb-badge-container--home">
             <div className="vb-badge vb-badge--home" style={{ width: '100%', height: '100%' }}>
               {servingTeam === 'home' && (
-                <span className="vb-serve-arrow" title="Home Serving">▶</span>
+                <span className="vb-serve-arrow" title="Home Serving">{'▶︎'}</span>
               )}
               <ScoreboardName
                 text={home.config.name || 'HOME'}
-                color={home.config.color || '#ff3333'}
+                color={home.config.color || '#ef4444'}
                 align="right"
               />
             </div>
@@ -328,12 +326,12 @@ function VolleyballScoreboardLayout(): React.ReactElement {
 
           {/* AWAY SCORE */}
           <div className="vb-score-box vb-score-box--away">
-            <span className="vb-led-red">{away.score}</span>
+            <span key={away.score} className="vb-led-red tv-anim-pop">{away.score}</span>
           </div>
 
           {/* HOME SCORE */}
           <div className="vb-score-box vb-score-box--home">
-            <span className="vb-led-red">{home.score}</span>
+            <span key={home.score} className="vb-led-red tv-anim-pop">{home.score}</span>
           </div>
 
         </div>
@@ -366,7 +364,7 @@ function VolleyballScoreboardLayout(): React.ReactElement {
         <div className="tv-timeout tv-timeout--split">
           {/* Left Info Panel */}
           <div className="tv-timeout__info-panel" style={{ paddingBottom: toLayout.showScoreBar ? '120px' : '40px' }}>
-            <div className="tv-timeout__flash" style={{ color: toLayout.flashColor || '#ffd700' }}>
+            <div className="tv-timeout__flash" style={{ color: toLayout.flashColor || '#fcd34d' }}>
               TIMEOUT
             </div>
             {timeoutTeamName && (
@@ -398,19 +396,19 @@ function VolleyballScoreboardLayout(): React.ReactElement {
 
           {/* Bottom Score Bar */}
           {toLayout.showScoreBar && (
-            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 110, background: 'linear-gradient(180deg, #0a1020 0%, #0d1530 100%)', borderTop: '5px solid #17a2b8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 60px', zIndex: 10, boxShadow: '0 -5px 30px rgba(0,0,0,0.8)' }}>
+            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 110, background: 'linear-gradient(180deg, #0d121b 0%, #111723 100%)', borderTop: '5px solid #3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 60px', zIndex: 10, boxShadow: '0 -5px 30px rgba(0,0,0,0.8)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 30 }}>
-                <span style={{ fontSize: '4.2rem', fontWeight: 900, color: '#ff4a4a', textTransform: 'uppercase', textShadow: '0 2px 10px rgba(255,74,74,0.5)' }}>{away.config.name}</span>
+                <span style={{ fontSize: '4.2rem', fontWeight: 900, color: '#ef4444', textTransform: 'uppercase', textShadow: '0 2px 10px rgba(239, 68, 68, 0.5)' }}>{away.config.name}</span>
                 <span style={{ fontSize: '4.2rem', fontWeight: 900, color: '#ffffff', fontFamily: "'Cursed Timer ULiL', monospace", textShadow: '0 0 15px rgba(255,255,255,0.3)' }}>{away.score}</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', color: '#ffffff', fontFamily: "'Oswald', sans-serif" }}>
-                <span style={{ fontSize: '3.2rem', fontWeight: 900, color: '#ffcc00', textShadow: '0 0 10px rgba(255,204,0,0.5)' }}>SET {currentSet}</span>
+                <span style={{ fontSize: '3.2rem', fontWeight: 900, color: '#fcd34d', textShadow: '0 0 10px rgba(252, 211, 77, 0.5)' }}>SET {currentSet}</span>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 30 }}>
                 <span style={{ fontSize: '4.2rem', fontWeight: 900, color: '#ffffff', fontFamily: "'Cursed Timer ULiL', monospace", textShadow: '0 0 15px rgba(255,255,255,0.3)' }}>{home.score}</span>
-                <span style={{ fontSize: '4.2rem', fontWeight: 900, color: '#4a9eff', textTransform: 'uppercase', textShadow: '0 2px 10px rgba(74,158,255,0.5)' }}>{home.config.name}</span>
+                <span style={{ fontSize: '4.2rem', fontWeight: 900, color: '#60a5fa', textTransform: 'uppercase', textShadow: '0 2px 10px rgba(96, 165, 250, 0.5)' }}>{home.config.name}</span>
               </div>
             </div>
           )}

@@ -12,11 +12,11 @@
   letter-spacing: 0.05em;
   line-height: 1;
   color: #fff;
-  text-shadow: 0 0 24px rgba(30, 111, 181, 0.6);
+  text-shadow: 0 0 24px rgba(37, 99, 235, 0.6);
 }
 @keyframes clock-flash {
-  0%, 100% { color: #fff;    text-shadow: 0 0 24px rgba(30, 111, 181, 0.6); }
-  50%       { color: #ff3b3b; text-shadow: 0 0 32px rgba(255, 59, 59, 0.9); }
+  0%, 100% { color: #fff;    text-shadow: 0 0 24px rgba(37, 99, 235, 0.6); }
+  50%       { color: #ef4444; text-shadow: 0 0 32px rgba(239, 68, 68, 0.9); }
 }
 .clock-display__time--flashing {
   animation: clock-flash 1s ease-in-out infinite;

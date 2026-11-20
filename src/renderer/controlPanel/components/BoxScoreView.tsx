@@ -91,8 +91,8 @@ function BoxScoreView(): React.ReactElement {
           blk: acc.blk + r.blk,
           fga: acc.fga + r.fga,
           fgm: acc.fgm + r.fgm,
-          fta: acc.fta + r.fta,
-          ftm: acc.ftm + r.ftm,
+          fta: acc.fta + (r.fta ?? 0),
+          ftm: acc.ftm + (r.ftm ?? 0),
           fouls: acc.fouls + r.fouls,
         }),
         { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, fga: 0, fgm: 0, fta: 0, ftm: 0, fouls: 0 }
@@ -149,6 +149,8 @@ function BoxScoreView(): React.ReactElement {
     const ts = gameState[team]
     const teamName = ts.config.name
     const players = ts.players
+    // Both team tables get the same number of rows so their TEAM totals line up
+    const fillerRows = Math.max(0, Math.max(gameState.home.players.length, gameState.away.players.length) - players.length)
 
     // Build totals from current player state
     const rows: PlayerRow[] = players.map(p => ({
@@ -249,7 +251,7 @@ function BoxScoreView(): React.ReactElement {
                     <td key={c.key} className="box-score__td">{row.totals[c.key as keyof typeof teamTotals]}</td>
                   ))}
                   <td className="box-score__td">{fgPct(row.totals.fgm, row.totals.fga)}</td>
-                  <td className="box-score__td">{fgPct(row.totals.ftm, row.totals.fta)}</td>
+                  <td className="box-score__td">{fgPct(row.totals.ftm ?? 0, row.totals.fta ?? 0)}</td>
                   {expandPeriods && periods.map(p => {
                     const idx = players.findIndex(pl => pl.id === row.id)
                     const snaps = gameState.periodSnapshots
@@ -263,6 +265,11 @@ function BoxScoreView(): React.ReactElement {
                       </React.Fragment>
                     )
                   })}
+                </tr>
+              ))}
+              {Array.from({ length: fillerRows }, (_, i) => (
+                <tr key={"filler-" + i} className="box-score__row box-score__row--filler" aria-hidden="true">
+                  <td className="box-score__td" colSpan={statCols.length + 4 + (expandPeriods ? periods.length * 3 : 0)}>&nbsp;</td>
                 </tr>
               ))}
             </tbody>

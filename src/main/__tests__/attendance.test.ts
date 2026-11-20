@@ -11,7 +11,7 @@
  *  7. Season stats attendance computation
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { mkdirSync, rmSync, existsSync, writeFileSync } from 'fs'
+import { mkdirSync, rmSync, existsSync } from 'fs'
 import { join } from 'path'
 import type { GameLogRecord, PlayerStats, Liga, ScheduledGame } from '../../shared/types'
 import { computeSeasonAverages } from '../analytics'

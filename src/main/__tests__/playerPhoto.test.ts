@@ -13,7 +13,7 @@
  *  - Photo validation helper: magic-byte detection logic
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { gameReducer } from '../gameStore'
 import { DEFAULT_GAME_STATE } from '../../shared/types'
 import type { GameState, Player } from '../../shared/types'
@@ -22,8 +22,10 @@ import type { GameState, Player } from '../../shared/types'
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Default state with EMPTY rosters (the app now seeds a starting five) */
 function fresh(): GameState {
-  return DEFAULT_GAME_STATE()
+  const s = DEFAULT_GAME_STATE()
+  return { ...s, home: { ...s.home, players: [] }, away: { ...s.away, players: [] } }
 }
 
 function freshWithPlayer(overrides?: Partial<Player>): GameState {
@@ -143,8 +145,6 @@ describe('IPC photo validation flow (mocked fs)', () => {
     mockSize: number,
     mockMagicBytes: Buffer,
   ): { ok: true; path: string } | { ok: false; reason: string } {
-    const fileName = filePath.split(/[\\/]/).pop() ?? filePath
-
     // Size check
     if (mockSize > MAX_PHOTO_BYTES) {
       return {

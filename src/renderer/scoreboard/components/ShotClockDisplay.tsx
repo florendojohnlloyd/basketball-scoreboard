@@ -13,11 +13,11 @@ const AMBER_THRESHOLD_SECONDS = 5
  *
  * Visual behaviour:
  *   - Hidden entirely when `shotClock.enabled === false`.
- *   - Displays `Math.ceil(shotClock.displayMs / 1000)` as a whole integer.
+ *   - Displays `Math.floor(shotClock.displayMs / 1000)` as a whole integer (same as the TV).
  *   - Font size is ~50% of the game clock (`clamp(2rem, 5vw, 5rem)`)
  *     so it is visually subordinate but clearly readable.
- *   - Turns amber/orange (#FF8C00) when the displayed value is ≤ 5 seconds.
- *   - White (#FFFFFF) otherwise — ≥ 21:1 contrast against #0a0a0a.
+ *   - Turns amber/orange (#f59e0b) when the displayed value is ≤ 5 seconds.
+ *   - White (#FFFFFF) otherwise — ≥ 21:1 contrast against #07090e.
  */
 function ShotClockDisplay(): React.ReactElement | null {
   const enabled = useScoreboardStore((s) => s.gameState.shotClock.enabled)
@@ -28,7 +28,7 @@ function ShotClockDisplay(): React.ReactElement | null {
     return null
   }
 
-  const displaySeconds = Math.ceil(displayMs / 1000)
+  const displaySeconds = Math.floor(Math.max(0, displayMs) / 1000) // floor: same second as the TV + mobile viewer
   const isAmber = displaySeconds <= AMBER_THRESHOLD_SECONDS
 
   return (

@@ -90,8 +90,9 @@ interface ViewerTeamState {
 interface ViewerState {
   home: ViewerTeamState;
   away: ViewerTeamState;
-  gameClock: { displayMs: number };
-  shotClock: { displayMs: number; enabled: boolean };
+  /** `running` lets the viewer count down smoothly between broadcasts, like the TV does. */
+  gameClock: { displayMs: number; running: boolean };
+  shotClock: { displayMs: number; enabled: boolean; running: boolean };
   period: { current: number; format: string; isOvertime: boolean; overtimeNumber: number };
 }
 
@@ -126,8 +127,12 @@ export function extractViewerState(state: GameState): ViewerState {
   return {
     home: extractTeam(state.home),
     away: extractTeam(state.away),
-    gameClock: { displayMs: state.gameClock.displayMs },
-    shotClock: { displayMs: state.shotClock.displayMs, enabled: state.shotClock.enabled },
+    gameClock: { displayMs: state.gameClock.displayMs, running: !!state.gameClock.running },
+    shotClock: {
+      displayMs: state.shotClock.displayMs,
+      enabled: state.shotClock.enabled,
+      running: !!state.shotClock.running,
+    },
     period: {
       current: state.period.current,
       format: state.period.format,
@@ -141,24 +146,47 @@ export function extractViewerState(state: GameState): ViewerState {
 // Local IPv4 resolution
 // ---------------------------------------------------------------------------
 
+/** Adapters a phone on the venue Wi-Fi can never reach (VMs, VPNs, tunnels…). */
+const VIRTUAL_ADAPTER = /vEthernet|Hyper-V|VirtualBox|VMware|WSL|docker|Loopback|Bluetooth|Tailscale|ZeroTier|Hamachi|TAP-|TAP |VPN|Npcap|Radmin|Wintun|WireGuard|utun|vboxnet|vmnet/i;
+/** Real LAN adapters, preferred when several are up. */
+const LAN_ADAPTER = /Wi-?Fi|WLAN|Wireless|Ethernet|LAN|en\d|eth\d|wl/i;
+
+function isPrivateIPv4(ip: string): boolean {
+  if (ip.startsWith('192.168.') || ip.startsWith('10.')) return true;
+  const m = /^172\.(\d+)\./.exec(ip);
+  return !!m && Number(m[1]) >= 16 && Number(m[1]) <= 31;
+}
+
 /**
- * Return the first non-internal IPv4 address of the machine, or 'localhost' if
+ * Every IPv4 address a phone on the same network could use, best first.
+ * Skips loopback, link-local 169.254.x.x (no DHCP yet) and virtual/VPN adapters,
+ * then ranks real Wi-Fi/Ethernet adapters with private (home/venue) addresses first.
+ * Re-read on every call, so switching Wi-Fi shows the new address right away.
+ */
+export function listLocalIPv4s(): Array<{ name: string; address: string }> {
+  const ifaces = networkInterfaces();
+  const found: Array<{ name: string; address: string; score: number }> = [];
+  for (const name of Object.keys(ifaces)) {
+    for (const addr of ifaces[name] ?? []) {
+      // Node <18 uses the string 'IPv4'; Node >=18 may use the number 4.
+      const isV4 = addr.family === 'IPv4' || (addr.family as unknown) === 4;
+      if (!isV4 || addr.internal || addr.address.startsWith('169.254.')) continue;
+      let score = 0;
+      if (VIRTUAL_ADAPTER.test(name)) score -= 100;
+      if (LAN_ADAPTER.test(name)) score += 10;
+      if (isPrivateIPv4(addr.address)) score += 5;
+      found.push({ name, address: addr.address, score });
+    }
+  }
+  return found.sort((a, b) => b.score - a.score).map(({ name, address }) => ({ name, address }));
+}
+
+/**
+ * The machine's best LAN IPv4 address (see listLocalIPv4s), or 'localhost' if
  * none can be determined (e.g. no active network interface).
  */
 export function getLocalIPv4(): string {
-  const ifaces = networkInterfaces();
-  for (const name of Object.keys(ifaces)) {
-    const addrs = ifaces[name];
-    if (!addrs) continue;
-    for (const addr of addrs) {
-      // Node <18 uses the string 'IPv4'; Node >=18 may use the number 4.
-      const isV4 = addr.family === 'IPv4' || (addr.family as unknown) === 4;
-      if (isV4 && !addr.internal) {
-        return addr.address;
-      }
-    }
-  }
-  return 'localhost';
+  return listLocalIPv4s()[0]?.address ?? 'localhost';
 }
 
 /** Build the mobile viewer URL for a given IPv4 address and port. */

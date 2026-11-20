@@ -1,3 +1,4 @@
+import { uiConfirm } from '../../shared/uiDialog'
 /**
  * StaffManagementView — Requirement 26
  *
@@ -89,10 +90,9 @@ function StaffManagementView({
 
   // Auto-dismiss notification
   useEffect(() => {
-    if (notification) {
-      const timer = setTimeout(() => setNotification(null), 5000)
-      return () => clearTimeout(timer)
-    }
+    if (!notification) return undefined
+    const timer = setTimeout(() => setNotification(null), 5000)
+    return () => clearTimeout(timer)
   }, [notification])
 
   // ── Add staff ─────────────────────────────────────────────────────────────
@@ -140,7 +140,7 @@ function StaffManagementView({
   // ── Delete staff ──────────────────────────────────────────────────────────
 
   async function handleDelete(staff: StaffMember): Promise<void> {
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       `Delete staff member "${staff.name}" (${staff.role})?\n\nThis will remove them from all scheduled game assignments.`
     )
     if (!confirmed) return

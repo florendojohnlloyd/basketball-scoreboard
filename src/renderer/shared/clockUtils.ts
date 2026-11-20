@@ -31,8 +31,24 @@ export function formatClockPrecise(ms: number): string {
 
 /**
  * Formats a shot clock millisecond value as a whole number of seconds.
- * Uses Math.ceil so that any partial second counts as a full second.
+ * Uses floor — the same as splitShotClockMs (Shot Clock TV, main TV) and the mobile
+ * viewer — so every screen shows the same second. (Math.ceil here used to put the
+ * control panel / Monitor 2 one second ahead of the TV and the phone.)
  */
 export function formatShotClock(ms: number): number {
-  return Math.ceil(Math.max(0, ms) / 1000)
+  return Math.floor(Math.max(0, ms) / 1000)
+}
+
+/**
+ * Splits a shot clock value into whole seconds + hundredths for a "SS.hh"
+ * readout (e.g. 23456 ms → { seconds: 23, hundredths: 45 }).
+ * Uses floor for both parts so the readout is the true remaining time; this is
+ * shared by the Shot Clock TV and the main scoreboard so both always match.
+ */
+export function splitShotClockMs(ms: number): { seconds: number; hundredths: number } {
+  const clamped = Math.max(0, ms)
+  return {
+    seconds: Math.floor(clamped / 1000),
+    hundredths: Math.floor((clamped % 1000) / 10),
+  }
 }

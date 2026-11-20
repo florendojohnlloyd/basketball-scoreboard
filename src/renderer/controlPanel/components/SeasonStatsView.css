@@ -2,7 +2,7 @@
 
 .season-stats {
   padding: 1rem;
-  color: #dce8f5;
+  color: #e2e8f0;
   overflow-y: auto;
 }
 
@@ -16,8 +16,8 @@
 }
 
 .season-stats__warning {
-  background: #4a2010;
-  color: #ffaa66;
+  background: #451a03;
+  color: #fbbf24;
   padding: 0.5rem 0.75rem;
   border-radius: 4px;
   font-size: 0.82rem;
@@ -25,15 +25,15 @@
 }
 
 .season-stats__empty {
-  color: #7aaed4;
+  color: #94a3b8;
   font-size: 0.9rem;
   margin-top: 1rem;
 }
 
 .season-stats__refresh-btn {
-  background: #1e3a5f;
-  color: #a0c4e0;
-  border: 1px solid #2a5080;
+  background: #273449;
+  color: #cbd5e1;
+  border: 1px solid #475569;
   border-radius: 4px;
   padding: 0.3em 0.9em;
   font-size: 0.8rem;
@@ -43,7 +43,7 @@
 }
 
 .season-stats__refresh-btn:hover {
-  background: #254870;
+  background: #334155;
 }
 
 .season-stats__section {
@@ -55,7 +55,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #7aaed4;
+  color: #94a3b8;
   margin: 0 0 0.5rem;
 }
 
@@ -72,27 +72,27 @@
 }
 
 .season-stats__table th {
-  background: #14243e;
-  color: #7aaed4;
+  background: #1e293b;
+  color: #94a3b8;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.35em 0.55em;
   text-align: center;
-  border-bottom: 1px solid #1e3a5f;
+  border-bottom: 1px solid #273449;
   white-space: nowrap;
 }
 
 .season-stats__table td {
   padding: 0.3em 0.55em;
   text-align: center;
-  border-bottom: 1px solid #14243e;
-  color: #dce8f5;
+  border-bottom: 1px solid #1e293b;
+  color: #e2e8f0;
   white-space: nowrap;
 }
 
 .season-stats__table tbody tr:hover {
-  background: #14243e;
+  background: #1e293b;
 }
 
 .season-stats__player-name {
@@ -114,17 +114,17 @@
 
 .season-stats__export-btn {
   padding: 0.3rem 0.75rem;
-  background: #1a3a6e;
-  border: 1px solid #3a6abf;
+  background: #334155;
+  border: 1px solid #2563eb;
   border-radius: 4px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.8rem;
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .season-stats__export-btn:hover:not(:disabled) {
-  background: #2a4a8e;
+  background: #1e40af;
 }
 
 .season-stats__export-btn:disabled {
@@ -144,15 +144,15 @@
 }
 
 .season-stats__export-status--success {
-  background: #0f3d1f;
-  border: 1px solid #2e7d32;
-  color: #81c784;
+  background: #064e3b;
+  border: 1px solid #047857;
+  color: #34d399;
 }
 
 .season-stats__export-status--error {
-  background: #3d0f0f;
-  border: 1px solid #c62828;
-  color: #ef9a9a;
+  background: #171f2d;
+  border: 1px solid #b91c1c;
+  color: #fca5a5;
 }
 
 .season-stats__export-status-close {

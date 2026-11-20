@@ -1,3 +1,4 @@
+import { uiAlert } from '../../shared/uiDialog'
 import React, { useEffect, useState } from 'react'
 import {
   relayBuzzerService,
@@ -305,30 +306,30 @@ export function RelayBuzzerSettings(): React.ReactElement {
           {/* Statistics */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px', marginBottom: '12px' }}>
             <div style={{ padding: '8px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ fontSize: '0.75rem', color: '#888' }}>Period End Triggers</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffd21c' }}>{state.stats.totalPeriodEnd}</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Period End Triggers</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#fcd34d' }}>{state.stats.totalPeriodEnd}</div>
             </div>
             <div style={{ padding: '8px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ fontSize: '0.75rem', color: '#888' }}>Shot Clock Triggers</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffd21c' }}>{state.stats.totalShotClock}</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Shot Clock Triggers</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#fcd34d' }}>{state.stats.totalShotClock}</div>
             </div>
             <div style={{ padding: '8px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ fontSize: '0.75rem', color: '#888' }}>Manual Triggers</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffd21c' }}>{state.stats.totalManual}</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Manual Triggers</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#fcd34d' }}>{state.stats.totalManual}</div>
             </div>
             {state.connectionUptime && state.connected && (
               <div style={{ padding: '8px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                <div style={{ fontSize: '0.75rem', color: '#888' }}>Connection Uptime</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#0f0' }}>{Math.floor(state.connectionUptime / 1000 / 60)}m</div>
+                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Connection Uptime</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#6ee7b7' }}>{Math.floor(state.connectionUptime / 1000 / 60)}m</div>
               </div>
             )}
           </div>
 
           {/* Last Trigger */}
           {state.stats.lastTrigger && (
-            <div style={{ padding: '10px', background: 'rgba(255,210,28,0.1)', borderRadius: '6px', border: '1px solid rgba(255,210,28,0.3)', marginBottom: '12px' }}>
+            <div style={{ padding: '10px', background: 'rgba(252, 211, 77, 0.1)', borderRadius: '6px', border: '1px solid rgba(252, 211, 77, 0.3)', marginBottom: '12px' }}>
               <div style={{ fontSize: '0.85rem', fontWeight: 'bold', marginBottom: '4px' }}>Last Trigger</div>
-              <div style={{ fontSize: '0.8rem', color: '#ccc' }}>
+              <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
                 <strong>{state.stats.lastTrigger.source.replace('_', ' ')}</strong> • {state.stats.lastTrigger.duration.toFixed(1)}s • {new Date(state.stats.lastTrigger.timestamp).toLocaleTimeString()}
               </div>
             </div>
@@ -336,25 +337,25 @@ export function RelayBuzzerSettings(): React.ReactElement {
 
           {/* Event History */}
           <div style={{ maxHeight: '200px', overflowY: 'auto', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', padding: '8px' }}>
-            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', marginBottom: '8px', color: '#ffd21c' }}>Recent Events (Last 10)</div>
+            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', marginBottom: '8px', color: '#fcd34d' }}>Recent Events (Last 10)</div>
             {state.eventHistory.length === 0 ? (
-              <div style={{ fontSize: '0.8rem', color: '#888', textAlign: 'center', padding: '20px' }}>No events yet</div>
+              <div style={{ fontSize: '0.8rem', color: '#64748b', textAlign: 'center', padding: '20px' }}>No events yet</div>
             ) : (
               <table style={{ width: '100%', fontSize: '0.75rem', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                    <th style={{ textAlign: 'left', padding: '4px', color: '#888' }}>Time</th>
-                    <th style={{ textAlign: 'left', padding: '4px', color: '#888' }}>Source</th>
-                    <th style={{ textAlign: 'right', padding: '4px', color: '#888' }}>Duration</th>
-                    <th style={{ textAlign: 'center', padding: '4px', color: '#888' }}>Status</th>
+                    <th style={{ textAlign: 'left', padding: '4px', color: '#64748b' }}>Time</th>
+                    <th style={{ textAlign: 'left', padding: '4px', color: '#64748b' }}>Source</th>
+                    <th style={{ textAlign: 'right', padding: '4px', color: '#64748b' }}>Duration</th>
+                    <th style={{ textAlign: 'center', padding: '4px', color: '#64748b' }}>Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {state.eventHistory.map((event, idx) => (
                     <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                      <td style={{ padding: '6px 4px', color: '#bbb' }}>{new Date(event.timestamp).toLocaleTimeString()}</td>
-                      <td style={{ padding: '6px 4px', color: '#ffd21c', fontWeight: 'bold' }}>{event.source.replace('_', ' ')}</td>
-                      <td style={{ padding: '6px 4px', textAlign: 'right', color: '#0ff' }}>{event.duration.toFixed(1)}s</td>
+                      <td style={{ padding: '6px 4px', color: '#cbd5e1' }}>{new Date(event.timestamp).toLocaleTimeString()}</td>
+                      <td style={{ padding: '6px 4px', color: '#fcd34d', fontWeight: 'bold' }}>{event.source.replace('_', ' ')}</td>
+                      <td style={{ padding: '6px 4px', textAlign: 'right', color: '#bfdbfe' }}>{event.duration.toFixed(1)}s</td>
                       <td style={{ padding: '6px 4px', textAlign: 'center' }}>{event.success ? '✅' : '❌'}</td>
                     </tr>
                   ))}
@@ -370,7 +371,7 @@ export function RelayBuzzerSettings(): React.ReactElement {
             style={{ marginTop: '12px', width: '100%' }}
             onClick={async () => {
               const result = await relayBuzzerService.testConnection()
-              alert(result ? 'Connection test successful! ✅' : 'Connection test failed. Check if USB Relay is plugged in. ❌')
+              void uiAlert(result ? 'Connection test successful! ✅' : 'Connection test failed. Check if USB Relay is plugged in. ❌')
             }}
             disabled={!state.connected}
           >

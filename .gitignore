@@ -31,3 +31,16 @@ dev/
 
 # Large media anywhere in the tree (exceeds GitHub file limits)
 *.mp4
+
+# Local backups (not for VCS)
+backup/
+
+# Temporary test files
+*.tmp.test.ts
+
+# graphify: keep the graph, skip local cache/state
+graphify-out/cache/
+graphify-out/.graphify_root
+
+# Blender autosave backups
+*.blend1

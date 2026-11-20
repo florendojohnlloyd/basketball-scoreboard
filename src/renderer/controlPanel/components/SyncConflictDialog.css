@@ -16,8 +16,8 @@
 
 /* ── Dialog container ── */
 .sync-conflict-dialog {
-  background: #1a2535;
-  border: 1px solid #2d4060;
+  background: #1e293b;
+  border: 1px solid #334155;
   border-radius: 10px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
   display: flex;
@@ -39,7 +39,7 @@
 }
 
 .sync-conflict-dialog__title {
-  color: #e0a800;
+  color: #f59e0b;
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -50,7 +50,7 @@
 .sync-conflict-dialog__close {
   background: none;
   border: none;
-  color: #6b8099;
+  color: #64748b;
   cursor: pointer;
   font-size: 1.1rem;
   line-height: 1;
@@ -58,12 +58,12 @@
   transition: color 0.15s;
 }
 .sync-conflict-dialog__close:hover {
-  color: #f88;
+  color: #f87171;
 }
 
 /* ── Description ── */
 .sync-conflict-dialog__desc {
-  color: #9ab4cc;
+  color: #94a3b8;
   font-size: 0.8rem;
   line-height: 1.45;
   margin: 0;
@@ -76,14 +76,14 @@
   gap: 12px;
 }
 .sync-conflict-dialog__meta-item {
-  background: #0f1c2d;
+  background: #171f2d;
   border-radius: 4px;
-  color: #c5d9ec;
+  color: #cbd5e1;
   font-size: 0.72rem;
   padding: 3px 8px;
 }
 .sync-conflict-dialog__meta-label {
-  color: #6b8099;
+  color: #64748b;
   margin-right: 5px;
   text-transform: uppercase;
   font-size: 0.65rem;
@@ -100,7 +100,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  border: 1px solid #243247;
+  border: 1px solid #273449;
   border-radius: 6px;
 }
 
@@ -113,8 +113,8 @@
 }
 
 .sync-conflict-dialog__th {
-  background: #0f1c2d;
-  color: #7aaed4;
+  background: #171f2d;
+  color: #94a3b8;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -125,9 +125,9 @@
   top: 0;
   z-index: 1;
 }
-.sync-conflict-dialog__th--field  { width: 18%; color: #5d7a99; }
-.sync-conflict-dialog__th--local  { width: 41%; color: #4caf82; }
-.sync-conflict-dialog__th--remote { width: 41%; color: #5c9ede; }
+.sync-conflict-dialog__th--field  { width: 18%; color: #64748b; }
+.sync-conflict-dialog__th--local  { width: 41%; color: #10b981; }
+.sync-conflict-dialog__th--remote { width: 41%; color: #60a5fa; }
 
 .sync-conflict-dialog__version-label {
   display: block;
@@ -138,23 +138,23 @@
   display: block;
   font-size: 0.62rem;
   font-weight: 400;
-  color: #5d7a99;
+  color: #64748b;
   margin-top: 2px;
 }
 
 /* ── Rows ── */
 .sync-conflict-dialog__row {
-  border-bottom: 1px solid #1e2e42;
+  border-bottom: 1px solid #1e293b;
 }
 .sync-conflict-dialog__row:last-child { border-bottom: none; }
 .sync-conflict-dialog__row--diff {
-  background: rgba(224, 168, 0, 0.055);
+  background: rgba(245, 158, 11, 0.055);
 }
 .sync-conflict-dialog__row--diff .sync-conflict-dialog__cell--local {
-  background: rgba(76, 175, 130, 0.06);
+  background: rgba(16, 185, 129, 0.06);
 }
 .sync-conflict-dialog__row--diff .sync-conflict-dialog__cell--remote {
-  background: rgba(92, 158, 222, 0.06);
+  background: rgba(96, 165, 250, 0.06);
 }
 
 /* ── Cells ── */
@@ -163,18 +163,18 @@
   vertical-align: top;
 }
 .sync-conflict-dialog__cell--field {
-  color: #6b8099;
+  color: #64748b;
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   word-break: break-word;
 }
-.sync-conflict-dialog__cell--local  { border-left: 1px solid #1e2e42; }
-.sync-conflict-dialog__cell--remote { border-left: 1px solid #1e2e42; }
+.sync-conflict-dialog__cell--local  { border-left: 1px solid #1e293b; }
+.sync-conflict-dialog__cell--remote { border-left: 1px solid #1e293b; }
 
 .sync-conflict-dialog__value {
-  color: #c5d9ec;
+  color: #cbd5e1;
   font-family: monospace;
   font-size: 0.72rem;
   line-height: 1.4;
@@ -206,16 +206,16 @@
 .sync-conflict-dialog__btn:active { transform: scale(0.97); }
 
 .sync-conflict-dialog__btn--local {
-  background: #1e6644;
-  color: #b2f5d4;
+  background: #065f46;
+  color: #a7f3d0;
 }
 .sync-conflict-dialog__btn--remote {
-  background: #1a4a7a;
-  color: #a8d4f7;
+  background: #334155;
+  color: #cbd5e1;
 }
 .sync-conflict-dialog__btn--cancel {
-  background: #2a3a4e;
-  color: #7aaed4;
+  background: #273449;
+  color: #94a3b8;
 }
 
 /* ── Responsive: collapse to single column on very narrow screens ── */

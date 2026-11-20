@@ -10,7 +10,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdirSync, rmSync, existsSync } from 'fs'
 import { join } from 'path'
-import type { StaffMember, ScheduledGame } from '../../shared/types'
 
 // ---------------------------------------------------------------------------
 // Mock electron app.getPath to use a temp directory

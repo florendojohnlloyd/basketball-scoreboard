@@ -1,3 +1,4 @@
+import { uiConfirm } from '../../shared/uiDialog'
 /**
  * BracketViewer — Tournament bracket visualization container component.
  *
@@ -10,7 +11,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react'
-import type { Tournament, BracketFormat, MatchNode, LigaTeam } from '@shared/types'
+import type { Tournament, BracketFormat, MatchNode } from '@shared/types'
 import { SCOREBOARD_EVENT } from '@shared/types'
 import SingleElimTree from './SingleElimTree'
 import DoubleElimView from './DoubleElimView'
@@ -176,7 +177,7 @@ function BracketViewer({
 
   async function handleRevertMatchScore(): Promise<void> {
     if (!editingMatch || !tournament) return
-    const confirmed = window.confirm('Revert this match result? Downstream bracket progression for this match will be reset.')
+    const confirmed = await uiConfirm('Revert this match result? Downstream bracket progression for this match will be reset.')
     if (!confirmed) return
 
     setSavingResult(true)
@@ -263,8 +264,8 @@ function BracketViewer({
         <span className="bracket-viewer__status-badge" data-status={tournament.status}>
           {statusLabel(tournament.status)}
         </span>
-        <span style={{ fontSize: '0.75rem', color: '#6a7890', marginLeft: 'auto' }}>
-          💡 Click any match card to enter scores
+        <span className="bracket-viewer__hint">
+          💡 Tap any match card to enter scores
         </span>
       </div>
 
@@ -317,30 +318,30 @@ function BracketViewer({
         >
           <div
             style={{
-              background: '#121420',
-              border: '1px solid #2a3348',
+              background: '#111723',
+              border: '1px solid #273449',
               borderRadius: 12,
               padding: '24px 28px',
               width: 380,
               boxShadow: '0 12px 32px rgba(0,0,0,0.6)',
-              color: '#dce8f5',
+              color: '#e2e8f0',
             }}
             role="dialog"
             aria-label="Record match score"
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h3 style={{ color: '#ffd21c', margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>
+              <h3 style={{ color: '#fcd34d', margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>
                 🏆 Record Match Score
               </h3>
               <button
-                style={{ background: 'none', border: 'none', color: '#8899aa', fontSize: '1.2rem', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.2rem', cursor: 'pointer' }}
                 onClick={() => setEditingMatch(null)}
               >
                 ✕
               </button>
             </div>
 
-            <p style={{ color: '#88a0c0', fontSize: '0.82rem', marginBottom: 20, textAlign: 'center' }}>
+            <p style={{ color: '#94a3b8', fontSize: '0.82rem', marginBottom: 20, textAlign: 'center' }}>
               Round {editingMatch.roundIndex + 1} — {editingMatch.bracketSection.toUpperCase()}
             </p>
 
@@ -362,16 +363,16 @@ function BracketViewer({
                     fontSize: '1.4rem',
                     fontWeight: 800,
                     textAlign: 'center',
-                    background: '#090a10',
-                    border: '1px solid #2e3a52',
+                    background: '#07090e',
+                    border: '1px solid #334155',
                     borderRadius: 8,
-                    color: '#ffd21c',
+                    color: '#fcd34d',
                     outline: 'none',
                   }}
                 />
               </div>
 
-              <span style={{ fontSize: '1.4rem', fontWeight: 900, color: '#4a5a75', marginTop: 20 }}>VS</span>
+              <span style={{ fontSize: '1.4rem', fontWeight: 900, color: '#475569', marginTop: 20 }}>VS</span>
 
               {/* Away Team */}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
@@ -390,10 +391,10 @@ function BracketViewer({
                     fontSize: '1.4rem',
                     fontWeight: 800,
                     textAlign: 'center',
-                    background: '#090a10',
-                    border: '1px solid #2e3a52',
+                    background: '#07090e',
+                    border: '1px solid #334155',
                     borderRadius: 8,
-                    color: '#ffd21c',
+                    color: '#fcd34d',
                     outline: 'none',
                   }}
                 />
@@ -401,7 +402,7 @@ function BracketViewer({
             </div>
 
             {matchScoreError && (
-              <p style={{ color: '#eb5757', fontSize: '0.8rem', background: '#200a0a', padding: '6px 10px', borderRadius: 6, marginBottom: 16 }} role="alert">
+              <p style={{ color: '#ef4444', fontSize: '0.8rem', background: '#0d121b', padding: '6px 10px', borderRadius: 6, marginBottom: 16 }} role="alert">
                 {matchScoreError}
               </p>
             )}

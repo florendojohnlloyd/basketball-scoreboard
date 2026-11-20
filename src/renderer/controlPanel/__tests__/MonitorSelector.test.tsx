@@ -3,13 +3,14 @@ import React from 'react'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Mock } from 'vitest'
 import { SCOREBOARD_QUERY, SCOREBOARD_EVENT } from '@shared/types'
 
 type Listener = (...args: unknown[]) => void
 interface FakeIpc {
-  invoke: ReturnType<typeof vi.fn>
-  on: ReturnType<typeof vi.fn>
-  removeAllListeners: ReturnType<typeof vi.fn>
+  invoke: Mock
+  on: Mock
+  removeAllListeners: Mock
   emit: (channel: string, payload: unknown) => void
 }
 
@@ -32,7 +33,7 @@ describe('MonitorSelector', () => {
     ipc = makeIpc()
     Object.defineProperty(window, 'electron', { value: { ipcRenderer: ipc }, writable: true, configurable: true })
   })
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => { vi.restoreAllMocks() })
 
   async function mount() {
     const { default: MonitorSelector } = await import('../components/MonitorSelector')

@@ -1,0 +1,623 @@
+==============================================
+   BASKETBALL SCOREBOARD - RUN APP GUIDE
+==============================================
+
+VERSION: 17.11 (LigaControl)
+UPDATED: December 2024
+
+==============================================
+   🚀 QUICK START
+==============================================
+
+1. OPEN TERMINAL/COMMAND PROMPT
+   - Windows: Press Win + R, type "cmd", press Enter
+   - Or right-click in folder, select "Open in Terminal"
+
+2. NAVIGATE TO PROJECT FOLDER
+   cd "C:\Users\flore\OneDrive\Desktop\System\Jaloy system\Relay Automatic\Scoreboard App"
+
+3. RUN THE APP
+   npm run dev
+
+4. WAIT FOR APP TO OPEN
+   - Control Panel opens automatically
+   - Click "📺 TV" button to open Scoreboard Display
+   - Click "📊 STATS" button to open Stats Control Panel (NEW!)
+   - Click "⏱ SHOT TV" to open Shot Clock Display
+
+==============================================
+   📋 PREREQUISITES
+==============================================
+
+Required Software:
+✅ Node.js (v18 or higher)
+✅ npm (comes with Node.js)
+
+To check if installed:
+  node --version
+  npm --version
+
+If not installed:
+  Download from https://nodejs.org/
+
+==============================================
+   🔧 FIRST TIME SETUP
+==============================================
+
+1. Install Dependencies (ONE TIME ONLY)
+   npm install
+
+2. This will install:
+   - Electron (app framework)
+   - React (UI framework)
+   - TypeScript (type safety)
+   - All other required packages
+
+==============================================
+   ▶️ RUNNING THE APP
+==============================================
+
+DEVELOPMENT MODE (Recommended for testing):
+  npm run dev
+
+PRODUCTION BUILD:
+  npm run build
+  npm run start
+
+==============================================
+   🖥️ AVAILABLE WINDOWS
+==============================================
+
+1. CONTROL PANEL
+   - Main operator interface
+   - Clock controls
+   - Score management
+   - Player stats
+   - Settings
+
+2. SCOREBOARD DISPLAY
+   - Full-screen scoreboard for audience
+   - Shows on second monitor
+   - Displays: Score, Time, Period, Fouls, etc.
+
+3. SHOT CLOCK DISPLAY
+   - Dedicated shot clock window
+   - Shows on third monitor
+   - Large countdown timer
+
+4. STATS CONTROL PANEL (⭐ NEW!)
+   - Dedicated stats operator interface
+   - Separate window for player statistics
+   - Perfect for multi-operator setup
+   - All player stats buttons in one place
+   - See STATS_CONTROL_PANEL.md for details
+
+==============================================
+   🎮 CONTROLS & HOTKEYS
+==============================================
+
+CONTROL PANEL:
+  - Click buttons to control game
+  - Space: Start/Stop clock (in some modes)
+  - Esc: Close dialogs
+  - Ctrl+R: Reload window
+  - F12: Open DevTools (for debugging)
+
+SCOREBOARD DISPLAY:
+  - F11: Toggle fullscreen
+  - Esc: Exit fullscreen
+  - Ctrl+R: Reload window
+
+STATS CONTROL PANEL:
+  - Click stat buttons to record player actions
+  - Real-time sync with main control panel
+  - No clock controls (prevents confusion)
+
+==============================================
+   📊 STATS CONTROL PANEL (NEW FEATURE!)
+==============================================
+
+WHAT IS IT?
+  - Separate window for tracking player statistics
+  - Designed for multi-operator setup
+  - One person handles clock, another handles stats
+
+HOW TO OPEN:
+  - In Control Panel, click "📊 STATS" button
+  - Window opens automatically
+  - Drag to 2nd monitor for multi-operator use
+
+FEATURES:
+  - ✅ All player stats buttons (PTS, FOU, REB, AST, STL, BLK, TO)
+  - ✅ Real-time synchronization
+  - ✅ Color-coded buttons
+  - ✅ Player cards with current stats
+  - ✅ Connection status indicator
+  - ✅ Live score display
+
+RECOMMENDED SETUP (2 Operators):
+  Monitor 1: Main Control Panel (Operator 1)
+    - Clock start/stop
+    - Period management
+    - Timeout controls
+  
+  Monitor 2: Stats Control Panel (Operator 2)
+    - Player fouls
+    - Rebounds & assists
+    - All player statistics
+
+RECOMMENDED SETUP (3+ Monitors):
+  Monitor 1: Main Control Panel
+  Monitor 2: Stats Control Panel
+  Monitor 3: Scoreboard Display (Audience)
+  Monitor 4: Shot Clock Display (Optional)
+
+For detailed guide, see: STATS_CONTROL_PANEL.md
+
+==============================================
+   🐛 TROUBLESHOOTING
+==============================================
+
+PROBLEM: "npm: command not found"
+SOLUTION: Install Node.js from https://nodejs.org/
+
+PROBLEM: "Cannot find module..."
+SOLUTION: Run "npm install" in project folder
+
+PROBLEM: App doesn't start
+SOLUTION:
+  1. Close all instances
+  2. Run: npm run dev
+  3. Check terminal for errors
+
+PROBLEM: Scoreboard not updating
+SOLUTION:
+  1. Check if Control Panel is running
+  2. Try closing and reopening Scoreboard window
+  3. Press Ctrl+R in Control Panel to reload
+
+PROBLEM: Stats Control shows "Disconnected"
+SOLUTION:
+  1. Ensure Main Control Panel is running
+  2. Close and reopen Stats Control window
+  3. Check connection status indicator (top-right)
+
+PROBLEM: No players showing in Stats Control
+SOLUTION:
+  1. Add players in Main Control Panel first
+  2. Players must be marked as "active"
+  3. Reload Stats Control window if needed
+
+PROBLEM: USB Relay not connecting
+SOLUTION:
+  1. Check USB cable connection
+  2. Install CH340 drivers if needed
+  3. Restart app after connecting relay
+  4. Check Settings > Relay & Buzzer
+
+PROBLEM: Port already in use
+SOLUTION:
+  1. Close all instances of the app
+  2. Restart computer if needed
+  3. Check Task Manager for leftover processes
+
+==============================================
+   📂 PROJECT STRUCTURE
+==============================================
+
+Scoreboard App/
+├── src/
+│   ├── main/           → Electron main process
+│   ├── renderer/       → UI components
+│   │   ├── controlPanel/
+│   │   ├── scoreboard/
+│   │   ├── shotclock/
+│   │   └── statsControl/  → NEW! Stats operator interface
+│   ├── preload/        → Electron preload scripts
+│   └── shared/         → Shared types & utilities
+├── package.json        → Project dependencies
+├── electron.vite.config.ts → Build configuration
+└── STATS_CONTROL_PANEL.md → Stats panel documentation
+
+==============================================
+   🔌 USB RELAY HARDWARE SETUP
+==============================================
+
+1. CONNECT HARDWARE:
+   - Plug USB relay into computer
+   - Connect relay to buzzer/horn
+   - Windows will auto-install drivers
+
+2. IN APP:
+   - Go to Settings > Relay & Buzzer
+   - App will auto-detect USB relay
+   - Test buzzer with "Test Buzzer" button
+
+3. COMPATIBLE HARDWARE:
+   - CH340 USB Relay (recommended)
+   - 1-channel or 2-channel relay modules
+   - 5V/12V buzzer/horn compatible
+
+==============================================
+   📡 NETWORK/OVERLAY FEATURES
+==============================================
+
+OVERLAY SERVER (Browser-based scoreboard):
+  - Starts automatically on port 3000
+  - Access at: http://localhost:3000
+  - Use for OBS streaming overlays
+
+MOBILE VIEWER:
+  - Access scoreboard from phones/tablets
+  - Go to Settings > Mobile Viewer
+  - Scan QR code or enter URL
+
+API SERVER:
+  - REST API for external integrations
+  - Go to Settings > API Keys
+  - Generate API key and enable server
+
+==============================================
+   💾 DATA & BACKUPS
+==============================================
+
+GAME DATA LOCATION:
+  Windows: C:\Users\[YourName]\AppData\Roaming\basketball-scoreboard\
+
+AUTOSAVE:
+  - Automatic every 10 seconds
+  - Crash recovery on restart
+  - Located in user data folder
+
+MANUAL BACKUP:
+  - Go to Settings > Backup
+  - Click "Create Backup"
+  - Save backup file to safe location
+
+RESTORE FROM BACKUP:
+  - Go to Settings > Backup
+  - Click "Restore from Backup"
+  - Select backup file
+
+==============================================
+   🎯 LIGA MANAGEMENT
+==============================================
+
+CREATE A LIGA (League/Tournament):
+  1. Click "Create New Liga" in Control Panel
+  2. Enter liga name (e.g., "Summer League 2024")
+  3. Add teams to the liga
+  4. Create games and schedules
+
+LOAD LIGA TEAMS:
+  1. Start a new game
+  2. Click "Load Liga Teams"
+  3. Select liga and teams
+  4. Teams and rosters auto-populate
+
+GAME LOGS:
+  - All games auto-saved to liga
+  - View history in Liga tab
+  - Export to PDF/Excel
+
+==============================================
+   🏀 GAME WORKFLOW
+==============================================
+
+TYPICAL GAME OPERATION (SINGLE OPERATOR):
+
+1. SETUP:
+   - Open Control Panel
+   - Load Liga teams or enter manually
+   - Set game config (periods, timeouts, etc.)
+   - Open Scoreboard Display on 2nd monitor
+
+2. DURING GAME:
+   - Start game clock
+   - Add points with +1, +2, +3 buttons
+   - Track fouls, timeouts, player stats
+   - Use shot clock as needed
+
+3. BETWEEN PERIODS:
+   - Click "Next Period"
+   - Confirm period change
+   - Clock resets automatically
+
+4. END OF GAME:
+   - Stop clock
+   - Review stats in Box Score tab
+   - Save/Export game log
+   - Reset for next game
+
+
+MULTI-OPERATOR WORKFLOW (RECOMMENDED):
+
+1. SETUP:
+   - Operator 1: Open Control Panel on Monitor 1
+   - Operator 2: Open Stats Control Panel on Monitor 2
+   - Display: Open Scoreboard on Monitor 3
+   - Load teams and configure game
+
+2. DURING GAME:
+   Operator 1 (Clock & Score):
+     - Start/stop game clock
+     - Manage periods
+     - Control timeouts
+     - Add team scores (if no player selected)
+   
+   Operator 2 (Player Stats):
+     - Select active player
+     - Record fouls
+     - Track rebounds, assists, steals, blocks
+     - Record turnovers
+     - Mark missed shots
+
+3. COMMUNICATION:
+   - Both operators see real-time updates
+   - Stats sync automatically
+   - No manual coordination needed
+
+4. END OF GAME:
+   - Both operators stop recording
+   - Operator 1 saves game log
+   - Review combined stats in Box Score
+
+==============================================
+   🔐 USER MANAGEMENT & ROLES
+==============================================
+
+ROLES:
+  - Admin: Full access (default on first launch)
+  - Scorekeeper: Game operation, no settings
+  - Viewer: Read-only access
+
+CREATE USERS:
+  1. Login as Admin
+  2. Go to Settings > Users (Admin only)
+  3. Add new user with role
+  4. Set password
+
+LOGIN:
+  - App opens to login screen
+  - Default: admin / admin
+  - Change password after first login
+
+==============================================
+   📊 STATISTICS & REPORTS
+==============================================
+
+BOX SCORE:
+  - View during or after game
+  - Shows all player stats
+  - Team totals included
+
+EXPORT OPTIONS:
+  - PDF (printable box score)
+  - Excel (editable spreadsheet)
+  - JSON (raw data)
+
+SEASON STATS:
+  - Aggregate stats across games
+  - Player leaderboards
+  - Team comparisons
+
+==============================================
+   🎨 CUSTOMIZATION
+==============================================
+
+TEAM COLORS & LOGOS:
+  - Settings > Team/Player
+  - Upload team logos
+  - Choose team colors
+  - Add player photos
+
+SCOREBOARD LAYOUT:
+  - Multiple layout presets
+  - Customize via Settings > Design
+  - Save/Load custom layouts
+
+SOUNDS:
+  - Configure buzzer sounds
+  - Volume control
+  - Attack sound effects
+
+==============================================
+   🌐 SOCIAL SHARING
+==============================================
+
+SHARE SCORES:
+  - Connect Twitter/Facebook (Admin or Scorekeeper)
+  - Auto-post updates during game
+  - Share final scores
+  - Settings > Social Sharing
+
+==============================================
+   📱 MOBILE & STREAMING
+==============================================
+
+OBS STREAMING SETUP:
+  1. Start Overlay Server
+  2. In OBS: Add Browser Source
+  3. URL: http://localhost:3000
+  4. Set width: 1920, height: 1080
+  5. Overlay appears in stream
+
+MOBILE VIEWER:
+  1. Enable in Settings > Mobile Viewer
+  2. Get QR code or URL
+  3. Scan/Enter on phone
+  4. Live scores on mobile device
+
+==============================================
+   ⚙️ ADVANCED FEATURES
+==============================================
+
+TOURNAMENT BRACKETS:
+  - Create single/double elimination
+  - Track tournament progress
+  - Auto-advance winners
+
+CLOUD SYNC:
+  - Sync games across devices
+  - Settings > Cloud Sync
+  - Configure sync service
+
+OFFLINE MODE:
+  - App works without internet
+  - Syncs when online again
+
+API INTEGRATION:
+  - REST API for external apps
+  - Generate API keys
+  - Read game state programmatically
+
+==============================================
+   🖥️ WIRELESS HDMI FOR LED PANELS
+==============================================
+
+RECOMMENDED WIRELESS HDMI SOLUTIONS:
+
+PROFESSIONAL (Best for Arena/Gym):
+  BZBGEAR BG-Air4Kast-Pro
+    - Price: ~$999 USD (~₱55,000)
+    - Range: 164ft (50m)
+    - Latency: <50ms (ultra-low)
+    - Resolution: 4K@60Hz
+    - Features: HDMI loop-out, professional stability
+    - Why: Zero lag, perfect for live sports
+
+BUDGET-FRIENDLY (Best Value):
+  KVZOO Wireless HDMI Kit
+    - Price: ~$150-200 USD (~₱8,000-11,000)
+    - Range: 328ft (100m) - Longest!
+    - Latency: <0.01s (almost instant)
+    - Resolution: 4K decode → 1080P output
+    - Features: Dual-band 2.4G/5G, plug & play
+    - Why: Best value for money
+
+ALTERNATIVE (Most Reliable):
+  HDMI over CAT6 Extender
+    - Price: ~$50-100 USD (~₱3,000-5,000)
+    - Range: Up to 100m with Cat6/7 cable
+    - Latency: Zero
+    - Resolution: 4K@60Hz
+    - Why: Most stable, requires cable run
+
+SETUP:
+  1. Connect transmitter to PC HDMI output
+  2. Connect receiver to LED panel HDMI input
+  3. Power both units
+  4. Auto-pairing (usually)
+  5. Done!
+
+==============================================
+   🆘 SUPPORT & UPDATES
+==============================================
+
+GETTING HELP:
+  - Check this guide first
+  - Review documentation in /docs folder
+  - Check STATS_CONTROL_PANEL.md for stats panel help
+  - Check GitHub issues (if applicable)
+
+AUTO-UPDATES:
+  - App checks for updates on startup
+  - Download and install new versions
+  - Backup data before updating
+
+VERSION HISTORY:
+  - Help > About shows current version
+  - Changelog in CHANGELOG.md
+
+==============================================
+   ✅ QUICK REFERENCE COMMANDS
+==============================================
+
+Install dependencies:
+  npm install
+
+Run app in dev mode:
+  npm run dev
+
+Build for production:
+  npm run build
+
+Run production build:
+  npm run start
+
+Build installers:
+  npm run build:win    (Windows)
+  npm run build:mac    (macOS)
+  npm run build:linux  (Linux)
+
+Clean build:
+  npm run clean
+
+==============================================
+   📞 EMERGENCY COMMANDS
+==============================================
+
+Force kill all Node processes (if stuck):
+  taskkill /F /IM node.exe
+
+Clear npm cache:
+  npm cache clean --force
+
+Reinstall all dependencies:
+  rmdir /S /Q node_modules
+  npm install
+
+Reset app data:
+  Delete folder: %APPDATA%\basketball-scoreboard
+
+==============================================
+   🎓 TRAINING TIPS
+==============================================
+
+FOR NEW OPERATORS:
+  1. Practice with demo data first
+  2. Run through full game simulation
+  3. Learn hotkeys and shortcuts
+  4. Keep this guide handy during first games
+  5. Try multi-operator mode with Stats Control Panel
+
+COMMON MISTAKES:
+  ❌ Forgetting to start clock
+  ❌ Wrong team selected for points
+  ❌ Not saving game log
+  ❌ Closing app without backup
+  ❌ Stats Control disconnected (check connection status)
+
+BEST PRACTICES:
+  ✅ Create backups before important games
+  ✅ Test hardware (relay/buzzer) before game
+  ✅ Have 2-3 monitors for better workflow
+  ✅ Assign roles (1 person = clock, 1 = stats)
+  ✅ Use Stats Control Panel for professional games
+  ✅ Test Stats Control sync before game starts
+
+==============================================
+   📝 PRE-GAME CHECKLIST
+==============================================
+
+□ USB relay connected and tested
+□ Monitors positioned and configured
+□ Teams and rosters loaded
+□ Game config verified (periods, timeouts)
+□ Scoreboard display opened on 2nd/3rd monitor
+□ Stats Control Panel opened (if multi-operator)
+□ Clock tested (start/stop)
+□ Buzzer tested
+□ Stats sync tested (if using Stats Control)
+□ Backup created (if important game)
+□ Internet connection (if using streaming/mobile)
+□ Both operators familiar with interface
+
+==============================================
+
+Need more help? Check the documentation folder
+or read STATS_CONTROL_PANEL.md for stats panel.
+
+Good luck with your games! 🏀
+
+==============================================

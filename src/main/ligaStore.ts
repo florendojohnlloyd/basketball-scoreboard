@@ -39,10 +39,10 @@ function generateId(): string {
 // ---------------------------------------------------------------------------
 
 export interface LigaStore {
-  listLigas(): Array<{ id: string; name: string; year: number; teamCount: number }>;
+  listLigas(): Array<{ id: string; name: string; year: number; teamCount: number; sport?: Liga['sport'] }>;
   loadLiga(id: string): Liga;
   saveLiga(liga: Liga): void;
-  createLiga(name: string, year: number): Liga;
+  createLiga(name: string, year: number, sport?: Liga['sport']): Liga;
   deleteLiga(id: string): void;
   addTeam(ligaId: string, team: Omit<LigaTeam, 'id' | 'createdAt'>): LigaTeam;
   updateTeam(ligaId: string, teamId: string, updates: Partial<Omit<LigaTeam, 'id' | 'createdAt'>>): void;
@@ -101,11 +101,14 @@ export function createLigaStore(): LigaStore {
     listLigas() {
       const dir = ligasDir();
       const files = readdirSync(dir).filter(f => f.endsWith('.json'));
-      const result: Array<{ id: string; name: string; year: number; teamCount: number }> = [];
+      const result: Array<{ id: string; name: string; year: number; teamCount: number; sport?: Liga['sport'] }> = [];
       for (const file of files) {
         const liga = readLigaFile(join(dir, file));
         if (liga) {
-          result.push({ id: liga.id, name: liga.name, year: liga.year, teamCount: liga.teams.length });
+          result.push({
+            id: liga.id, name: liga.name, year: liga.year, teamCount: liga.teams.length,
+            ...(liga.sport ? { sport: liga.sport } : {}),
+          });
         }
       }
       return result.sort((a, b) => b.year - a.year);
@@ -121,12 +124,13 @@ export function createLigaStore(): LigaStore {
       writeLigaFile(liga);
     },
 
-    createLiga(name: string, year: number): Liga {
+    createLiga(name: string, year: number, sport?: Liga['sport']): Liga {
       const liga: Liga = {
         id: generateId(),
         name: name.trim(),
         year,
         createdAt: new Date().toISOString(),
+        ...(sport === 'basketball' || sport === 'volleyball' ? { sport } : {}),
         teams: [],
       };
       writeLigaFile(liga);

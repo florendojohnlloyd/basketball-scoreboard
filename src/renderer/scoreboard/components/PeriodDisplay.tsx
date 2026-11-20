@@ -16,7 +16,7 @@ import './PeriodDisplay.css'
  * Positioned below the game clock in the center column.
  * Font size is smaller than the game clock (`clamp(1.5rem, 3.5vw, 4rem)`)
  * but clearly readable at distance.
- * White foreground (#FFFFFF) on dark background (#0a0a0a) exceeds 21:1
+ * White foreground (#FFFFFF) on dark background (#07090e) exceeds 21:1
  * contrast — well above the WCAG AA 4.5:1 minimum.
  */
 function PeriodDisplay(): React.ReactElement {

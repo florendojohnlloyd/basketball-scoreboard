@@ -1,3 +1,4 @@
+import { uiConfirm, uiAlert } from '../shared/uiDialog'
 import React, { useState, useEffect } from 'react'
 import { useControlPanelStore, sendCommand } from './store'
 import type { UserSession } from './store'
@@ -6,7 +7,6 @@ import { SCOREBOARD_EVENT, SCOREBOARD_QUERY } from '@shared/types'
 import { SportSelector } from './components/SportSelector'
 import SyncConflictDialog from './components/SyncConflictDialog'
 import { TeamRosterModal } from './components/TeamRosterModal'
-import { useLayoutStore } from './components/useLayoutStore'
 import { ScoreTab } from './components/ScoreTab'
 import { VolleyballScoreTab } from './components/VolleyballScoreTab'
 import { getImageUrl, readFileAsDataUrl } from '../shared/imageUtils'
@@ -15,7 +15,7 @@ import AdvancedMetricsPanel from './components/AdvancedMetricsPanel'
 import GameHistoryView from './components/GameHistoryView'
 import SeasonStatsView from './components/SeasonStatsView'
 import LeaderboardsView from './components/LeaderboardsView'
-import BoxScoreView from './components/BoxScoreView'
+import { openBoxScoreOnMonitor2 } from '../shared/monitor2Link'
 import ScheduleManagementView from './components/ScheduleManagementView'
 import StaffManagementView from './components/StaffManagementView'
 import AuditLogView from './components/AuditLogView'
@@ -23,9 +23,15 @@ import UserManagementView from './components/UserManagementView'
 import BackupPanel from './components/BackupPanel'
 import TournamentManager from './components/TournamentManager'
 import { TimeoutSettings } from './components/TimeoutSettings'
-import { LanguagePicker } from './components/LanguagePicker'
 import { RelayBuzzerSettings } from './components/RelayBuzzerSettings'
-import fitnessLogo from '../../../pictures/red.png'
+import { ColorLayoutSettings } from './components/ColorLayoutSettings'
+import MobileViewerPanel from './components/MobileViewerPanel'
+import RemoteStatsPanel from './components/RemoteStatsPanel'
+import { ControlLockOverlay } from './components/ControlLockOverlay'
+import { NavIcon } from './components/NavIcon'
+import { LegendModal } from './components/LegendModal'
+import './components/TournamentTab.css'
+import fitnessLogo from '@renderer/shared/images/fitness-logo-dark.png'
 import './App.css'
 import './audio/audioEngine'
 
@@ -35,13 +41,45 @@ import './audio/audioEngine'
 type Tab = 'SCORE' | 'ROSTER' | 'BRANDING' | 'HISTORY' | 'SEASON' | 'LEADERS' | 'AUDIT' | 'SETTINGS' | 'TOURNAMENT'
 type AppScreen = 'sport-selector' | 'liga-picker' | 'liga-manage' | 'matchup-picker' | 'control-panel'
 
-interface LigaSummary { id: string; name: string; year: number; teamCount: number }
+interface LigaSummary { id: string; name: string; year: number; teamCount: number; sport?: 'basketball' | 'volleyball' }
+
+/**
+ * Sport of a liga. Ligas created before the `sport` field existed fall back to
+ * their name ("Volleyball League" → volleyball), then to basketball.
+ */
+function ligaSport(l: { name: string; sport?: 'basketball' | 'volleyball' }): 'basketball' | 'volleyball' {
+  if (l.sport) return l.sport
+  return /volley/i.test(l.name) ? 'volleyball' : 'basketball'
+}
+
+function sportIcon(sport: 'basketball' | 'volleyball'): string {
+  return sport === 'volleyball' ? '🏐' : '🏀'
+}
 
 /** A pending sync conflict waiting for operator resolution. */
 interface SyncConflictItem {
   conflictId: string
   local: SyncRecord
   remote: SyncRecord
+}
+
+// Helper: period snapshots for the game log, with the current (last) period's
+// final score refreshed so the last quarter / OT is always recorded.
+function withFinalPeriodSnapshot(gs: import('@shared/types').GameState): import('@shared/types').PeriodSnapshot[] {
+  const current = gs.period.current
+  const others = (gs.periodSnapshots ?? []).filter(s => s.period !== current)
+  const snap = (team: 'home' | 'away'): import('@shared/types').PeriodSnapshot => ({
+    period: current,
+    teamId: team,
+    teamScore: gs[team].score,
+    playerSnapshots: gs[team].players.map(p => ({
+      points: p.points, rebounds: p.rebounds, assists: p.assists, steals: p.steals,
+      blocks: p.blocks, fga: p.fga, fgm: p.fgm, fouls: p.fouls, active: p.active,
+      jerseyNumber: p.number || null, photoPath: p.photoPath ?? null,
+      minutesPlayed: p.minutesPlayed, substitutions: p.substitutions,
+    })),
+  })
+  return [...others, snap('home'), snap('away')]
 }
 
 // Helper: Build playerStats map from current GameState for game log record
@@ -86,6 +124,8 @@ function App(): React.ReactElement {
   }
 
   if (session === null) {
+    // Event mode: PLAY button instead of username/password (see shared/featureFlags.ts)
+    // LoginScreen keeps the court game; in event mode it shows a PLAY button instead of the form
     return <LoginScreen onLogin={handleLogin} />
   }
 
@@ -175,7 +215,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
       finalScores: { home: gs.home.score, away: gs.away.score },
       playerStats: buildPlayerStats(gs),
       events: gs.events,
-      periodSnapshots: gs.periodSnapshots ?? [],
+      periodSnapshots: withFinalPeriodSnapshot(gs),
     }
     if (gs.ligaId) {
       await window.electron.ipcRenderer.invoke('scoreboard:query', {
@@ -258,7 +298,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
                 onChange={e => setNewLigaName(e.target.value)}
                 onKeyDown={async (e) => {
                   if (e.key === 'Enter' && newLigaName.trim()) {
-                    const result = await window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'LIGA_CREATE', name: newLigaName.trim(), year: new Date().getFullYear() }) as any
+                    const result = await window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'LIGA_CREATE', name: newLigaName.trim(), year: new Date().getFullYear(), sport: selectedSport }) as any
                     if (result?.success) {
                       setCurrentLiga(result.liga)
                       setNewLigaName('')
@@ -273,7 +313,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
                 className="liga-picker__new-btn"
                 disabled={!newLigaName.trim()}
                 onClick={async () => {
-                  const result = await window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'LIGA_CREATE', name: newLigaName.trim(), year: new Date().getFullYear() }) as any
+                  const result = await window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'LIGA_CREATE', name: newLigaName.trim(), year: new Date().getFullYear(), sport: selectedSport }) as any
                   if (result?.success) {
                     setCurrentLiga(result.liga)
                     setNewLigaName('')
@@ -301,7 +341,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
                           setCurrentLiga(result.liga)
                           setScreen('matchup-picker')
                         } else {
-                          alert(result?.error ?? 'Failed to load liga')
+                          void uiAlert(result?.error ?? 'Failed to load liga')
                         }
                       }}
                     >
@@ -313,7 +353,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
                       className="liga-picker__liga-del"
                       title={`Delete ${l.name}`}
                       onClick={async () => {
-                        if (!window.confirm(`Delete "${l.name}"?\n\nThis will permanently remove this liga and all its data.`)) return
+                        if (!await uiConfirm(`Delete "${l.name}"?\n\nThis will permanently remove this liga and all its data.`)) return
                         await window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'LIGA_DELETE', id: l.id })
                         // Also reset game state so deleted liga data doesn't persist
                         sendCommand({ type: 'NEW_GAME', clearTeams: true })
@@ -419,7 +459,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
                   const name = nameEl.value.trim()
                   if (!name) return
                   const teamIndex = currentLiga.teams.length
-                  const teamColor = teamIndex === 0 ? '#4a9eff' : teamIndex === 1 ? '#ff4a4a' : '#1D428A'
+                  const teamColor = teamIndex === 0 ? '#60a5fa' : teamIndex === 1 ? '#ef4444' : '#1e3a8a'
                   const result = await window.electron.ipcRenderer.invoke('scoreboard:query', {
                     type: 'LIGA_ADD_TEAM',
                     ligaId: currentLiga.id,
@@ -438,7 +478,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
               const name = nameEl.value.trim()
               if (!name) return
               const teamIndex = currentLiga.teams.length
-              const teamColor = teamIndex === 0 ? '#4a9eff' : teamIndex === 1 ? '#ff4a4a' : '#1D428A'
+              const teamColor = teamIndex === 0 ? '#60a5fa' : teamIndex === 1 ? '#ef4444' : '#1e3a8a'
               const result = await window.electron.ipcRenderer.invoke('scoreboard:query', {
                 type: 'LIGA_ADD_TEAM',
                 ligaId: currentLiga.id,
@@ -551,7 +591,7 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
             }
 
             setScreen('control-panel')
-          }}>🏀 START GAME</button>
+          }}>{sportIcon(selectedSport)} START GAME</button>
 
           <div className="matchup__back-row">
             <button className="btn btn--dark" onClick={() => setScreen('liga-manage')}>⚙ Manage Teams</button>
@@ -580,11 +620,11 @@ function AuthenticatedApp({ session: _session, onLogout }: { session: UserSessio
       {savePrompt && (
         <div className="sub-modal" role="dialog" aria-label="Save game log">
           <div className="sub-modal__content" style={{ maxWidth: 380 }}>
-            <h3 style={{ color: '#e0a800', marginBottom: 12 }}>Save Game Log?</h3>
-            <p style={{ color: '#dce8f5', fontSize: '0.85rem', marginBottom: 16 }}>
+            <h3 style={{ color: '#f59e0b', marginBottom: 12 }}>Save Game Log?</h3>
+            <p style={{ color: '#e2e8f0', fontSize: '0.85rem', marginBottom: 16 }}>
               {savePrompt.homeTeam} {savePrompt.homeScore} — {savePrompt.awayScore} {savePrompt.awayTeam}
             </p>
-            <p style={{ color: '#7aaed4', fontSize: '0.78rem', marginBottom: 16 }}>
+            <p style={{ color: '#94a3b8', fontSize: '0.78rem', marginBottom: 16 }}>
               Would you like to save this game log before starting a new game?
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -651,15 +691,24 @@ function ControlPanel({
   const [tab, setTab] = useState<Tab>('SCORE')
   const [showSubModal, setShowSubModal] = useState<'home' | 'away' | null>(null)
   const [selectedPlayer, setSelectedPlayer] = useState<{ team: 'home' | 'away'; id: string } | null>(null)
-  const [showBoxScore, setShowBoxScore] = useState(false)
   const [showUserManagement, setShowUserManagement] = useState(false)
-  const [templateInput, setTemplateInput] = useState<'save' | 'load' | null>(null)
-  const [templateName, setTemplateName] = useState('')
   const [showSportModal, setShowSportModal] = useState(false)
-  const { editing: layoutEditing, setEditing: setLayoutEditing, resetLayout, saveTemplate, loadTemplate, getTemplateNames, currentTemplate } = useLayoutStore()
+  const [showLegend, setShowLegend] = useState(false)
+  const [rosterNotice, setRosterNotice] = useState<{ team: 'home' | 'away'; text: string } | null>(null)
+  const [pickingTournamentLiga, setPickingTournamentLiga] = useState(false)
   const session = useControlPanelStore(s => s.session)
   const controlsLocked = useControlPanelStore(s => s.controlsLocked)
   const setControlsLocked = useControlPanelStore(s => s.setControlsLocked)
+
+  // While locked, make the whole control panel inert (no taps AND no keyboard
+  // focus), so the only way back in is the password overlay rendered on <body>.
+  const cpRef = React.useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = cpRef.current
+    if (!el) return
+    if (controlsLocked) el.setAttribute('inert', '')
+    else el.removeAttribute('inert')
+  }, [controlsLocked])
 
   // Swipe navigation
   const touchStartRef = React.useRef<{ x: number; y: number } | null>(null)
@@ -685,10 +734,10 @@ function ControlPanel({
 
   const gs = useControlPanelStore(s => s.gameState)
 
-  // Handler for tab changes that intercepts BOXSCORE to show modal instead
+  // BOXSCORE now lives on Monitor 2 (the stats operator manages player stats there)
   function handleTabChange(newTab: string): void {
     if (newTab === 'BOXSCORE') {
-      setShowBoxScore(true)
+      openBoxScoreOnMonitor2()
     } else {
       setTab(newTab as Tab)
     }
@@ -696,65 +745,84 @@ function ControlPanel({
 
   return (
     <div
+      ref={cpRef}
       className="cp"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       style={{
-        background: '#0e0e0e',
+        background: '#0b0f17',
         position: 'relative',
         pointerEvents: controlsLocked ? 'none' : 'auto',
       }}
     >
 
-      {/* ── TAB BAR ── */}
-      <div className="cp-tabs">
-        {TABS.map(t => (
-          <button key={t} className={`cp-tabs__btn${tab === t ? ' cp-tabs__btn--active' : ''}`} onClick={() => setTab(t)}>{t}</button>
-        ))}
+      {/* ── NAV BAR ── */}
+      <nav className="cp-tabs" aria-label="Control panel sections">
+        <div className="cp-tabs__list">
+          {TABS.map(t => (
+            <button
+              key={t}
+              type="button"
+              className={`cp-tabs__btn${tab === t ? ' cp-tabs__btn--active' : ''}`}
+              aria-current={tab === t ? 'page' : undefined}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
 
-        {/* Global Control Panel Touchscreen Lock Button */}
-        <button
-          className="cp-tabs__btn cp-tabs__btn--right"
-          style={{
-            color: controlsLocked ? '#ff4d4d' : '#4ade80',
-            fontWeight: 900,
-            background: controlsLocked ? 'rgba(239, 68, 68, 0.25)' : 'rgba(34, 197, 94, 0.1)',
-            border: controlsLocked ? '1.5px solid #ef4444' : '1px solid rgba(74, 222, 128, 0.3)',
-            borderRadius: '5px',
-            padding: '1px 10px',
-            cursor: 'pointer',
-            boxShadow: controlsLocked ? '0 0 10px rgba(239, 68, 68, 0.5)' : 'none',
-            fontSize: 'clamp(0.68rem, 1.2vw, 0.82rem)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-          }}
-          onClick={() => setControlsLocked(!controlsLocked)}
-          title={controlsLocked ? 'Click to Unlock Control Panel' : 'Click to Lock Control Panel against accidental touches'}
-        >
-          {controlsLocked ? '🔒 LOCKED' : '🔓 LOCK'}
-        </button>
-
-        <button className={`cp-tabs__btn cp-tabs__btn--right${layoutEditing ? ' cp-tabs__btn--active' : ''}`} onClick={() => setLayoutEditing(!layoutEditing)}>
-          {layoutEditing ? '🔓 Lock' : '✏️ Edit'}
-        </button>
-        {layoutEditing && <button className="cp-tabs__btn cp-tabs__btn--right" style={{ color: '#f88' }} onClick={resetLayout}>↺ Reset</button>}
-        {layoutEditing && currentTemplate && <button className="cp-tabs__btn cp-tabs__btn--right" style={{ color: '#8f8' }} onClick={() => saveTemplate(currentTemplate)}>💾 Save</button>}
-        {layoutEditing && <button className="cp-tabs__btn cp-tabs__btn--right" style={{ color: '#adf' }} onClick={() => { setTemplateName(''); setTemplateInput('save') }}>💾 Save As</button>}
-        {layoutEditing && <button className="cp-tabs__btn cp-tabs__btn--right" style={{ color: '#8cf' }} onClick={() => { setTemplateName(''); setTemplateInput('load') }}>📂 Load</button>}
-        <button className="cp-tabs__btn cp-tabs__btn--right" style={{ fontSize: '1.6em' }} onClick={() => window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'OPEN_SCOREBOARD' })}>📺</button>
-        <button className="cp-tabs__btn cp-tabs__btn--right" onClick={onBack}>← Liga</button>
-        {onLogout && (
-          <button className="cp-tabs__btn cp-tabs__btn--right" style={{ color: '#ff6b6b' }} onClick={onLogout} title="Log Out">🚪 Logout</button>
-        )}
-        <button 
-          className="cp-tabs__btn cp-tabs__btn--right" 
-          style={{ color: '#f0a020', fontWeight: 900 }}
-          onClick={() => setShowSportModal(true)}
-        >
-          🏀 SELECT SPORT
-        </button>
-      </div>
+        <div className="cp-tabs__actions">
+          {/* Global touchscreen lock — unlocking requires the signed-in user's password */}
+          <button
+            type="button"
+            className="cp-tabs__action cp-tabs__action--lock"
+            onClick={() => setControlsLocked(true)}
+            title="Lock the control panel (password required to unlock)"
+          >
+            <NavIcon name="lock" />
+            <span>Lock</span>
+          </button>
+          <span className="cp-tabs__divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="cp-tabs__action"
+            onClick={() => window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'OPEN_SCOREBOARD' })}
+            title="Open the TV scoreboard display"
+          >
+            <NavIcon name="tv" />
+            <span>TV</span>
+          </button>
+          <button
+            type="button"
+            className="cp-tabs__action"
+            onClick={() => setShowLegend(true)}
+            title="What the abbreviations and button colors mean"
+          >
+            <NavIcon name="legend" />
+            <span>Legend</span>
+          </button>
+          <button type="button" className="cp-tabs__action" onClick={onBack} title="Back to Liga">
+            <NavIcon name="back" />
+            <span>Liga</span>
+          </button>
+          {onLogout && (
+            <button type="button" className="cp-tabs__action cp-tabs__action--danger" onClick={onLogout} title="Log out">
+              <NavIcon name="logout" />
+              <span>Logout</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="cp-tabs__action cp-tabs__action--accent"
+            onClick={() => setShowSportModal(true)}
+            title="Return to sport selection"
+          >
+            <NavIcon name="sport" />
+            <span>Select Sport</span>
+          </button>
+        </div>
+      </nav>
 
 
       {/* ── SCORE TAB — per-button editable ── */}
@@ -772,9 +840,14 @@ function ControlPanel({
           <SafeWrap name="Roster" resetKey={tab}>
             {(['home', 'away'] as const).map(team => {
             const t = gs[team]
+            // On-court limit: 5 (basketball) / 6 (volleyball). A full court must bench someone first.
+            const onCourtLimit = gs.sport === 'volleyball' ? 6 : 5
+            const onCourt = t.players.filter(x => x.active).length
+            const courtFull = onCourt >= onCourtLimit
             return (
               <div key={team} className="roster-tab__team">
-                <h3>{t.config.name} Roster</h3>
+                <h3>{t.config.name} Roster <span className={`roster-tab__count${courtFull ? ' is-full' : ''}`}>{onCourt}/{onCourtLimit} on court</span></h3>
+                {rosterNotice?.team === team && <div className="roster-tab__notice" role="alert">{rosterNotice.text}</div>}
                 <div className="roster-tab__list">
                   {t.players.map(p => (
                     <div key={p.id} className={`roster-row${p.fouledOut ? ' roster-row--out' : ''}`}>
@@ -785,13 +858,25 @@ function ControlPanel({
                         onBlur={e => sendCommand({ type: 'UPDATE_PLAYER_NAME', team, playerId: p.id, name: e.target.value })}
                         onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
                       <span className="roster-row__stats">F:{p.fouls} P:{p.points}</span>
-                      <button className="btn btn--xs btn--dark" onClick={() => sendCommand({ type: 'TOGGLE_PLAYER_ACTIVE', team, playerId: p.id })}>{p.active ? '🟢' : '⚪'}</button>
+                      <button
+                        className={`btn btn--xs btn--dark roster-row__court${!p.active && courtFull ? ' is-locked' : ''}`}
+                        aria-pressed={p.active}
+                        title={p.active ? 'On court — tap to bench' : courtFull ? `Court is full (${onCourtLimit}). Bench a green player first.` : 'Bench — tap to put on court'}
+                        onClick={() => {
+                          if (!p.active && courtFull) {
+                            setRosterNotice({ team, text: `Court is full (${onCourtLimit}/${onCourtLimit}). Tap a 🟢 player to bench them first.` })
+                            return
+                          }
+                          setRosterNotice(null)
+                          sendCommand({ type: 'TOGGLE_PLAYER_ACTIVE', team, playerId: p.id })
+                        }}
+                      >{p.active ? '🟢' : '⚪'}</button>
                       <button className="btn btn--xs btn--red" onClick={() => sendCommand({ type: 'REMOVE_PLAYER', team, playerId: p.id })}>✕</button>
                     </div>
                   ))}
                 </div>
                 <button className="btn btn--dark btn--lg" onClick={() => {
-                  const pl: Player = { id: `${team}-${Date.now()}-${Math.random().toString(36).slice(2,6)}`, number: String(t.players.length + 1), name: 'NEW PLAYER', fouls: 0, points: 0, rebounds: 0, assists: 0, steals: 0, blocks: 0, fga: 0, fgm: 0, minutesPlayed: 0, substitutions: [], photoPath: null, active: t.players.filter(x => x.active).length < 5, fouledOut: false }
+                  const pl: Player = { id: `${team}-${Date.now()}-${Math.random().toString(36).slice(2,6)}`, number: String(t.players.length + 1), name: 'NEW PLAYER', fouls: 0, points: 0, rebounds: 0, assists: 0, steals: 0, blocks: 0, fga: 0, fgm: 0, minutesPlayed: 0, substitutions: [], photoPath: null, active: !courtFull, fouledOut: false }
                   sendCommand({ type: 'ADD_PLAYER', team, player: pl })
                 }}>+ Add Player</button>
               </div>
@@ -829,9 +914,9 @@ function ControlPanel({
                 }} />
               </label>
               {gs[team].config.logoPath && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 10px', background: '#0a0a10', padding: 6, borderRadius: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 10px', background: '#07090e', padding: 6, borderRadius: 6 }}>
                   <img src={getImageUrl(gs[team].config.logoPath)} alt="Logo" style={{ width: 32, height: 32, objectFit: 'contain' }} />
-                  <span style={{ fontSize: '0.75rem', color: '#6fcf97' }}>✓ Logo preview</span>
+                  <span style={{ fontSize: '0.75rem', color: '#34d399' }}>✓ Logo preview</span>
                   <button className="btn btn--xs btn--red" style={{ marginLeft: 'auto' }} onClick={() => sendCommand({ type: 'SET_TEAM_CONFIG', team, config: { logoPath: null } })}>✕</button>
                 </div>
               )}
@@ -851,9 +936,9 @@ function ControlPanel({
                 }} />
               </label>
               {gs[team].config.playerImagePath && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 10px', background: '#0a0a10', padding: 6, borderRadius: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 10px', background: '#07090e', padding: 6, borderRadius: 6 }}>
                   <img src={getImageUrl(gs[team].config.playerImagePath)} alt="Cutout" style={{ width: 32, height: 32, objectFit: 'contain' }} />
-                  <span style={{ fontSize: '0.75rem', color: '#6fcf97' }}>✓ Cutout preview</span>
+                  <span style={{ fontSize: '0.75rem', color: '#34d399' }}>✓ Cutout preview</span>
                   <button className="btn btn--xs btn--red" style={{ marginLeft: 'auto' }} onClick={() => sendCommand({ type: 'SET_TEAM_CONFIG', team, config: { playerImagePath: null } })}>✕</button>
                 </div>
               )}
@@ -863,11 +948,11 @@ function ControlPanel({
           {/* Sponsor Logos Section */}
           <div className="brand-tab__sponsors">
             <h3>Sponsor / Partner Logos (up to 5)</h3>
-            <p style={{ fontSize: '0.65rem', color: '#888', marginBottom: '8px' }}>Upload sponsor images — they appear on the TV Display.</p>
+            <p style={{ fontSize: '0.65rem', color: '#64748b', marginBottom: '8px' }}>Upload sponsor images — they appear on the TV Display.</p>
             {[0, 1, 2, 3, 4].map(i => {
               const currentLogo = (gs.sponsorLogos || [])[i]
               return (
-                <div key={i} style={{ marginBottom: 8, background: '#12121a', padding: 8, borderRadius: 6, border: '1px solid #222233' }}>
+                <div key={i} style={{ marginBottom: 8, background: '#0d121b', padding: 8, borderRadius: 6, border: '1px solid #1e293b' }}>
                   <label className="brand-tab__sponsor-row">
                     Sponsor {i + 1}:
                     <input type="file" accept="image/*" onChange={async (e) => {
@@ -887,7 +972,7 @@ function ControlPanel({
                   {currentLogo && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
                       <img src={getImageUrl(currentLogo)} alt={`Sponsor ${i + 1}`} style={{ height: 28, maxWidth: 80, objectFit: 'contain', background: '#000', padding: 2, borderRadius: 4 }} />
-                      <span style={{ fontSize: '0.7rem', color: '#6fcf97' }}>✓ Active</span>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>✓ Active</span>
                       <button
                         className="btn btn--xs btn--red"
                         style={{ marginLeft: 'auto', padding: '1px 6px', fontSize: '0.68rem' }}
@@ -936,9 +1021,9 @@ function ControlPanel({
         </div>
       )}
 
-      {/* ── AUDIT TAB (Audit Log — Req 31) ── */}
+      {/* ── AUDIT TAB (Audit Log — Req 31). No swipe-to-change-tab here: scrolling the table on a touch screen used to jump to another tab ── */}
       {tab === 'AUDIT' && (
-        <div className="audit-tab" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+        <div className="audit-tab">
           <SafeWrap name="Audit" resetKey={tab}>
             <AuditLogView />
           </SafeWrap>
@@ -949,31 +1034,41 @@ function ControlPanel({
       {tab === 'TOURNAMENT' && (
         <div className="tournament-tab" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
           <SafeWrap name="Tournament" resetKey={tab}>
-            {effectiveLigaId ? (
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', background: '#111119', borderBottom: '1px solid #242432' }}>
-                <span style={{ fontSize: '0.82rem', color: '#7aaed4', fontWeight: 700 }}>
-                  ACTIVE LIGA: <strong style={{ color: '#ffd21c' }}>{currentLigaName || 'Selected Liga'}</strong>
-                </span>
+            {effectiveLigaId && !pickingTournamentLiga ? (
+            <div className="tt-shell">
+              <header className="tt-header">
+                <div className="tt-header__info">
+                  <span className="tt-header__icon" aria-hidden="true">🏆</span>
+                  <div className="tt-header__text">
+                    <span className="tt-header__eyebrow">Tournament Hub · Active Liga</span>
+                    <span className="tt-header__title">{currentLigaName || gsLigaName || 'Selected Liga'}</span>
+                  </div>
+                </div>
+                {/* Opens the liga picker. (Clearing selectedLigaId alone did nothing because
+                    effectiveLigaId falls back to the game-state liga.) */}
                 <button
-                  className="btn btn--xs btn--dark"
-                  onClick={() => setSelectedLigaId(null)}
-                  style={{ fontSize: '0.75rem', padding: '2px 8px' }}
+                  type="button"
+                  className="tt-btn tt-btn--switch"
+                  onClick={() => setPickingTournamentLiga(true)}
                 >
-                  🔄 Switch Liga
+                  <span aria-hidden="true">⇄</span> Switch Liga
                 </button>
-              </div>
-              <TournamentManager ligaId={effectiveLigaId} />
+              </header>
+              <TournamentManager key={effectiveLigaId} ligaId={effectiveLigaId} />
             </div>
           ) : (
             <TournamentLigaPicker
               ligas={ligas}
               tabLigaName={tabLigaName}
               setTabLigaName={setTabLigaName}
+              activeLigaId={effectiveLigaId}
+              sport={gs.sport === 'volleyball' ? 'volleyball' : 'basketball'}
+              onCancel={effectiveLigaId ? () => setPickingTournamentLiga(false) : undefined}
               onSelectLiga={(liga) => {
                 onSelectLiga(liga)
                 setSelectedLigaId(liga.id)
                 setCurrentLigaName(liga.name)
+                setPickingTournamentLiga(false)
               }}
               refreshLigas={refreshLigas}
             />
@@ -1006,7 +1101,7 @@ function ControlPanel({
               localStorage.setItem('player-name-size', val)
               document.documentElement.style.setProperty('--player-name-cqh', `${val}cqh`)
             }} />
-            <span style={{color:'#aaa',fontSize:'0.75rem'}}>{localStorage.getItem('player-name-size') || '10'} (drag to resize)</span>
+            <span style={{color:'#94a3b8',fontSize:'0.75rem'}}>{localStorage.getItem('player-name-size') || '10'} (drag to resize)</span>
           </div>
 
 
@@ -1020,10 +1115,62 @@ function ControlPanel({
             <button className="btn btn--dark" onClick={() => sendCommand({ type: 'LOAD_PRESET', preset: { ...gs.gameConfig, shotClockDurationSeconds: 12 } })}>12 sec</button>
             <button className="btn btn--dark" onClick={() => sendCommand({ type: 'LOAD_PRESET', preset: { ...gs.gameConfig, shotClockDurationSeconds: 8 } })}>8 sec</button>
           </div>
+          {/* Options that change nothing else in the running game (SET_GAME_OPTIONS) */}
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, color: '#cbd5e1', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={gs.gameConfig.autoShotClockOff !== false}
+              onChange={e => sendCommand({ type: 'SET_GAME_OPTIONS', options: { autoShotClockOff: e.target.checked } })}
+              style={{ width: 20, height: 20 }}
+            />
+            Turn the shot clock off by itself when the game clock is lower than the shot clock
+          </label>
+          <h3>Halftime &amp; Breaks</h3>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', color: '#cbd5e1' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              Halftime (min)
+              <input
+                type="number" min={1} max={60}
+                key={`ht-${gs.gameConfig.halftimeDurationSeconds ?? 600}`}
+                defaultValue={Math.round((gs.gameConfig.halftimeDurationSeconds ?? 600) / 60)}
+                onBlur={e => { const m = Number(e.target.value); if (m >= 1 && m <= 60) sendCommand({ type: 'SET_GAME_OPTIONS', options: { halftimeDurationSeconds: m * 60 } }) }}
+                style={{ width: 70, padding: '6px 8px', background: '#07090e', color: '#f1f5f9', border: '1px solid #334155', borderRadius: 6 }}
+              />
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              Quarter break (min)
+              <input
+                type="number" min={1} max={30}
+                key={`qb-${gs.gameConfig.quarterBreakDurationSeconds ?? 120}`}
+                defaultValue={Math.round((gs.gameConfig.quarterBreakDurationSeconds ?? 120) / 60)}
+                onBlur={e => { const m = Number(e.target.value); if (m >= 1 && m <= 30) sendCommand({ type: 'SET_GAME_OPTIONS', options: { quarterBreakDurationSeconds: m * 60 } }) }}
+                style={{ width: 70, padding: '6px 8px', background: '#07090e', color: '#f1f5f9', border: '1px solid #334155', borderRadius: 6 }}
+              />
+            </label>
+          </div>
           <h3>Display</h3>
           <button className="btn btn--dark" onClick={() => window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'OPEN_SCOREBOARD' })}>Open TV Display</button>
+          <SafeWrap name="Color Layout" resetKey={tab}>
+            <ColorLayoutSettings />
+          </SafeWrap>
           <SafeTimeoutSettings resetKey={tab} />
           <RelayBuzzerSettings />
+          
+          {/* Mobile Viewer — Admin only */}
+          {session?.role === 'Admin' && (
+            <>
+              <h3>Mobile Viewer (Web Access)</h3>
+              <SafeWrap name="Mobile Viewer" resetKey={tab}>
+                <MobileViewerPanel />
+              </SafeWrap>
+              
+              <h3>Remote Monitor 2 (Stats Control over LAN)</h3>
+              <SafeWrap name="Remote Stats" resetKey={tab}>
+                <RemoteStatsPanel />
+              </SafeWrap>
+            </>
+          )}
+          
           <h3>Game Event Log ({gs.events.length} events)</h3>
           <div className="settings-tab__log">
             {gs.events.slice(-20).reverse().map(ev => (
@@ -1031,55 +1178,6 @@ function ControlPanel({
             ))}
           </div>
          </SafeWrap>
-        </div>
-      )}
-
-      {/* ── TEMPLATE MODAL ── */}
-      {templateInput && (
-        <div className="sub-modal" onClick={e => e.target === e.currentTarget && setTemplateInput(null)}>
-          <div className="sub-modal__content" style={{ maxWidth: 320 }}>
-            <h3 style={{ color: '#e0a800', marginBottom: 12 }}>
-              {templateInput === 'save' ? '💾 Save Layout Template' : '📂 Load Layout Template'}
-            </h3>
-            {templateInput === 'save' && (
-              <>
-                <input
-                  className="liga-picker__inp"
-                  placeholder="Template name (e.g. Game1)"
-                  value={templateName}
-                  onChange={e => setTemplateName(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' && templateName.trim()) {
-                      saveTemplate(templateName.trim())
-                      setTemplateInput(null)
-                    }
-                  }}
-                  autoFocus
-                  style={{ marginBottom: 8 }}
-                />
-                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                  <button className="btn btn--green" disabled={!templateName.trim()} onClick={() => { saveTemplate(templateName.trim()); setTemplateInput(null) }}>Save</button>
-                  <button className="btn btn--dark" onClick={() => setTemplateInput(null)}>Cancel</button>
-                </div>
-              </>
-            )}
-            {templateInput === 'load' && (
-              <>
-                {getTemplateNames().length === 0
-                  ? <p style={{ color: '#888', fontSize: '0.8rem' }}>No saved templates yet.</p>
-                  : <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {getTemplateNames().map(name => (
-                        <button key={name} className="btn btn--dark" style={{ textAlign: 'left', justifyContent: 'flex-start' }}
-                          onClick={() => { loadTemplate(name); setTemplateInput(null) }}>
-                          📐 {name}
-                        </button>
-                      ))}
-                    </div>
-                }
-                <button className="btn btn--dark" style={{ marginTop: 12 }} onClick={() => setTemplateInput(null)}>Cancel</button>
-              </>
-            )}
-          </div>
         </div>
       )}
 
@@ -1100,7 +1198,7 @@ function ControlPanel({
               <div>
                 <h4>Bench</h4>
                 {gs[showSubModal].players.filter(p => !p.active && !p.fouledOut).map(p => (
-                  <button key={p.id} className="btn btn--sub-player btn--dark" onClick={() => { sendCommand({ type: 'TOGGLE_PLAYER_ACTIVE', team: showSubModal, playerId: p.id }); }}>
+                  <button key={p.id} className="btn btn--sub-player btn--dark" disabled={gs[showSubModal].players.filter(x => x.active).length >= (gs.sport === 'volleyball' ? 6 : 5)} onClick={() => { sendCommand({ type: 'TOGGLE_PLAYER_ACTIVE', team: showSubModal, playerId: p.id }); }}>
                     #{p.number} {p.name} ➡ COURT
                   </button>
                 ))}
@@ -1112,29 +1210,6 @@ function ControlPanel({
       )}
 
 
-
-      {/* ── BOX SCORE MODAL — shown when gamePhase is post-game (Req 17) ── */}
-      {showBoxScore && (
-        <div
-          className="box-score-modal"
-          role="dialog"
-          aria-label="Box Score"
-          aria-modal="true"
-        >
-          <div className="box-score-modal__content">
-            <div className="box-score-modal__header-bar">
-              <button
-                className="box-score-modal__close"
-                onClick={() => setShowBoxScore(false)}
-                aria-label="Close box score"
-              >
-                ✕ Close Box Score
-              </button>
-            </div>
-            <BoxScoreView />
-          </div>
-        </div>
-      )}
 
       {/* ── USER MANAGEMENT — Admin only (Req 28, Task 60) ── */}
       {showUserManagement && (
@@ -1149,6 +1224,8 @@ function ControlPanel({
           </div>
         </div>
       )}
+
+      {showLegend && <LegendModal sport={gs.sport === 'volleyball' ? 'volleyball' : 'basketball'} onClose={() => setShowLegend(false)} />}
 
       {/* ── RETURN TO SPORT SELECTION MODAL ── */}
       {showSportModal && (
@@ -1173,9 +1250,9 @@ function ControlPanel({
         >
           <div
             style={{
-              backgroundColor: '#121824',
+              backgroundColor: '#111723',
               border: '2px solid rgba(245, 158, 11, 0.6)',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.25)',
+              boxShadow: 'none',
               borderRadius: '16px',
               padding: '28px 32px',
               maxWidth: '480px',
@@ -1202,7 +1279,7 @@ function ControlPanel({
                 style={{
                   flex: 1,
                   minHeight: '52px',
-                  backgroundColor: '#242f42',
+                  backgroundColor: '#273449',
                   border: '1px solid rgba(255, 255, 255, 0.15)',
                   borderRadius: '10px',
                   color: '#e2e8f0',
@@ -1227,7 +1304,7 @@ function ControlPanel({
                   fontSize: '1.05rem',
                   fontWeight: 800,
                   cursor: 'pointer',
-                  boxShadow: '0 4px 15px rgba(245, 158, 11, 0.4)',
+                  boxShadow: 'none',
                   touchAction: 'manipulation'
                 }}
                 onClick={() => {
@@ -1242,84 +1319,12 @@ function ControlPanel({
         </div>
       )}
 
-      {/* ── GLOBAL TOUCHSCREEN CONTROLS LOCK OVERLAY ── */}
+      {/* ── GLOBAL TOUCHSCREEN CONTROLS LOCK OVERLAY (password required) ── */}
       {controlsLocked && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            width: '100vw',
-            height: '100vh',
-            background: 'rgba(0, 0, 0, 0.82)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999999,
-            pointerEvents: 'all',
-            touchAction: 'none',
-          }}
-          onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
-          onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
-          onTouchStart={(e) => { e.stopPropagation(); e.preventDefault(); }}
-        >
-          <div
-            style={{
-              background: 'linear-gradient(180deg, #182030 0%, #0d121c 100%)',
-              border: '2px solid #ef4444',
-              borderRadius: '16px',
-              padding: '28px 36px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '14px',
-              textAlign: 'center',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.95), 0 0 35px rgba(239, 68, 68, 0.45)',
-              maxWidth: '420px',
-              width: '100%',
-              color: '#ffffff',
-              pointerEvents: 'auto',
-            }}
-          >
-            <div style={{ fontSize: '3.2rem', lineHeight: 1 }}>🔒</div>
-            <div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#f87171', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Control Panel Locked
-              </div>
-              <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '6px', lineHeight: 1.4 }}>
-                All touchscreen buttons are disabled to prevent accidental taps. Clocks and game status continue running normally.
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn"
-              style={{
-                marginTop: '6px',
-                height: '52px',
-                minHeight: '52px',
-                padding: '0 32px',
-                background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                color: '#fff',
-                border: '2px solid #34d399',
-                borderRadius: '10px',
-                fontSize: '1.15rem',
-                fontWeight: 900,
-                cursor: 'pointer',
-                touchAction: 'manipulation',
-                boxShadow: '0 4px 18px rgba(16, 185, 129, 0.45)',
-              }}
-              onClick={(e) => {
-                e.stopPropagation()
-                setControlsLocked(false)
-              }}
-            >
-              🔓 Tap to Unlock Controls
-            </button>
-          </div>
-        </div>
+        <ControlLockOverlay
+          username={session?.username ?? null}
+          onUnlocked={() => setControlsLocked(false)}
+        />
       )}
 
     </div>
@@ -1336,12 +1341,21 @@ function TournamentLigaPicker({
   setTabLigaName,
   onSelectLiga,
   refreshLigas,
+  activeLigaId = null,
+  onCancel,
+  sport = 'basketball',
 }: {
   ligas: LigaSummary[]
   tabLigaName: string
   setTabLigaName: (v: string) => void
   onSelectLiga: (liga: Liga) => void
   refreshLigas: () => void
+  /** Liga currently open in the Tournament tab (highlighted in the list) */
+  activeLigaId?: string | null
+  /** When set, shows a "Back" button that returns to the active liga */
+  onCancel?: () => void
+  /** Sport saved on ligas created here */
+  sport?: 'basketball' | 'volleyball'
 }): React.ReactElement {
   const [ligas, setLigas] = useState<LigaSummary[]>(initialLigas)
   const [loading, setLoading] = useState(false)
@@ -1368,7 +1382,7 @@ function TournamentLigaPicker({
     if (result?.success && result.liga) {
       onSelectLiga(result.liga)
     } else {
-      alert(result?.error ?? 'Failed to load liga')
+      void uiAlert(result?.error ?? 'Failed to load liga')
     }
   }
 
@@ -1378,6 +1392,7 @@ function TournamentLigaPicker({
       type: 'LIGA_CREATE',
       name: tabLigaName.trim(),
       year: new Date().getFullYear(),
+      sport,
     }) as any
     if (result?.success && result.liga) {
       onSelectLiga(result.liga)
@@ -1386,74 +1401,87 @@ function TournamentLigaPicker({
     }
   }
 
+  function handleRefresh(): void {
+    setLoading(true)
+    setError('')
+    window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'LIGA_LIST' })
+      .then((result: unknown) => { setLigas(result as LigaSummary[]); refreshLigas() })
+      .catch(() => setError('Refresh failed.'))
+      .finally(() => setLoading(false))
+  }
+
   return (
-    <div style={{ padding: '24px 20px', maxWidth: 620, margin: '0 auto' }}>
-      <h2 style={{ color: '#ffd21c', fontSize: '1.3rem', fontWeight: 900, marginBottom: 6, textAlign: 'center' }}>
-        🏆 TOURNAMENT MANAGER
-      </h2>
-      <p style={{ color: '#8899aa', fontSize: '0.85rem', marginBottom: 20, textAlign: 'center' }}>
-        Select a Liga below to manage its tournament brackets.
-      </p>
+    <div className="tt-picker">
+      <div className="tt-picker__hero">
+        <span className="tt-picker__hero-icon" aria-hidden="true">🏆</span>
+        <div className="tt-picker__hero-text">
+          <h2 className="tt-picker__title">Tournament Manager</h2>
+          <p className="tt-picker__sub">Choose a Liga to manage its tournament brackets.</p>
+        </div>
+        {onCancel && (
+          <button type="button" className="tt-btn tt-btn--ghost" onClick={onCancel}>
+            ← Back
+          </button>
+        )}
+      </div>
 
       {/* Create new liga */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div className="tt-picker__create">
         <input
-          className="liga-picker__inp"
-          placeholder="New Liga Name (e.g. MCBL 2026)"
+          className="tt-input"
+          placeholder="New Liga name (e.g. MCBL 2026)"
+          aria-label="New Liga name"
           value={tabLigaName}
           onChange={e => setTabLigaName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleCreateLiga()}
-          style={{ flex: 1 }}
         />
-        <button className="btn btn--green" disabled={!tabLigaName.trim()} onClick={handleCreateLiga}>
-          + Create
+        <button type="button" className="tt-btn tt-btn--primary" disabled={!tabLigaName.trim()} onClick={handleCreateLiga}>
+          + Create Liga
         </button>
       </div>
 
-      {/* Liga list */}
-      {loading && <p style={{ color: '#556677', fontSize: '0.82rem', textAlign: 'center' }}>Loading ligas…</p>}
-      {error && <p style={{ color: '#eb5757', fontSize: '0.82rem' }}>{error}</p>}
+      <div className="tt-picker__list-head">
+        <h3 className="tt-picker__list-title">
+          Ligas <span className="tt-count">{ligas.length}</span>
+        </h3>
+        <button type="button" className="tt-btn tt-btn--ghost tt-btn--sm" onClick={handleRefresh} disabled={loading}>
+          🔄 Refresh
+        </button>
+      </div>
+
+      {loading && <p className="tt-picker__empty">Loading ligas…</p>}
+      {error && <p className="tt-picker__error" role="alert">{error}</p>}
 
       {!loading && ligas.length === 0 && (
-        <p style={{ color: '#556677', fontSize: '0.82rem', textAlign: 'center' }}>
-          No Ligas found. Create one above to start your first tournament.
-        </p>
+        <p className="tt-picker__empty">No Ligas found. Create one above to start your first tournament.</p>
       )}
 
       {ligas.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h3 style={{ color: '#dce8f5', fontSize: '0.85rem', fontWeight: 700, marginBottom: 2 }}>
-            Select Liga ({ligas.length})
-          </h3>
-          {ligas.map(l => (
-            <button
-              key={l.id}
-              className="liga-picker__liga-btn"
-              onClick={() => handleSelectLiga(l.id)}
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px' }}
-            >
-              <span style={{ fontWeight: 700, color: '#fff' }}>🏀 {l.name} <small style={{ color: '#8899aa' }}>({l.year})</small></span>
-              <span className="btn btn--xs btn--primary" style={{ fontSize: '0.75rem', pointerEvents: 'none' }}>
-                {l.teamCount} teams — Open →
-              </span>
-            </button>
-          ))}
+        <div className="tt-picker__grid">
+          {ligas.map(l => {
+            const isActive = l.id === activeLigaId
+            return (
+              <button
+                key={l.id}
+                type="button"
+                className={`tt-liga-card${isActive ? ' tt-liga-card--active' : ''}`}
+                onClick={() => handleSelectLiga(l.id)}
+                aria-current={isActive ? 'true' : undefined}
+              >
+                <span className="tt-liga-card__icon" aria-hidden="true">{sportIcon(ligaSport(l))}</span>
+                <span className="tt-liga-card__body">
+                  <span className="tt-liga-card__name">{l.name}</span>
+                  <span className="tt-liga-card__meta">
+                    {l.year} · {l.teamCount} {l.teamCount === 1 ? 'team' : 'teams'}
+                    {isActive && <span className="tt-liga-card__badge">Active</span>}
+                  </span>
+                </span>
+                <span className="tt-liga-card__go" aria-hidden="true">Open →</span>
+              </button>
+            )
+          })}
         </div>
       )}
-
-      <button
-        className="btn btn--xs btn--dark"
-        style={{ marginTop: 14, fontSize: '0.72rem' }}
-        onClick={() => {
-          setLoading(true)
-          window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'LIGA_LIST' })
-            .then((result: unknown) => { setLigas(result as LigaSummary[]); refreshLigas() })
-            .catch(() => setError('Refresh failed.'))
-            .finally(() => setLoading(false))
-        }}
-      >
-        🔄 Refresh List
-      </button>
     </div>
   )
 }
@@ -1476,18 +1504,11 @@ class SafeWrap extends React.Component<
     }
   }
   render(): React.ReactNode {
-    if (this.state.err) return <p style={{ color: '#f66', fontSize: '0.75rem' }}>⚠ {this.props.name} unavailable</p>
+    if (this.state.err) return <p style={{ color: '#f87171', fontSize: '0.75rem' }}>⚠ {this.props.name} unavailable</p>
     return this.props.children
   }
 }
 
-function SafeLanguagePicker({ resetKey }: { resetKey?: unknown }): React.ReactElement {
-  return (
-    <SafeWrap name="Language Picker" resetKey={resetKey}>
-      <LanguagePicker />
-    </SafeWrap>
-  )
-}
 
 function SafeTimeoutSettings({ resetKey }: { resetKey?: unknown }): React.ReactElement {
   return (

@@ -1,0 +1,132 @@
+/* ============================================================
+   Control Panel — modern layer
+   Loaded last (index.tsx). Cleaner surfaces, consistent focus/press
+   feedback and light motion. Delete the import to fall back.
+   ============================================================ */
+
+/* ── Shell: calm background, thin accent line instead of heavy borders ── */
+.cp {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(59, 130, 246, 0.06), transparent 60%),
+    linear-gradient(180deg, var(--c-surface) 0%, var(--c-bg) 40%);
+  background-size: auto;
+  border-top: 2px solid var(--c-accent);
+  border-bottom: none;
+  box-shadow: none;
+}
+
+.cp-tabs {
+  background: color-mix(in srgb, var(--c-surface) 92%, transparent);
+  border-bottom: 1px solid var(--c-border);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+}
+.cp-tabs__list {
+  background: var(--c-inset);
+  border-color: var(--c-border);
+}
+.cp-tabs__btn {
+  color: var(--c-muted);
+  letter-spacing: 0.06em;
+  transition: color var(--dur) ease, background var(--dur) ease, border-color var(--dur) ease, box-shadow var(--dur) ease;
+}
+.cp-tabs__btn--active,
+.cp-tabs__btn--active:hover {
+  color: var(--c-on-accent);
+  background: linear-gradient(180deg, var(--c-accent-hi), var(--c-accent));
+  border-color: var(--c-accent-hi);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+  text-shadow: none;
+}
+
+/* ── Tab content eases in whenever the tab changes (content remounts) ── */
+.cp > nav ~ * {
+  animation: lc-fade-up var(--dur-slow) var(--ease-out) both;
+}
+.cp > nav ~ .sub-modal,
+.cp > nav ~ [role='dialog'] {
+  animation: lc-fade-in var(--dur) ease both;
+}
+
+/* ── Buttons: one consistent hover / press / focus language ── */
+.cp button {
+  transition-property: background, background-color, border-color, color, box-shadow, filter, transform, opacity;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: ease;
+}
+.cp button:not(:disabled):hover { filter: brightness(1.08); }
+.cp button:not(:disabled):active {
+  transform: scale(0.97);
+  filter: brightness(0.94);
+}
+.cp button:focus-visible,
+.cp input:focus-visible,
+.cp select:focus-visible,
+.cp textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+.cp button:disabled { cursor: not-allowed; }
+
+/* ── Inputs ── */
+.cp input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+.cp select,
+.cp textarea {
+  transition: border-color var(--dur) ease, box-shadow var(--dur) ease;
+}
+
+/* ── Modals: blurred backdrop + content scales in ── */
+.sub-modal,
+.box-score-modal,
+.tv-template-modal {
+  backdrop-filter: blur(6px);
+  animation: lc-fade-in var(--dur) ease both;
+}
+.sub-modal > *,
+.box-score-modal > * {
+  animation: lc-scale-in var(--dur-slow) var(--ease-out) both;
+}
+
+/* ── Scrollbars ── */
+.cp * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border-strong) transparent;
+}
+.cp ::-webkit-scrollbar { width: 8px; height: 8px; }
+.cp ::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: 8px; }
+.cp ::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Live value pulse helper (add class + change key to replay) ── */
+.lc-pop { display: inline-block; animation: lc-pop 420ms var(--ease-spring); }
+
+/* ── Flat, simple buttons (Score tab & everywhere .btn is used) ──
+   One shape, one subtle edge, no gloss / glow / text shadow.
+   !important is needed because the Score tab sets borders and shadows inline. */
+.cp .btn,
+.cp .glossy-btn,
+.cp .vb-btn {
+  border-radius: 10px;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  letter-spacing: 0.04em;
+}
+.cp .btn:hover:not(:disabled),
+.cp .glossy-btn:hover:not(:disabled),
+.cp .vb-btn:hover:not(:disabled) { box-shadow: none !important; }
+.cp .btn:active:not(:disabled),
+.cp .glossy-btn:active:not(:disabled),
+.cp .vb-btn:active:not(:disabled) { box-shadow: none !important; }
+.cp .btn--shot-on {
+  background: var(--c-success) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Team score on the main panel pops when it changes (keyed by value) */
+.cp .tv-anim-pop { display: inline-block; animation: lc-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Roster: on-court counter + full-court guard */
+.roster-tab__count { margin-left: 10px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; padding: 3px 10px; border-radius: 999px; background: #1f7a57; color: #fff; vertical-align: middle; }
+.roster-tab__count.is-full { background: #c99a3a; color: #1c1203; }
+.roster-tab__notice { margin: 6px 0 8px; padding: 8px 12px; border-radius: 8px; background: rgba(201, 154, 58, 0.12); border: 1px solid rgba(201, 154, 58, 0.45); color: #e6c27a; font-size: 0.85rem; font-weight: 700; animation: lc-fade-up 0.25s ease both; }
+.roster-row__court.is-locked { opacity: 0.4; cursor: not-allowed; }

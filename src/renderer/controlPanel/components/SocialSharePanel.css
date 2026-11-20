@@ -1,8 +1,8 @@
 /* SocialSharePanel — Social Media Sharing UI (Task 76, Requirement 35) */
 
 /* Matches the Control Panel dark theme used by CloudSyncPanel:
-   Background: #161c2e (panel) / #0e1421 (inputs)
-   Text: #dce8f5 → contrast vs #161c2e ≈ 11:1  ✓ WCAG AA */
+   Background: #171f2d (panel) / #0d121b (inputs)
+   Text: #e2e8f0 → contrast vs #171f2d ≈ 11:1  ✓ WCAG AA */
 
 .social-share-panel {
   display: flex;
@@ -13,17 +13,17 @@
 
 /* ── Fieldset ── */
 .social-share-panel__fieldset {
-  border: 1px solid #2a3550;
+  border: 1px solid #273449;
   border-radius: 6px;
   padding: 0.75rem 1rem;
   margin: 0;
-  background: #161c2e;
+  background: #171f2d;
 }
 
 .social-share-panel__fieldset legend {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #8db4e0;
+  color: #94a3b8;
   padding: 0 0.4rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -56,7 +56,7 @@
 /* ── Labels ── */
 .social-share-panel__label {
   font-size: 0.78rem;
-  color: #b0c4de;
+  color: #cbd5e1;
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -74,10 +74,10 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 6px;
-  color: #dce8f5;
+  color: #e2e8f0;
   padding: 0.45rem 0.7rem;
   cursor: pointer;
   font-size: 0.8rem;
@@ -85,12 +85,12 @@
 }
 
 .social-share-panel__platform:hover {
-  background: #141b2c;
+  background: #171f2d;
 }
 
 .social-share-panel__platform--active {
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.25);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
 }
 
 .social-share-panel__platform-icon {
@@ -114,35 +114,35 @@
   letter-spacing: 0.03em;
 }
 
-/* valid → green (#6ecf8e on dark ≈ 8.2:1 ✓) */
+/* valid → green (#34d399 on dark ≈ 8.2:1 ✓) */
 .social-share-panel__badge--valid {
-  background: rgba(56, 142, 60, 0.18);
-  color: #6ecf8e;
-  border: 1px solid rgba(110, 207, 142, 0.35);
+  background: rgba(5, 150, 105, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.35);
 }
 
-/* expired → amber (#e0b050 on dark ≈ 7.5:1 ✓) */
+/* expired → amber (#f59e0b on dark ≈ 7.5:1 ✓) */
 .social-share-panel__badge--expired {
-  background: rgba(200, 150, 40, 0.16);
-  color: #e0b050;
-  border: 1px solid rgba(224, 176, 80, 0.35);
+  background: rgba(217, 119, 6, 0.16);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
-/* missing → muted slate (#9db0c8 on dark ≈ 6.5:1 ✓) */
+/* missing → muted slate (#94a3b8 on dark ≈ 6.5:1 ✓) */
 .social-share-panel__badge--missing {
-  background: rgba(90, 110, 140, 0.16);
-  color: #9db0c8;
-  border: 1px solid rgba(90, 110, 140, 0.4);
+  background: rgba(100, 116, 139, 0.16);
+  color: #94a3b8;
+  border: 1px solid rgba(100, 116, 139, 0.4);
 }
 
 /* ── Textarea ── */
 .social-share-panel__textarea {
   width: 100%;
   box-sizing: border-box;
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 4px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.8rem;
   line-height: 1.5;
   font-family: inherit;
@@ -152,12 +152,12 @@
 }
 
 .social-share-panel__textarea:focus {
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.25);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
 }
 
 .social-share-panel__textarea::placeholder {
-  color: #48607e;
+  color: #475569;
 }
 
 /* ── Buttons ── */
@@ -181,30 +181,30 @@
 }
 
 .social-share-panel__btn--primary {
-  background: #1a6bcc;
+  background: #2563eb;
   color: #fff;
 }
 .social-share-panel__btn--primary:not(:disabled):hover {
-  background: #2278e0;
+  background: #2563eb;
 }
 
 .social-share-panel__btn--secondary {
-  background: #2a3550;
-  color: #b0c8e8;
-  border: 1px solid #3a4a68;
+  background: #273449;
+  color: #cbd5e1;
+  border: 1px solid #475569;
 }
 .social-share-panel__btn--secondary:not(:disabled):hover {
-  background: #36446a;
+  background: #334155;
 }
 
 .social-share-panel__btn--link {
   background: transparent;
-  color: #7ec8f0;
+  color: #cbd5e1;
   padding: 0.2rem 0.4rem;
   font-size: 0.74rem;
 }
 .social-share-panel__btn--link:not(:disabled):hover {
-  color: #a4dbf7;
+  color: #cbd5e1;
   text-decoration: underline;
 }
 
@@ -219,11 +219,11 @@
   line-height: 1.5;
 }
 
-/* success — #6ecf8e ≈ 8.2:1 ✓ */
+/* success — #34d399 ≈ 8.2:1 ✓ */
 .social-share-panel__notice--success {
-  background: rgba(56, 142, 60, 0.15);
-  border: 1px solid rgba(110, 207, 142, 0.35);
-  color: #6ecf8e;
+  background: rgba(5, 150, 105, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #34d399;
 }
 
 /* error — #f87171 ≈ 7.0:1 ✓ */
@@ -233,11 +233,11 @@
   color: #f87171;
 }
 
-/* info — #7ec8f0 ≈ 7.8:1 ✓ */
+/* info — #cbd5e1 ≈ 7.8:1 ✓ */
 .social-share-panel__notice--info {
-  background: rgba(74, 144, 217, 0.12);
-  border: 1px solid rgba(126, 200, 240, 0.3);
-  color: #7ec8f0;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(203, 213, 225, 0.3);
+  color: #cbd5e1;
 }
 
 .social-share-panel__notice-icon {

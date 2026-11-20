@@ -12,7 +12,7 @@
  * - Audit entry NOT written on permission failure
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { requiredCategory, sessionMap } from '../ipcRouter';
 import type { Session } from '../ipcRouter';
 import type { ActionCategory, Role } from '../../shared/types';

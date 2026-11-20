@@ -1,3 +1,4 @@
+import { uiConfirm, uiAlert } from '../../shared/uiDialog'
 /**
  * RosterManagementView — Requirement 23
  *
@@ -70,8 +71,8 @@ function PhotoThumb({ photoPath, playerName }: { photoPath?: string | null; play
     return (
       <div className="rmv-player__photo rmv-player__photo--placeholder" title="No photo assigned" aria-hidden="true">
         <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false">
-          <circle cx="20" cy="15" r="8" fill="#404055" />
-          <path d="M4 38 Q20 22 36 38 Z" fill="#404055" />
+          <circle cx="20" cy="15" r="8" fill="#334155" />
+          <path d="M4 38 Q20 22 36 38 Z" fill="#334155" />
         </svg>
       </div>
     )
@@ -233,7 +234,7 @@ function RosterManagementView({
   // ── Remove player ────────────────────────────────────────────────────────
 
   async function handleRemove(player: LigaPlayer): Promise<void> {
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       `Remove ${player.name} (#${player.number}) from the roster? This cannot be undone.`
     )
     if (!confirmed) return
@@ -258,7 +259,7 @@ function RosterManagementView({
     // In Electron the file object has a .path property
     const filePath = (file as File & { path?: string }).path
     if (!filePath) {
-      alert('Unable to get file path. Please try again.')
+      void uiAlert('Unable to get file path. Please try again.')
       return
     }
 
@@ -273,7 +274,7 @@ function RosterManagementView({
     if (result?.success) {
       await reloadTeam()
     } else {
-      alert(`Photo error: ${result?.error ?? 'Unknown error'}`)
+      void uiAlert(`Photo error: ${result?.error ?? 'Unknown error'}`)
     }
   }
 
@@ -314,7 +315,7 @@ function RosterManagementView({
               <PhotoThumb photoPath={row.photoPath} playerName={row.name} />
               {/* Invisible fallback placeholder — shown via JS when img errors */}
               <div className="rmv-player__photo rmv-player__photo--placeholder rmv-player__photo--hidden" aria-hidden="true">
-                <svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="15" r="8" fill="#404055" /><path d="M4 38 Q20 22 36 38 Z" fill="#404055" /></svg>
+                <svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="15" r="8" fill="#334155" /><path d="M4 38 Q20 22 36 38 Z" fill="#334155" /></svg>
               </div>
               <input
                 type="file"

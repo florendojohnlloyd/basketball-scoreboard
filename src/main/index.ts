@@ -13,8 +13,8 @@
  *  9. AutoUpdater (checks for updates from GitHub)
  */
 
-import { app, protocol, net, dialog } from 'electron';
-import { pathToFileURL } from 'url';
+import { app, protocol, net, dialog, Menu, ipcMain } from 'electron';
+import { createVolleyLinkServer, registerVolleyLinkIpc, type VolleyLinkServer } from './volleyLinkServer';
 import { randomUUID } from 'crypto';
 import { createGameStore } from './gameStore';
 import { createClockEngine } from './clockEngine';
@@ -30,6 +30,8 @@ import { createOverlayServer } from './overlayServer';
 import { createBracketEngine } from './bracketEngine';
 import { createOfflineSyncService } from './offlineSyncService';
 import { createMobileViewerServer } from './mobileViewerServer';
+import { createRemoteStatsServer, type RemoteStatsServer } from './remoteStatsServer';
+import { createRemoteStatsSettings } from './remoteStatsSettings';
 import { createApiKeyStore } from './apiKeyStore';
 import { createApiServer } from './apiServer';
 import { createSocialShareService } from './socialShareService';
@@ -48,6 +50,7 @@ let windowManagerInstance: ReturnType<typeof createWindowManager> | null = null;
 let autosaveInstance:      ReturnType<typeof createAutosaveStore> | null = null;
 let offlineSyncInstance:   ReturnType<typeof createOfflineSyncService> | null = null;
 let socialShareInstance:   ReturnType<typeof createSocialShareService> | null = null;
+let remoteStatsInstance: RemoteStatsServer | undefined;
 
 // Custom URL scheme used for the OAuth authorization-code callback (Requirement 35).
 const OAUTH_SCHEME = 'ligacontrol';
@@ -63,6 +66,9 @@ function handleOAuthCallbackUrl(url: string | undefined): void {
 }
 
 function bootstrap(): void {
+  // Disable default menu bar across the app (File, Edit, View, Window, Help)
+  Menu.setApplicationMenu(null);
+
   // ── Check for autosave / crash recovery ──
   const autosaveStore = createAutosaveStore();
   autosaveInstance = autosaveStore;
@@ -86,16 +92,20 @@ function bootstrap(): void {
   }
   // Patch missing timeout half-tracking fields from old saves
   if (initialState) {
-    const patchTeam = (team: typeof initialState.home) => ({
-      ...team,
-      timeouts: {
-        firstHalfUsed: 0,
-        secondHalfUsed: 0,
-        overtimeUsed: 0,
-        ...team.timeouts,
-      },
-    });
-    initialState = { ...initialState, home: patchTeam(initialState.home), away: patchTeam(initialState.away) };
+    const currentState = initialState;
+    const patchTeam = (team: any) => {
+      const existing = team?.timeouts || {};
+      return {
+        ...team,
+        timeouts: {
+          ...existing,
+          firstHalfUsed: existing.firstHalfUsed ?? 0,
+          secondHalfUsed: existing.secondHalfUsed ?? 0,
+          overtimeUsed: existing.overtimeUsed ?? 0,
+        },
+      };
+    };
+    initialState = { ...currentState, home: patchTeam(currentState.home), away: patchTeam(currentState.away) };
   }
   const gameStore = createGameStore(initialState);
 
@@ -133,7 +143,7 @@ function bootstrap(): void {
   }
 
   // 4. PresetStore
-  const presetStore = createPresetStore(() => windowManager.getControlPanelWindow());
+  const presetStore = createPresetStore(windowManager.getControlPanelWindow());
 
   // 5. LigaStore
   const ligaStore = createLigaStore();
@@ -252,6 +262,65 @@ function bootstrap(): void {
     console.warn('[LigaControl] MobileViewerServer creation failed:', (err as Error).message);
   }
 
+  // 6f-2. RemoteStatsServer — Monitor 2 (Stats Control) served to a browser on the LAN.
+  // Settings (enabled / port / PIN) persist via electron-store; the server object
+  // is wrapped so every start / stop / PIN change made from Settings is remembered.
+  let remoteStatsServerInstance: RemoteStatsServer | undefined;
+  let remoteStatsAutoStart: (() => void) | undefined;
+  try {
+    const remoteSettings = createRemoteStatsSettings();
+    remoteSettings.rotatePinIfDue(); // a PIN older than 24 h is replaced before the server starts
+    const saved = remoteSettings.get();
+    const rawRemote = createRemoteStatsServer({
+      pin: saved.pin,
+      onPortConflict: (port: number) => {
+        const cpWin = windowManager.getControlPanelWindow();
+        if (cpWin && !cpWin.isDestroyed()) {
+          cpWin.webContents.send(SCOREBOARD_EVENT, { type: 'REMOTE_STATS_PORT_CONFLICT', port });
+        }
+      },
+    });
+    remoteStatsServerInstance = {
+      ...rawRemote,
+      async start(port: number) {
+        await rawRemote.start(port);
+        try { remoteSettings.setPort(port); remoteSettings.setEnabled(true); } catch { /* non-blocking */ }
+      },
+      async stop() {
+        await rawRemote.stop();
+        try { remoteSettings.setEnabled(false); } catch { /* non-blocking */ }
+      },
+      setPin(pin: string) {
+        rawRemote.setPin(pin);
+        try { remoteSettings.setPin(pin); } catch { /* non-blocking */ }
+      },
+    };
+    remoteStatsInstance = rawRemote;
+    // New PIN every 24 hours while the app stays open (checked every 10 minutes)
+    setInterval(() => {
+      try {
+        const fresh = remoteSettings.rotatePinIfDue();
+        if (!fresh) return;
+        rawRemote.setPin(fresh);
+        void rawRemote.getStatus().then(status => {
+          const cpWin = windowManager.getControlPanelWindow();
+          if (cpWin && !cpWin.isDestroyed()) cpWin.webContents.send(SCOREBOARD_EVENT, { type: 'REMOTE_STATS_STATUS_CHANGED', status });
+        }).catch(() => {});
+        console.log('[LigaControl] Remote Monitor 2 PIN changed (24 h rotation)');
+      } catch { /* non-blocking */ }
+    }, 10 * 60 * 1000).unref?.();
+    if (saved.enabled) {
+      remoteStatsAutoStart = () => {
+        rawRemote.start(saved.port).then(
+          () => console.log('[LigaControl] Remote Monitor 2 ready at ' + rawRemote.getLocalUrl() + ' (PIN ' + rawRemote.getPin() + ')'),
+          (err) => console.warn('[LigaControl] Remote Monitor 2 failed to start:', (err as Error).message),
+        );
+      };
+    }
+  } catch (err) {
+    console.warn('[LigaControl] RemoteStatsServer creation failed:', (err as Error).message);
+  }
+
   // 6g. ApiKeyStore + ApiServer (Requirement 34) — local read-only REST API.
   let apiKeyStoreInstance: ReturnType<typeof createApiKeyStore> | undefined;
   let apiServerInstance: ReturnType<typeof createApiServer> | undefined;
@@ -342,9 +411,19 @@ function bootstrap(): void {
     console.warn('[LigaControl] SocialShareService creation failed:', (err as Error).message);
   }
 
+  // 6b. 2-player volleyball over the LAN (login-screen mini game). Listens only while hosting.
+  try {
+    volleyLinkInstance = createVolleyLinkServer();
+    registerVolleyLinkIpc(ipcMain, volleyLinkInstance);
+  } catch (err) {
+    console.warn('[LigaControl] Volleyball link failed to start:', (err as Error).message);
+  }
+
   // 7. IpcRouter
-  const ipcRouter = createIpcRouter(gameStore, clockEngine, windowManager, presetStore, ligaStore, autosaveStore, auditStore, undefined, roleStore, backupServiceInstance, bracketEngineInstance, offlineSyncServiceInstance, mobileViewerServerInstance, apiKeyStoreInstance, apiServerInstance, socialShareServiceInstance, overlayServer);
+  const ipcRouter = createIpcRouter(gameStore, clockEngine, windowManager, presetStore, ligaStore, autosaveStore, auditStore, undefined, roleStore, backupServiceInstance, bracketEngineInstance, offlineSyncServiceInstance, mobileViewerServerInstance, apiKeyStoreInstance, apiServerInstance, socialShareServiceInstance, overlayServer, remoteStatsServerInstance);
   broadcastFn = ipcRouter.broadcastWithBuzzerCheck.bind(ipcRouter);
+  // Start Remote Monitor 2 only after the router has wired its command/query handlers.
+  remoteStatsAutoStart?.();
 
   // 8. Start Relay Bridge Server for Vercel Web Console (Dual Mode)
   try {
@@ -434,18 +513,23 @@ app.whenReady().then(() => {
   });
 });
 
+let volleyLinkInstance: VolleyLinkServer | undefined;
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
 app.on('before-quit', () => {
+  void volleyLinkInstance?.stop();
   clockEngineInstance?.dispose();
   offlineSyncInstance?.dispose();
   socialShareInstance?.dispose();
   if (autosaveInstance) {
-    const state = (clockEngineInstance as any)?._gameStore?.getState?.();
     // Flush autosave on quit if possible — best-effort
     try { autosaveInstance.dispose(); } catch { /* ignore */ }
   }
   windowManagerInstance?.dispose();
+  if (remoteStatsInstance) {
+    try { void remoteStatsInstance.stop(); } catch { /* ignore */ }
+  }
 });

@@ -63,6 +63,12 @@ export interface RoleStore {
   changePassword(userId: string, newPassword: string): Promise<void>;
   deleteUser(userId: string): void;
   authenticate(username: string, password: string): Promise<UserAccount>;
+  /**
+   * Checks a password against an existing account WITHOUT touching the login
+   * lockout counters. Used to unlock the touchscreen lock mid-game, where an
+   * account lockout would leave the operator stuck. Callers must rate-limit.
+   */
+  verifyPassword(userId: string, password: string): Promise<boolean>;
   canPerform(role: Role, action: ActionCategory): boolean;
   validatePassword(p: string): ValidationResult;
   listUsers(): UserAccount[];
@@ -206,6 +212,12 @@ export function createRoleStore(): RoleStore {
       users[idx] = { ...users[idx], failedAttempts: 0, lockedUntil: undefined };
       saveUsers(users);
       return users[idx];
+    },
+
+    async verifyPassword(userId: string, password: string): Promise<boolean> {
+      const user = findById(userId);
+      if (!user || typeof password !== 'string' || password.length === 0) return false;
+      return bcrypt.compare(password, user.passwordHash);
     },
 
     canPerform(role: Role, action: ActionCategory): boolean {

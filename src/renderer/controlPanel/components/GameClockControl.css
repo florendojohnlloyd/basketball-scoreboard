@@ -13,7 +13,7 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
-  color: var(--led-red, #ff4d4d);
+  color: var(--led-red, #ef4444);
   font-family: var(--font-led, 'Cursed Timer ULiL', monospace);
   line-height: 1;
   text-align: center;
@@ -22,14 +22,14 @@
 }
 
 .game-clock__display--urgent {
-  color: #ff0000;
+  color: #ef4444;
 }
 
 .game-clock__status {
   font-size: 0.85rem;
   font-weight: 700;
   text-align: center;
-  color: #8a9bb0;
+  color: #94a3b8;
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
@@ -56,37 +56,37 @@
 }
 
 .game-clock__btn--start {
-  background: #1e7e34;
-  border: 2px solid #28a745;
+  background: #047857;
+  border: 2px solid #059669;
   color: #ffffff;
 }
 
 .game-clock__btn--start:hover:not(:disabled) {
-  background: #28a745;
-  box-shadow: 0 0 12px rgba(40,167,69,0.4);
+  background: #059669;
+  box-shadow: 0 0 12px rgba(5, 150, 105, 0.4);
 }
 
 .game-clock__btn--stop {
-  background: #bd2130;
-  border: 2px solid #dc3545;
+  background: #b91c1c;
+  border: 2px solid #dc2626;
   color: #ffffff;
 }
 
 .game-clock__btn--stop:hover:not(:disabled) {
-  background: #dc3545;
-  box-shadow: 0 0 12px rgba(220,53,69,0.4);
+  background: #dc2626;
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.4);
 }
 
 .game-clock__btn--reset {
-  background: #d39e00;
-  border: 2px solid #ffc107;
+  background: #f59e0b;
+  border: 2px solid #fbbf24;
   color: #ffffff;
 }
 
 .game-clock__btn--reset:hover:not(:disabled) {
-  background: #ffc107;
+  background: #fbbf24;
   color: #000000;
-  box-shadow: 0 0 12px rgba(255,193,7,0.4);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
 }
 
 /* ---- Manual time entry ---- */
@@ -102,7 +102,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7f8ea3;
+  color: #94a3b8;
 }
 
 .game-clock__set-row {
@@ -114,10 +114,10 @@
 .game-clock__set-input {
   flex: 1;
   padding: 0.4rem 0.6rem;
-  background: #1a1a2e;
-  border: 1px solid #3a3a5a;
+  background: #171f2d;
+  border: 1px solid #334155;
   border-radius: 5px;
-  color: #e0e0e0;
+  color: #e2e8f0;
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
   font-family: inherit;
@@ -126,7 +126,7 @@
 }
 
 .game-clock__set-input:focus {
-  border-color: #5b8dee;
+  border-color: #3b82f6;
   outline: none;
 }
 
@@ -136,15 +136,15 @@
 }
 
 .game-clock__set-input--error {
-  border-color: #eb5757;
+  border-color: #ef4444;
 }
 
 .game-clock__set-btn {
   padding: 0.4rem 0.75rem;
-  border: 1px solid #3a3a5a;
+  border: 1px solid #334155;
   border-radius: 5px;
-  background: #2a2a4a;
-  color: #e0e0e0;
+  background: #273449;
+  color: #e2e8f0;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -153,12 +153,12 @@
 }
 
 .game-clock__set-btn:hover:not(:disabled) {
-  background: #3a3a6a;
+  background: #334155;
   color: #ffffff;
 }
 
 .game-clock__set-btn:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
 }
 
 .game-clock__set-btn:disabled {
@@ -168,6 +168,6 @@
 
 .game-clock__set-error {
   font-size: 0.75rem;
-  color: #eb5757;
+  color: #ef4444;
   min-height: 1em;
 }

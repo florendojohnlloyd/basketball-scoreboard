@@ -1,7 +1,7 @@
 /* MobileViewerPanel — Admin-only Mobile Viewer UI (Task 78, Requirement 36) */
 
-/* Background: #161c2e (dark navy) to match the Control Panel dark theme.
-   Text: #dce8f5 → contrast vs #161c2e ≈ 12:1  ✓ WCAG AA (Req 36.4)      */
+/* Background: #171f2d (dark navy) to match the Control Panel dark theme.
+   Text: #e2e8f0 → contrast vs #171f2d ≈ 12:1  ✓ WCAG AA (Req 36.4)      */
 
 .mobile-viewer-panel {
   display: flex;
@@ -17,10 +17,10 @@
   gap: 0.6rem;
   border-radius: 6px;
   padding: 0.6rem 0.8rem;
-  /* #f8d0d0 on #3a1010 → contrast ≈ 8.4:1  ✓ WCAG AA */
-  background: rgba(176, 32, 32, 0.22);
-  border: 1px solid #b02020;
-  color: #f8d0d0;
+  /* #cbd5e1 on #171f2d → contrast ≈ 8.4:1  ✓ WCAG AA */
+  background: rgba(185, 28, 28, 0.22);
+  border: 1px solid #b91c1c;
+  color: #cbd5e1;
   font-size: 0.8rem;
   line-height: 1.5;
 }
@@ -36,17 +36,17 @@
 
 /* ── Fieldset ── */
 .mobile-viewer-panel__fieldset {
-  border: 1px solid #2a3550;
+  border: 1px solid #273449;
   border-radius: 6px;
   padding: 0.75rem 1rem;
   margin: 0;
-  background: #161c2e;
+  background: #171f2d;
 }
 
 .mobile-viewer-panel__fieldset legend {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #8db4e0;
+  color: #94a3b8;
   padding: 0 0.4rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -77,7 +77,7 @@
 /* ── Labels ── */
 .mobile-viewer-panel__label {
   font-size: 0.78rem;
-  color: #b0c4de;
+  color: #cbd5e1;
   min-width: 8rem;
   display: flex;
   align-items: center;
@@ -88,10 +88,10 @@
 .mobile-viewer-panel__input {
   flex: 1;
   min-width: 12rem;
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 4px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.78rem;
   padding: 0.3rem 0.5rem;
   outline: none;
@@ -104,8 +104,8 @@
 }
 
 .mobile-viewer-panel__input:focus {
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.25);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
 }
 
 .mobile-viewer-panel__input:disabled {
@@ -114,14 +114,14 @@
 }
 
 .mobile-viewer-panel__input::placeholder {
-  color: #48607e;
+  color: #475569;
 }
 
 /* ── Hint text ── */
 .mobile-viewer-panel__hint {
   display: block;
   font-size: 0.7rem;
-  color: #7a94b4; /* ≈ 5.5:1 on #161c2e ✓ WCAG AA */
+  color: #94a3b8; /* ≈ 5.5:1 on #171f2d ✓ WCAG AA */
   margin: 0.1rem 0 0.5rem 0;
   line-height: 1.4;
 }
@@ -146,23 +146,23 @@
   cursor: not-allowed;
 }
 
-/* Primary — blue. White text on #1a6bcc → contrast ≈ 4.7:1 ✓ */
+/* Primary — blue. White text on #2563eb → contrast ≈ 4.7:1 ✓ */
 .mobile-viewer-panel__btn--primary {
-  background: #1a6bcc;
+  background: #2563eb;
   color: #fff;
 }
 .mobile-viewer-panel__btn--primary:not(:disabled):hover {
-  background: #2278e0;
+  background: #2563eb;
 }
 
 /* Secondary — dark slate */
 .mobile-viewer-panel__btn--secondary {
-  background: #2a3550;
-  color: #b0c8e8;
-  border: 1px solid #3a4a68;
+  background: #273449;
+  color: #cbd5e1;
+  border: 1px solid #475569;
 }
 .mobile-viewer-panel__btn--secondary:not(:disabled):hover {
-  background: #36446a;
+  background: #334155;
 }
 
 /* ── Notice blocks ── */
@@ -177,7 +177,7 @@
   margin-top: 0.5rem;
 }
 
-/* Error notice — #f87171 on #200e0e → contrast ≈ 7.0:1 ✓ WCAG AA */
+/* Error notice — #f87171 on #0d121b → contrast ≈ 7.0:1 ✓ WCAG AA */
 .mobile-viewer-panel__notice--error {
   background: rgba(248, 113, 113, 0.1);
   border: 1px solid rgba(248, 113, 113, 0.3);
@@ -199,13 +199,13 @@
   font-weight: 700;
 }
 
-/* #6ecf8e ≈ 8.2:1 vs panel bg ✓ */
+/* #34d399 ≈ 8.2:1 vs panel bg ✓ */
 .mobile-viewer-panel__status--running {
-  color: #6ecf8e;
+  color: #34d399;
 }
 
 .mobile-viewer-panel__status--stopped {
-  color: #90a4c0;
+  color: #94a3b8;
 }
 
 /* ── Access (URL + QR) ── */
@@ -217,13 +217,13 @@
 
 .mobile-viewer-panel__url {
   font-size: 0.82rem;
-  color: #7ec8f0; /* link blue ≈ 7.5:1 on #161c2e ✓ WCAG AA */
+  color: #cbd5e1; /* link blue ≈ 7.5:1 on #171f2d ✓ WCAG AA */
   word-break: break-all;
   text-decoration: underline;
 }
 
 .mobile-viewer-panel__url:hover {
-  color: #a6dbf7;
+  color: #cbd5e1;
 }
 
 .mobile-viewer-panel__qr-wrap {

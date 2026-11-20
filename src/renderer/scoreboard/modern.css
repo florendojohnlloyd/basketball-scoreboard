@@ -1,0 +1,191 @@
+/* ============================================================
+   TV Scoreboard — modern layer (basketball + volleyball)
+   Loaded last (index.tsx). Widget positions are untouched; this
+   only restyles and adds broadcast-style motion.
+   Palette: white digits/labels, amber accent, team blue/red,
+   red only for warnings.
+   Built for LED panels: flat colors on pure black — no glow,
+   neon, blur or gradients (they smear on LED pixels).
+   ============================================================ */
+@import '../shared/tokens.css';
+
+/* ── Board background: deep, quiet vignette (keeps LED contrast) ── */
+.tv--live,
+.tv--editing {
+  background: #000 !important;
+}
+
+/* ── Widgets fade up once when the board opens (staggered) ── */
+.tv--live .ew:not(.ew--editing) > .ew__content {
+  animation: lc-fade-up 700ms var(--ease-out) both;
+}
+.tv--live .ew:nth-child(3n + 1) > .ew__content { animation-delay: 60ms; }
+.tv--live .ew:nth-child(3n + 2) > .ew__content { animation-delay: 140ms; }
+.tv--live .ew:nth-child(3n + 3) > .ew__content { animation-delay: 220ms; }
+
+/* ── Change animations (element is re-keyed on every new value) ── */
+.tv-anim-pop {
+  display: inline-block;
+  animation: tv-pop 520ms var(--ease-spring);
+}
+@keyframes tv-pop {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.tv-anim-flip { animation: tv-flip 600ms var(--ease-out); }
+@keyframes tv-flip {
+  0%   { opacity: 0; transform: perspective(600px) rotateX(-80deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ── Header ── */
+.tv-hdr__text { color: var(--c-text); letter-spacing: 0.14em; }
+.tv-hdr__text--sport { color: var(--c-accent-hi); }
+
+/* ── Scores: flat team color ── */
+.tv-side__score--home {
+  color: var(--c-home-hi);
+}
+.tv-side__score--away {
+  color: var(--c-away-hi);
+}
+
+/* ── Fouls / timeouts panel ── */
+.tv-side__timeouts {
+  background: #0f172a;
+}
+.tv-side__to-key,
+.tv-mid__shot-label,
+.tv-mid__shot-label-standalone,
+.tv-mid__clock-label,
+.tv-event__label,
+.tv-partners__label { color: var(--c-accent-hi); }
+.tv-side__to-val { color: var(--c-text); }
+.tv-side__scorer-pts { color: var(--c-accent-hi); text-shadow: none; }
+
+/* ── Game clock ── */
+.tv-mid__clock {
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+.tv-mid__clock--flash { animation: tv-clock-alert 1s ease-in-out infinite; }
+@keyframes tv-clock-alert {
+  0%, 100% { color: var(--c-text); }
+  50%      { color: var(--c-danger-hi); }
+}
+
+/* ── Period ── */
+.tv-mid__period { color: var(--c-text); }
+
+/* ── Shot clock ── */
+.tv-mid__shot-num-widget { color: var(--c-accent-hi); }
+.tv-mid__shot-num-widget.tv-mid__shot--warn {
+  color: var(--c-danger-hi);
+  animation: tv-shot-alert 0.5s ease-in-out infinite;
+}
+@keyframes tv-shot-alert {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+/* ── Possession arrows: dim when idle, team color + nudge when active ── */
+.tv-mid__poss { text-shadow: none; }
+.tv-mid__shot-arrow {
+  color: #334155;
+  text-shadow: none;
+  transition: color var(--dur-slow) ease;
+}
+.tv-mid__shot-arrow--left.is-active {
+  color: var(--c-home-hi);
+  animation: tv-nudge-left 1.4s var(--ease-out) infinite;
+}
+.tv-mid__shot-arrow--right.is-active {
+  color: var(--c-away-hi);
+  animation: tv-nudge-right 1.4s var(--ease-out) infinite;
+}
+@keyframes tv-nudge-left  { 0%, 100% { transform: none; } 50% { transform: translateX(-0.15em); } }
+@keyframes tv-nudge-right { 0%, 100% { transform: none; } 50% { transform: translateX(0.15em); } }
+
+/* ── Event / partners strips ── */
+.tv-event {
+  background: transparent;
+  border-top: 1px solid rgba(245, 158, 11, 0.45);
+}
+.tv-event__sep { color: var(--c-accent); }
+.tv-event__item { color: var(--c-text-2); }
+.tv-partners { background: transparent; border-top: 1px solid rgba(148, 163, 184, 0.15); }
+
+/* ── Timeout overlay: smooth entrance ── */
+.tv-timeout,
+.tv-timeout--canvas { animation: tv-overlay-in 450ms var(--ease-out) both; }
+@keyframes tv-overlay-in {
+  from { opacity: 0; transform: scale(1.03); }
+  to   { opacity: 1; transform: none; }
+}
+.tv-timeout__flash { color: var(--c-accent-hi); }
+.tv-timeout__ring-progress { stroke: var(--c-accent); }
+.tv-timeout__ring-bg { stroke: rgba(148, 163, 184, 0.15); }
+.tv-timeout__left,
+.tv-timeout__right {
+  border-color: rgba(148, 163, 184, 0.15);
+  border-radius: var(--r-lg);
+}
+
+/* ── Replay ── */
+.tv-replay__name { color: var(--c-accent-hi); }
+
+/* ── Pre-game ── */
+.tv--pregame { background: #000; }
+.tv-pre__liga { color: var(--c-accent-hi); text-shadow: none; animation: lc-fade-up 700ms var(--ease-out) both; }
+.tv-pre__team { animation: lc-fade-up 800ms var(--ease-out) both; }
+.tv-pre__team:last-child { animation-delay: 150ms; }
+.tv-pre__vs {
+  color: var(--c-accent);
+  animation: lc-scale-in 600ms var(--ease-spring) 300ms both, tv-breathe 3s ease-in-out 1s infinite;
+}
+@keyframes tv-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.tv-pre__players { color: var(--c-muted); }
+
+/* ── Game over ── */
+.tv--gameover { background: #000; }
+.tv-go__title {
+  color: var(--c-accent-hi);
+  animation: lc-scale-in 700ms var(--ease-spring) both;
+}
+.tv-go__scores { animation: lc-fade-up 800ms var(--ease-out) 200ms both; }
+.tv-go__winner { color: var(--c-accent-hi); animation: lc-fade-up 800ms var(--ease-out) 450ms both; }
+.tv-go__mvp { color: var(--c-text-2); animation: lc-fade-in 800ms ease 700ms both; }
+
+/* ── Edit toolbar & menus ── */
+.tv-edit-toggle__btn,
+.tv-tools-dropdown__menu,
+.tv-template-modal__content {
+  background: rgba(17, 23, 35, 0.92);
+  border-color: var(--c-border-strong);
+  border-radius: var(--r-md);
+}
+.tv-edit-toggle__btn { transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) ease; }
+.tv-edit-toggle__btn:active { transform: scale(0.96); }
+.tv-edit-toggle__btn--active { border-color: var(--c-accent); color: var(--c-accent-hi); }
+.tv-tools-dropdown__menu { animation: lc-scale-in var(--dur) var(--ease-out); transform-origin: top right; }
+.tv-template-modal__content { animation: lc-scale-in var(--dur-slow) var(--ease-out); }
+
+/* ── LED panel safety net ──
+   Old layout CSS and inline styles still carry glows (text-shadow, drop-shadow
+   filters, glow box-shadows). !important here beats both inline styles and
+   animations, so nothing on the display window glows. */
+#root,
+#root * {
+  text-shadow: none !important;
+}
+#root .tv *:not(.ew--editing):not(.ew--dragging),
+#root .vb-tv *,
+#root .tv-timeout * {
+  box-shadow: none !important;
+  filter: none !important;
+}
+#root .tv-pre__cutout { filter: none !important; }
+/* Timeout info panel: flat fill instead of the old gradient */
+#root .tv-timeout__left { background: #0f172a !important; }
+#root .tv-timeout--full-video .tv-timeout__left { background: rgba(0, 0, 0, 0.55) !important; }

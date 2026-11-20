@@ -1,1115 +1,446 @@
 import React, { useState, useEffect } from 'react'
 import { useControlPanelStore, sendCommand } from '../store'
-import VolleyballBoxScore from './VolleyballBoxScore'
-import sponsorLogo from '../../../../pictures/white.png'
-import type { Player } from '@shared/types'
+import { volleyballSetWinner, volleyballSetTarget, type Player } from '@shared/types'
+import { uiConfirm } from '../../shared/uiDialog'
+import { relayBuzzerService, type RelayBuzzerState } from '../hardware/relayBuzzerService'
+import { openBoxScoreOnMonitor2 } from '../../shared/monitor2Link'
+import { TeamScorePad } from './TeamScorePad'
+import './GlossyButtons.css'
+
+/**
+ * Volleyball score panel — same layout, palette and spacing as the basketball Score tab.
+ * The main panel keeps scoring, serve, timeouts and set control. Per-player stats
+ * (block, ace, dig, set, spike, attack, fault) are recorded on Monitor 2, which also
+ * holds the volleyball Box Score.
+ */
+
+type Team = 'home' | 'away'
 
 interface VolleyballScoreTabProps {
-  selectedPlayer: { team: 'home' | 'away'; id: string } | null
-  setSelectedPlayer: (p: { team: 'home' | 'away'; id: string } | null) => void
-  setShowSubModal?: (t: 'home' | 'away' | null) => void
+  selectedPlayer: { team: Team; id: string } | null
+  setSelectedPlayer: (p: { team: Team; id: string } | null) => void
+  setShowSubModal?: (t: Team | null) => void
   currentTab?: string
   onTabChange?: (tab: string) => void
 }
 
-export function VolleyballScoreTab({
-  selectedPlayer,
-  setSelectedPlayer,
-}: VolleyballScoreTabProps): React.ReactElement {
-  const gs = useControlPanelStore(s => s.gameState)
-  const { home, away, volleyball } = gs
-  const [showBoxScore, setShowBoxScore] = useState(false)
-  const [showResetModal, setShowResetModal] = useState(false)
+// Shared palette (same values as the basketball Score tab)
+const C = {
+  bg: '#0b0f17',
+  panel: '#171f2d',
+  panelBorder: '#273449',
+  neutral: '#273449',
+  neutralBorder: '#334155',
+  muted: '#1e293b',
+  green: '#1f7a57',
+  greenBorder: '#34d399',
+  amber: '#c99a3a',
+  amberBorder: '#fcd34d',
+  red: '#b33a3a',
+  redText: '#f87171',
+  text: '#f1f5f9',
+  sub: '#94a3b8',
+}
 
-  const handleQuickAddStartingSix = (team: 'home' | 'away') => {
+const GAP = '12px'
+
+const openMonitor2 = (): void => {
+  void window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'OPEN_STATS_CONTROL' })
+}
+
+/** Flat panel button used across the volleyball panel */
+function Pad({
+  children, onClick, disabled, tone = 'neutral', size = 'md', title, style,
+}: {
+  children: React.ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  tone?: 'neutral' | 'green' | 'amber' | 'red' | 'minus' | 'off'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  title?: string
+  style?: React.CSSProperties
+}): React.ReactElement {
+  const tones: Record<string, React.CSSProperties> = {
+    neutral: { background: C.neutral, color: C.text, border: `1.5px solid ${C.neutralBorder}` },
+    green: { background: C.green, color: '#fff', border: `2px solid ${C.greenBorder}` },
+    amber: { background: C.amber, color: '#1c1203', border: `2px solid ${C.amberBorder}` },
+    red: { background: C.red, color: '#fff', border: '1.5px solid #ef4444' },
+    minus: { background: C.neutral, color: C.redText, border: `2px solid ${C.neutralBorder}` },
+    off: { background: C.muted, color: '#64748b', border: '1.5px solid #475569' },
+  }
+  const sizes = { sm: '0.85rem', md: '0.95rem', lg: '1.35rem', xl: '2rem' }
+  return (
+    <button
+      type="button"
+      className="btn"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      style={{
+        height: '100%',
+        width: '100%',
+        minHeight: 0,
+        borderRadius: '10px',
+        fontSize: sizes[size],
+        fontWeight: 900,
+        letterSpacing: '0.03em',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        touchAction: 'manipulation',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '4px',
+        whiteSpace: 'nowrap',
+        boxShadow: 'none',
+        padding: '4px 8px',
+        ...tones[disabled && tone !== 'minus' ? 'off' : tone],
+        ...(disabled && tone === 'minus' ? { opacity: 0.5 } : null),
+        ...style,
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+const Small = ({ children }: { children: React.ReactNode }): React.ReactElement => (
+  <span style={{ fontSize: '0.72rem', fontWeight: 800, opacity: 0.85, letterSpacing: '0.08em' }}>{children}</span>
+)
+
+export function VolleyballScoreTab(_props: VolleyballScoreTabProps): React.ReactElement {
+  const gs = useControlPanelStore(s => s.gameState)
+  const controlsLocked = useControlPanelStore(s => s.controlsLocked)
+  const setControlsLocked = useControlPanelStore(s => s.setControlsLocked)
+  const { home, away, volleyball } = gs
+  const [showResetModal, setShowResetModal] = useState(false)
+  const [relayState, setRelayState] = useState<RelayBuzzerState>(() => relayBuzzerService.getState())
+
+  useEffect(() => relayBuzzerService.subscribe(s => setRelayState(s)), [])
+
+  const handleQuickAddStartingSix = (team: Team): void => {
     const teamState = team === 'home' ? home : away
     for (let i = 1; i <= 6; i++) {
       const pl: Player = {
         id: `${team}-vb-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
         number: String(teamState.players.length + i),
         name: `Player ${teamState.players.length + i}`,
-        fouls: 0,
-        points: 0,
-        rebounds: 0,
-        assists: 0,
-        steals: 0,
-        blocks: 0,
-        fga: 0,
-        fgm: 0,
-        minutesPlayed: 0,
-        substitutions: [],
-        photoPath: null,
-        active: true,
-        fouledOut: false,
+        fouls: 0, points: 0, rebounds: 0, assists: 0, steals: 0, blocks: 0, fga: 0, fgm: 0,
+        minutesPlayed: 0, substitutions: [], photoPath: null, active: true, fouledOut: false,
       }
       sendCommand({ type: 'ADD_PLAYER', team, player: pl })
     }
   }
 
-  const handleActivateAllPlayers = (team: 'home' | 'away') => {
-    const list = team === 'home' ? home.players : away.players
-    list.slice(0, 6).forEach(p => {
-      if (!p.active) {
-        sendCommand({ type: 'TOGGLE_PLAYER_ACTIVE', team, playerId: p.id })
+  // Monitor 2 needs a roster: load a starting six for an empty team, and put six on court
+  useEffect(() => {
+    for (const team of ['home', 'away'] as const) {
+      const list = gs[team].players
+      if (list.length === 0) { handleQuickAddStartingSix(team); continue }
+      if (list.length > 0 && !list.some(p => p.active)) {
+        list.slice(0, 6).forEach(p => sendCommand({ type: 'TOGGLE_PLAYER_ACTIVE', team, playerId: p.id }))
       }
-    })
-  }
-
-  // Auto-initialize 6 default players if team has no players
-  useEffect(() => {
-    if (home.players.length === 0) {
-      handleQuickAddStartingSix('home')
-    }
-    if (away.players.length === 0) {
-      handleQuickAddStartingSix('away')
-    }
-  }, [home.players.length, away.players.length])
-
-  // Auto-activate first 6 players if none active
-  useEffect(() => {
-    if (home.players.length > 0 && home.players.filter(p => p.active).length === 0) {
-      handleActivateAllPlayers('home')
-    }
-    if (away.players.length > 0 && away.players.filter(p => p.active).length === 0) {
-      handleActivateAllPlayers('away')
     }
   }, [home.players, away.players])
 
-  const homeDisplayPlayers = home.players.filter(p => p.active).length > 0
-    ? home.players.filter(p => p.active)
-    : home.players
-  const awayDisplayPlayers = away.players.filter(p => p.active).length > 0
-    ? away.players.filter(p => p.active)
-    : away.players
-
   if (!volleyball) {
-    return <div style={{ padding: '20px', color: '#d0dce8' }}>Volleyball state not initialized</div>
+    return <div style={{ padding: '20px', color: '#cbd5e1' }}>Volleyball state not initialized</div>
   }
 
-  if (showBoxScore) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--cp-bg)', padding: '10px' }}>
-        <button
-          style={{
-            alignSelf: 'flex-start',
-            padding: '10px 20px',
-            background: 'var(--btn-ctrl)',
-            color: '#fff',
-            border: '2px solid var(--btn-ctrl-bdr)',
-            borderRadius: 'var(--r-md)',
-            fontSize: '1rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            marginBottom: '10px',
-          }}
-          onClick={() => setShowBoxScore(false)}
-        >
-          ← BACK TO SCORE PANEL
-        </button>
-        <div style={{ flex: 1, overflow: 'auto' }}>
-          <VolleyballBoxScore />
+  const { currentSet, setsWon, timeoutsUsed, servingTeam } = volleyball
+  const matchOver = gs.gamePhase === 'post-game'
+  // FIVB: 25 points (15 in set 5) with a 2-point lead
+  const setWonBy = volleyballSetWinner(volleyball.pointsCurrentSet, currentSet)
+
+  const handleNextSet = async (): Promise<void> => {
+    if (matchOver) return
+    if (!setWonBy) {
+      const { home: h, away: a } = volleyball.pointsCurrentSet
+      const ok = await uiConfirm(
+        `Set ${currentSet} is not finished yet (${h}-${a}). A set ends at ${volleyballSetTarget(currentSet)} points with a 2-point lead.\n\nFinish set ${currentSet} now anyway?`,
+        { title: 'Finish set early?', okText: 'Finish set', danger: true },
+      )
+      if (!ok) return
+    }
+    sendCommand({ type: 'ADVANCE_SET' })
+  }
+  const homeColor = home.config.color || '#3b82f6'
+  const awayColor = away.config.color || '#ef4444'
+  const relayOn = relayState.connected || relayState.bridgeConnected
+  const relayMode = relayBuzzerService.getConfig().polarity || relayBuzzerService.getConfig().wiringMode || 'NC'
+
+  // ── Header pieces ──
+  const teamHeader = (team: Team): React.ReactElement => {
+    const ts = gs[team]
+    const color = team === 'home' ? homeColor : awayColor
+    const toLeft = 2 - timeoutsUsed[team]
+    const info = (
+      <div style={{ textAlign: team === 'home' ? 'left' : 'right' }}>
+        <div style={{ fontSize: '1.55rem', color, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em', lineHeight: 1.1 }}>
+          {ts.config.name}
         </div>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', justifyContent: team === 'home' ? 'flex-start' : 'flex-end', marginTop: '3px' }}>
+          <span style={{ fontSize: '1.1rem', color: '#cbd5e1', fontWeight: 800 }}>
+            SETS: <strong style={{ color: '#fcd34d', fontSize: '1.3rem', fontWeight: 900 }}>{setsWon[team]}</strong>
+          </span>
+          <span style={{ fontSize: '1.1rem', color: '#cbd5e1', fontWeight: 800 }}>
+            TO: <strong style={{ color: '#fcd34d', fontSize: '1.3rem', fontWeight: 900 }}>{toLeft}</strong>
+          </span>
+          {servingTeam === team && (
+            <span style={{ fontSize: '0.78rem', fontWeight: 900, color: '#1c1203', background: C.amber, borderRadius: '5px', padding: '2px 8px', letterSpacing: '0.08em' }}>
+              🏐 SERVING
+            </span>
+          )}
+        </div>
+      </div>
+    )
+    const score = (
+      <div style={{ fontSize: '3.8rem', color: 'var(--led-red, #ef4444)', fontFamily: 'var(--font-led, "Cursed Timer ULiL", monospace)', fontWeight: 900, lineHeight: 0.9 }}>
+        {ts.score}
+      </div>
+    )
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: team === 'home' ? 'flex-start' : 'flex-end', gap: '16px' }}>
+        {team === 'home' ? <>{info}{score}</> : <>{score}{info}</>}
       </div>
     )
   }
 
-  const { currentSet, setsWon, timeoutsUsed, servingTeam } = volleyball
+  // ── Team side: same TeamScorePad as basketball (players & player stats are on Monitor 2) ──
+  const teamPad = (team: Team): React.ReactElement => {
+    const ts = gs[team]
+    const serving = servingTeam === team
+    return (
+      <TeamScorePad
+        side={team}
+        name={ts.config.name}
+        color={team === 'home' ? homeColor : awayColor}
+        sport="volleyball"
+        indicator={serving ? '🏐 SERVING' : undefined}
+        action={{
+          label: serving ? '🏐 SERVING' : (team === 'home' ? '◀ SET SERVE' : 'SET SERVE ▶'),
+          active: serving,
+          onClick: () => sendCommand({ type: 'SET_SERVING_TEAM', team: serving ? null : team }),
+          title: 'Toggle serve',
+        }}
+        timeout={{
+          remaining: 2 - timeoutsUsed[team],
+          onClick: () => sendCommand({ type: 'USE_VB_TIMEOUT', team }),
+          running: !!gs.timeout && gs.timeout.kind !== 'break' && gs.timeout.team === team,
+          onStop: () => sendCommand({ type: 'END_TIMEOUT' }),
+        }}
+      />
+    )
+  }
+
+  // ── Set history (centre) ──
+  const setScores = volleyball.setScores ?? []
+  const setChips = [1, 2, 3, 4, 5].map(n => {
+    const done = setScores.find(s => s.set === n)
+    const live = n === currentSet && !done
+    const h = done ? done.homeScore : live ? volleyball.pointsCurrentSet.home : null
+    const a = done ? done.awayScore : live ? volleyball.pointsCurrentSet.away : null
+    return { n, h, a, live, done: !!done }
+  })
 
   return (
     <div
       className="vb-score-tab"
       style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        minHeight: 0,
-        width: '100%',
-        background: 'var(--cp-bg)',
-        padding: '8px 12px 28px 12px',
-        gap: '8px',
-        boxSizing: 'border-box',
-        userSelect: 'none',
-        overflowY: 'auto',
-        overflowX: 'hidden',
-        scrollbarWidth: 'thin',
-        scrollbarColor: '#ffd700 #161b26',
+        display: 'flex', flexDirection: 'column', flex: 1, height: '100%', maxHeight: '100%', width: '100%',
+        background: C.bg, padding: '6px 8px', gap: '8px', boxSizing: 'border-box', userSelect: 'none',
+        overflow: 'hidden', position: 'relative', color: '#ffffff', pointerEvents: controlsLocked ? 'none' : 'auto',
       }}
     >
-      {/* ── TOP FITNESS EXCLUSIVE SPONSOR HEADER ── */}
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '36px', flexShrink: 0 }}>
-        <img
-          src={sponsorLogo}
-          alt="Fitness Exclusive"
-          style={{
-            maxHeight: '100%',
-            maxWidth: '380px',
-            objectFit: 'contain',
-            filter: 'drop-shadow(0 0 12px rgba(255,255,255,0.8)) drop-shadow(0 0 25px rgba(200,220,255,0.4))'
-          }}
-        />
-      </div>
-
-      {/* ── VOLLEYBALL SPORT LABEL (BELOW LOGO) ── */}
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '22px', flexShrink: 0, marginTop: '-6px' }}>
-        <div style={{ 
-          fontSize: '0.95rem', 
-          fontWeight: 900, 
-          color: '#ffaa00', 
-          letterSpacing: '0.15em', 
-          textTransform: 'uppercase',
-          textShadow: '0 0 10px rgba(255,170,0,0.5), 0 0 20px rgba(255,170,0,0.3)'
-        }}>
-          🏐 VOLLEYBALL
-        </div>
-      </div>
-
-      {/* ── TOP BANNER: HOME, SET & CLOCK, AWAY (Flex 0.8) ── */}
+      {/* ── TOP BANNER ── */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
-          gap: '14px',
-          padding: '8px 16px',
-          background: 'var(--cp-panel)',
-          borderRadius: '12px',
-          border: '2px solid var(--accent-orange)',
-          alignItems: 'center',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.5)',
-          flexShrink: 0,
+          display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '12px', padding: '6px 14px 8px', background: C.panel,
+          borderRadius: '10px', border: `1.5px solid ${C.panelBorder}`, borderBottom: '2.5px solid #334155', alignItems: 'center', flexShrink: 0,
         }}
       >
-        {/* Home Info */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-          <div style={{ fontSize: '1.25rem', color: home.config.color || '#1a4fd6', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {home.config.name}
-          </div>
-          <div style={{ fontSize: '3.6rem', color: 'var(--led-red)', fontFamily: 'var(--font-led)', fontWeight: 900, lineHeight: 1 }}>
-            {home.score}
-          </div>
-          <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-            Sets: <span style={{ color: 'var(--led-amber)', fontWeight: 900, fontSize: '1.15rem' }}>{setsWon.home}</span>
-          </div>
+        {teamHeader('home')}
+        <div
+          style={{
+            fontSize: '2.1rem', color: '#f59e0b', fontFamily: 'var(--font-led, "Cursed Timer ULiL", monospace)', fontWeight: 900,
+            background: '#07090e', padding: '4px 24px', borderRadius: '8px', border: '2px solid #f59e0b', lineHeight: 1.1, letterSpacing: '0.06em',
+          }}
+        >
+          SET {currentSet}
         </div>
+        {teamHeader('away')}
+      </div>
 
-        {/* Center: SET Badge */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      {/* ── MONITOR 2 TOOLBAR (same as basketball) ── */}
+      <div
+        style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#111723',
+          border: `1px solid ${C.muted}`, borderRadius: '8px', padding: '4px 12px', flexShrink: 0, gap: '10px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <button
+            onClick={openMonitor2}
+            style={{ padding: '4px 12px', background: C.neutral, color: C.text, border: `1.5px solid ${C.neutralBorder}`, borderRadius: '6px', fontSize: '0.82rem', fontWeight: 800, cursor: 'pointer', touchAction: 'manipulation' }}
+            title="Open Player Stats Window on Monitor 2"
+          >
+            📊 Open Stats Window (Monitor 2)
+          </button>
+          <span style={{ fontSize: '0.78rem', color: C.sub, fontWeight: 600 }}>
+            🖥️ <strong>Monitor 1:</strong> Score, Serve & Sets | 🖥️ <strong>Monitor 2:</strong> Player Stats & Box Score
+          </span>
+        </div>
+      </div>
+
+      {/* ── MAIN 3-COLUMN AREA ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr 1fr', gap: '12px', flex: '1 1 0', minHeight: 0, overflow: 'hidden' }}>
+        {teamPad('home')}
+
+        {/* ══ CENTRE CONSOLE ══ */}
+        <div
+          style={{
+            background: C.panel, padding: '10px', borderRadius: '12px', border: `1.5px solid ${C.panelBorder}`,
+            display: 'flex', flexDirection: 'column', gap: GAP, overflow: 'hidden', minHeight: 0,
+          }}
+        >
+          {/* Set scores */}
+          <div style={{ flex: '1.1 1 0', minHeight: '96px', background: '#0d121b', border: `1px solid ${C.muted}`, borderRadius: '10px', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 800, color: C.sub, letterSpacing: '0.1em' }}>
+              <span>SCORE PER SET</span>
+              <span>BEST OF 5</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px', flex: 1, minHeight: 0 }}>
+              {setChips.map(s => (
+                <div
+                  key={s.n}
+                  style={{
+                    borderRadius: '8px',
+                    border: s.live ? '2px solid #f59e0b' : `1px solid ${C.neutralBorder}`,
+                    background: s.done ? C.neutral : 'transparent',
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px',
+                    opacity: s.h === null ? 0.45 : 1,
+                  }}
+                >
+                  <span style={{ fontSize: '0.68rem', fontWeight: 800, color: s.live ? '#fcd34d' : C.sub }}>SET {s.n}</span>
+                  <span style={{ fontSize: '1.05rem', fontWeight: 900, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
+                    {s.h === null ? '–' : `${s.h}-${s.a}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Set / court controls */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)', gap: GAP, flex: '3 1 0', minHeight: 0 }}>
+            <Pad
+              tone={setWonBy && !matchOver ? 'amber' : 'green'}
+              size="lg"
+              disabled={matchOver}
+              onClick={() => { void handleNextSet() }}
+              title={setWonBy ? `Set ${currentSet} won — finish it` : 'Advance to the next set'}
+              style={{ gridColumn: 'span 2', ...(setWonBy && !matchOver ? { animation: 'vb-set-won 1.1s ease-in-out infinite' } : null) }}
+            >
+              <span>{matchOver ? '🏆 MATCH OVER' : setWonBy ? `✓ SET ${currentSet} WON` : '⏭ NEXT SET'}</span>
+              <Small>
+                {matchOver
+                  ? `SETS ${setsWon.home}-${setsWon.away}`
+                  : setWonBy
+                    ? `${gs[setWonBy].config.name} — TAP TO FINISH SET`
+                    : `FINISH SET ${currentSet} · TO ${volleyballSetTarget(currentSet)}`}
+              </Small>
+            </Pad>
+            <Pad onClick={() => sendCommand({ type: 'SWITCH_SIDES' })} title="Switch team sides">⇄ SWITCH</Pad>
+
+            <Pad tone={controlsLocked ? 'red' : 'neutral'} onClick={() => setControlsLocked(true)} title="Lock the control panel (password required to unlock)">
+              {controlsLocked ? '🔒 LOCKED' : '🔒 LOCK'}
+            </Pad>
+            <Pad onClick={() => sendCommand({ type: 'UNDO' })} title="Undo last action">↶ UNDO</Pad>
+            <Pad onClick={openBoxScoreOnMonitor2} title="Open the Box Score on Monitor 2" size="sm">📋 BOX SCORE</Pad>
+
+            <Pad onClick={() => window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'OPEN_SCOREBOARD' })} title="Open scoreboard TV display">📺 TV</Pad>
+            <Pad onClick={openMonitor2} title="Open Monitor 2" size="sm">🖥 MONITOR 2</Pad>
+            <Pad tone="red" onClick={() => setShowResetModal(true)} title="Reset volleyball match scores">🔄 RESET</Pad>
+          </div>
+
+          {/* Relay & buzzer */}
           <div
             style={{
-              fontSize: '2.5rem',
-              color: 'var(--led-amber)',
-              fontFamily: 'var(--font-led)',
-              fontWeight: 900,
-              background: 'var(--cp-led-bg)',
-              padding: '4px 22px',
-              borderRadius: '8px',
-              border: '2px solid var(--accent-orange)',
-              lineHeight: 1.1,
-              boxShadow: '0 0 15px rgba(255,170,0,0.3)',
+              display: 'grid', gridTemplateColumns: 'auto 1fr 1fr 1.2fr', alignItems: 'center', gap: '10px', padding: '6px 8px',
+              flex: '0 0 auto', height: '52px', boxSizing: 'border-box',
+              background: relayState.isBuzzing ? 'rgba(179, 58, 58, 0.25)' : 'rgba(255,255,255,0.04)',
+              borderRadius: '8px', border: relayState.isBuzzing ? '1px solid #b33a3a' : '1px solid rgba(255,255,255,0.08)',
             }}
           >
-            SET {currentSet}
-          </div>
-        </div>
-
-        {/* Away Info */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-          <div style={{ fontSize: '1.25rem', color: away.config.color || '#c0392b', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {away.config.name}
-          </div>
-          <div style={{ fontSize: '3.6rem', color: 'var(--led-red)', fontFamily: 'var(--font-led)', fontWeight: 900, lineHeight: 1 }}>
-            {away.score}
-          </div>
-          <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-            Sets: <span style={{ color: 'var(--led-amber)', fontWeight: 900, fontSize: '1.15rem' }}>{setsWon.away}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── ROW 2: PLAYER SELECTION & STATS ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', flex: '1 1 auto', minHeight: '340px' }}>
-        {/* Home Players */}
-        <div style={{
-          background: 'var(--cp-panel)',
-          padding: '12px 14px',
-          borderRadius: '12px',
-          border: '2px solid #2a3a50',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          minHeight: '320px',
-          WebkitOverflowScrolling: 'touch',
-          scrollbarWidth: 'thin',
-          scrollbarColor: '#ffd700 #161b26',
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '1.15rem', fontWeight: 900, color: 'var(--led-amber)', letterSpacing: '0.08em' }}>🏐 HOME PLAYERS</span>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-              {home.players.filter(p => p.active).length} Active on Court
-            </span>
-          </div>
-
-          <div style={{
-            flex: selectedPlayer?.team === 'home' ? '0 0 auto' : 1,
-            maxHeight: selectedPlayer?.team === 'home' ? '190px' : 'none',
-            minHeight: selectedPlayer?.team === 'home' ? '130px' : '200px',
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            WebkitOverflowScrolling: 'touch',
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#ffd700 #1a2030',
-            paddingRight: '2px',
-          }}>
-            {homeDisplayPlayers.map(p => (
-              <button
-                key={p.id}
-                onClick={() => setSelectedPlayer(selectedPlayer?.id === p.id ? null : { team: 'home', id: p.id })}
-                style={{
-                  padding: '12px 14px',
-                  minHeight: '58px',
-                  background: selectedPlayer?.id === p.id ? 'var(--btn-amber)' : 'var(--btn-ctrl)',
-                  color: p.fouledOut ? '#888' : '#fff',
-                  border: selectedPlayer?.id === p.id ? '2.5px solid var(--accent-gold)' : '1.5px solid var(--btn-ctrl-bdr)',
-                  borderRadius: '12px',
-                  fontSize: '1.15rem',
-                  fontWeight: 800,
-                  cursor: p.fouledOut ? 'not-allowed' : 'pointer',
-                  textAlign: 'left',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  opacity: p.fouledOut ? 0.5 : 1,
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  flexShrink: 0,
-                  boxShadow: selectedPlayer?.id === p.id ? '0 0 16px rgba(255,215,0,0.45)' : 'none',
-                }}
-                disabled={p.fouledOut}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{
-                    background: 'rgba(255, 215, 0, 0.22)',
-                    color: '#ffd700',
-                    border: '1.5px solid rgba(255, 215, 0, 0.6)',
-                    borderRadius: '8px',
-                    padding: '4px 10px',
-                    fontSize: '1.28rem',
-                    fontWeight: 900,
-                    minWidth: '38px',
-                    textAlign: 'center',
-                  }}>
-                    #{p.number}
-                  </span>
-                  <span style={{ fontSize: '1.18rem', fontWeight: 900, letterSpacing: '0.02em' }}>{p.name} {p.fouledOut && '❌'}</span>
-                </div>
-                <div style={{
-                  fontSize: '1rem',
-                  fontWeight: 900,
-                  padding: '5px 12px',
-                  borderRadius: '8px',
-                  background: 'rgba(0,0,0,0.55)',
-                  color: p.fouls >= 4 ? '#ff6b6b' : p.fouls >= 3 ? '#ffaa44' : '#4ade80',
-                  display: 'flex',
-                  gap: '8px',
-                }}>
-                  <span>{p.points} PTS</span>
-                  <span style={{ opacity: 0.4 }}>|</span>
-                  <span>{p.fouls} FL</span>
-                </div>
-              </button>
-            ))}
-
-            {homeDisplayPlayers.length === 0 && (
-              <div style={{
-                padding: '20px 14px',
-                background: 'rgba(0,0,0,0.3)',
-                borderRadius: '8px',
-                border: '1px dashed #3a4866',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '10px',
-                textAlign: 'center',
-              }}>
-                <div style={{ color: 'var(--text-muted)', fontSize: '0.95rem', fontWeight: 700 }}>
-                  {home.players.length === 0 ? 'No players added yet for Home' : 'Players exist but none are active'}
-                </div>
-                {home.players.length === 0 ? (
-                  <button
-                    onClick={() => handleQuickAddStartingSix('home')}
-                    style={{
-                      padding: '8px 20px',
-                      background: 'linear-gradient(180deg, #d97706 0%, #b45309 100%)',
-                      color: '#fff',
-                      border: '1px solid #fbbf24',
-                      borderRadius: '8px',
-                      fontWeight: 900,
-                      fontSize: '0.95rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    + Quick Load Starting 6
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => handleActivateAllPlayers('home')}
-                    style={{
-                      padding: '8px 20px',
-                      background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                      color: '#fff',
-                      border: '1px solid #34d399',
-                      borderRadius: '8px',
-                      fontWeight: 900,
-                      fontSize: '0.95rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    + Activate 6 Players
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Foul & Stats Buttons for Selected HOME Player */}
-          {selectedPlayer?.team === 'home' && (
-            <div style={{
-              borderTop: '2px solid #334466',
-              padding: '10px 12px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              flexShrink: 0,
-              background: 'rgba(10, 20, 35, 0.98)',
-              borderRadius: '10px',
-              border: '1.5px solid #334466',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ background: 'var(--led-amber)', color: '#000', padding: '2px 8px', borderRadius: '5px', fontWeight: 900, fontSize: '0.95rem' }}>
-                    #{home.players.find(p => p.id === selectedPlayer.id)?.number}
-                  </span>
-                  <span style={{ fontSize: '1.1rem', color: '#fff', fontWeight: 900 }}>
-                    {home.players.find(p => p.id === selectedPlayer.id)?.name}
-                  </span>
-                  <span style={{ fontSize: '0.88rem', color: '#aaa', fontWeight: 700 }}>
-                    ({home.players.find(p => p.id === selectedPlayer.id)?.points || 0}pts · {home.players.find(p => p.id === selectedPlayer.id)?.fouls || 0}fl · {home.players.find(p => p.id === selectedPlayer.id)?.rebounds || 0}dig · {home.players.find(p => p.id === selectedPlayer.id)?.assists || 0}ace · {home.players.find(p => p.id === selectedPlayer.id)?.blocks || 0}blk)
-                  </span>
-                </div>
-                <button
-                  style={{ padding: '8px 16px', minHeight: '44px', background: '#4a5568', color: '#fff', border: '1px solid #718096', borderRadius: '8px', fontSize: '0.95rem', fontWeight: 800, cursor: 'pointer', flexShrink: 0, touchAction: 'manipulation' }}
-                  onClick={() => setSelectedPlayer(null)}
-                >
-                  ✕ Close
-                </button>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #ff6b6b 0%, #e53e3e 100%)', color: '#fff', border: '1px solid #ff4444', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_FOUL', team: 'home', playerId: selectedPlayer.id })}
-                >
-                  +FOUL
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: '#374151', color: '#fca5a5', border: '1px solid #4b5563', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'SUBTRACT_PLAYER_FOUL', team: 'home', playerId: selectedPlayer.id })}
-                  disabled={home.players.find(p => p.id === selectedPlayer.id)?.fouls === 0}
-                >
-                  −FOUL
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%)', color: '#fff', border: '1px solid #45a049', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'home', playerId: selectedPlayer.id, stat: 'blocks' })}
-                >
-                  🛡 BLK
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #2196F3 0%, #1565c0 100%)', color: '#fff', border: '1px solid #1976D2', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'home', playerId: selectedPlayer.id, stat: 'assists' })}
-                >
-                  🏐 ACE
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #FF9800 0%, #e65100 100%)', color: '#fff', border: '1px solid #F57C00', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'home', playerId: selectedPlayer.id, stat: 'rebounds' })}
-                >
-                  ⛏ DIG
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #9C27B0 0%, #6a1b9a 100%)', color: '#fff', border: '1px solid #7B1FA2', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'home', playerId: selectedPlayer.id, stat: 'steals' })}
-                >
-                  🤝 AST
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)', color: '#fff', border: '1px solid #34d399', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_POINTS', team: 'home', playerId: selectedPlayer.id, points: 1 })}
-                >
-                  +1 PT
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Away Players */}
-        <div style={{
-          background: 'var(--cp-panel)',
-          padding: '12px 14px',
-          borderRadius: '12px',
-          border: '2px solid #2a3a50',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          minHeight: '320px',
-          WebkitOverflowScrolling: 'touch',
-          scrollbarWidth: 'thin',
-          scrollbarColor: '#ffd700 #161b26',
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '1.15rem', fontWeight: 900, color: 'var(--led-amber)', letterSpacing: '0.08em' }}>🏐 AWAY PLAYERS</span>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-              {away.players.filter(p => p.active).length} Active on Court
-            </span>
-          </div>
-
-          <div style={{
-            flex: selectedPlayer?.team === 'away' ? '0 0 auto' : 1,
-            maxHeight: selectedPlayer?.team === 'away' ? '190px' : 'none',
-            minHeight: selectedPlayer?.team === 'away' ? '130px' : '200px',
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            WebkitOverflowScrolling: 'touch',
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#ffd700 #1a2030',
-            paddingRight: '2px',
-          }}>
-            {awayDisplayPlayers.map(p => (
-              <button
-                key={p.id}
-                onClick={() => setSelectedPlayer(selectedPlayer?.id === p.id ? null : { team: 'away', id: p.id })}
-                style={{
-                  padding: '12px 14px',
-                  minHeight: '58px',
-                  background: selectedPlayer?.id === p.id ? 'var(--btn-amber)' : 'var(--btn-ctrl)',
-                  color: p.fouledOut ? '#888' : '#fff',
-                  border: selectedPlayer?.id === p.id ? '2.5px solid var(--accent-gold)' : '1.5px solid var(--btn-ctrl-bdr)',
-                  borderRadius: '12px',
-                  fontSize: '1.15rem',
-                  fontWeight: 800,
-                  cursor: p.fouledOut ? 'not-allowed' : 'pointer',
-                  textAlign: 'left',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  opacity: p.fouledOut ? 0.5 : 1,
-                  touchAction: 'manipulation',
-                  userSelect: 'none',
-                  flexShrink: 0,
-                  boxShadow: selectedPlayer?.id === p.id ? '0 0 16px rgba(255,215,0,0.45)' : 'none',
-                }}
-                disabled={p.fouledOut}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{
-                    background: 'rgba(255, 215, 0, 0.22)',
-                    color: '#ffd700',
-                    border: '1.5px solid rgba(255, 215, 0, 0.6)',
-                    borderRadius: '8px',
-                    padding: '4px 10px',
-                    fontSize: '1.28rem',
-                    fontWeight: 900,
-                    minWidth: '38px',
-                    textAlign: 'center',
-                  }}>
-                    #{p.number}
-                  </span>
-                  <span style={{ fontSize: '1.18rem', fontWeight: 900, letterSpacing: '0.02em' }}>{p.name} {p.fouledOut && '❌'}</span>
-                </div>
-                <div style={{
-                  fontSize: '1rem',
-                  fontWeight: 900,
-                  padding: '5px 12px',
-                  borderRadius: '8px',
-                  background: 'rgba(0,0,0,0.55)',
-                  color: p.fouls >= 4 ? '#ff6b6b' : p.fouls >= 3 ? '#ffaa44' : '#4ade80',
-                  display: 'flex',
-                  gap: '8px',
-                }}>
-                  <span>{p.points} PTS</span>
-                  <span style={{ opacity: 0.4 }}>|</span>
-                  <span>{p.fouls} FL</span>
-                </div>
-              </button>
-            ))}
-
-            {awayDisplayPlayers.length === 0 && (
-              <div style={{
-                padding: '20px 14px',
-                background: 'rgba(0,0,0,0.3)',
-                borderRadius: '8px',
-                border: '1px dashed #3a4866',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '10px',
-                textAlign: 'center',
-              }}>
-                <div style={{ color: 'var(--text-muted)', fontSize: '0.95rem', fontWeight: 700 }}>
-                  {away.players.length === 0 ? 'No players added yet for Away' : 'Players exist but none are active'}
-                </div>
-                {away.players.length === 0 ? (
-                  <button
-                    onClick={() => handleQuickAddStartingSix('away')}
-                    style={{
-                      padding: '8px 20px',
-                      background: 'linear-gradient(180deg, #d97706 0%, #b45309 100%)',
-                      color: '#fff',
-                      border: '1px solid #fbbf24',
-                      borderRadius: '8px',
-                      fontWeight: 900,
-                      fontSize: '0.95rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    + Quick Load Starting 6
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => handleActivateAllPlayers('away')}
-                    style={{
-                      padding: '8px 20px',
-                      background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                      color: '#fff',
-                      border: '1px solid #34d399',
-                      borderRadius: '8px',
-                      fontWeight: 900,
-                      fontSize: '0.95rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    + Activate 6 Players
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Foul & Stats Buttons for Selected AWAY Player */}
-          {selectedPlayer?.team === 'away' && (
-            <div style={{
-              borderTop: '2px solid #334466',
-              padding: '10px 12px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              flexShrink: 0,
-              background: 'rgba(10, 20, 35, 0.98)',
-              borderRadius: '10px',
-              border: '1.5px solid #334466',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ background: 'var(--led-amber)', color: '#000', padding: '2px 8px', borderRadius: '5px', fontWeight: 900, fontSize: '0.95rem' }}>
-                    #{away.players.find(p => p.id === selectedPlayer.id)?.number}
-                  </span>
-                  <span style={{ fontSize: '1.1rem', color: '#fff', fontWeight: 900 }}>
-                    {away.players.find(p => p.id === selectedPlayer.id)?.name}
-                  </span>
-                  <span style={{ fontSize: '0.88rem', color: '#aaa', fontWeight: 700 }}>
-                    ({away.players.find(p => p.id === selectedPlayer.id)?.points || 0}pts · {away.players.find(p => p.id === selectedPlayer.id)?.fouls || 0}fl · {away.players.find(p => p.id === selectedPlayer.id)?.rebounds || 0}dig · {away.players.find(p => p.id === selectedPlayer.id)?.assists || 0}ace · {away.players.find(p => p.id === selectedPlayer.id)?.blocks || 0}blk)
-                  </span>
-                </div>
-                <button
-                  style={{ padding: '8px 16px', minHeight: '44px', background: '#4a5568', color: '#fff', border: '1px solid #718096', borderRadius: '8px', fontSize: '0.95rem', fontWeight: 800, cursor: 'pointer', flexShrink: 0, touchAction: 'manipulation' }}
-                  onClick={() => setSelectedPlayer(null)}
-                >
-                  ✕ Close
-                </button>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #ff6b6b 0%, #e53e3e 100%)', color: '#fff', border: '1px solid #ff4444', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_FOUL', team: 'away', playerId: selectedPlayer.id })}
-                >
-                  +FOUL
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: '#374151', color: '#fca5a5', border: '1px solid #4b5563', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'SUBTRACT_PLAYER_FOUL', team: 'away', playerId: selectedPlayer.id })}
-                  disabled={away.players.find(p => p.id === selectedPlayer.id)?.fouls === 0}
-                >
-                  −FOUL
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #4CAF50 0%, #2e7d32 100%)', color: '#fff', border: '1px solid #45a049', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'away', playerId: selectedPlayer.id, stat: 'blocks' })}
-                >
-                  🛡 BLK
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #2196F3 0%, #1565c0 100%)', color: '#fff', border: '1px solid #1976D2', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'away', playerId: selectedPlayer.id, stat: 'assists' })}
-                >
-                  🏐 ACE
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #FF9800 0%, #e65100 100%)', color: '#fff', border: '1px solid #F57C00', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'away', playerId: selectedPlayer.id, stat: 'rebounds' })}
-                >
-                  ⛏ DIG
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #9C27B0 0%, #6a1b9a 100%)', color: '#fff', border: '1px solid #7B1FA2', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_STAT', team: 'away', playerId: selectedPlayer.id, stat: 'steals' })}
-                >
-                  🤝 AST
-                </button>
-                <button
-                  style={{ padding: '6px 2px', height: '50px', minHeight: '50px', background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)', color: '#fff', border: '1px solid #34d399', borderRadius: '8px', fontSize: '0.96rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                  onClick={() => sendCommand({ type: 'ADD_PLAYER_POINTS', team: 'away', playerId: selectedPlayer.id, points: 1 })}
-                >
-                  +1 PT
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── ROW 3: TOUCH SCORE CONTROLS (+ / -) & SERVING ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', flexShrink: 0 }}>
-        {/* Home Controls Box */}
-        <div style={{ background: 'var(--cp-panel)', padding: '10px 12px', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '10px', border: '2px solid #2a3a50', boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}>
-          <button
-            className="vb-btn vb-btn--serve"
-            style={{
-              height: '52px',
-              minHeight: '52px',
-              padding: '0 12px',
-              background: servingTeam === 'home' ? 'linear-gradient(180deg, #f59e0b 0%, #b45309 100%)' : 'var(--btn-ctrl)',
-              color: '#fff',
-              border: servingTeam === 'home' ? '2.5px solid var(--accent-gold)' : '2px solid var(--btn-ctrl-bdr)',
-              borderRadius: '10px',
-              fontSize: '1.15rem',
-              fontWeight: 900,
-              cursor: 'pointer',
-              touchAction: 'manipulation',
-              boxShadow: servingTeam === 'home' ? '0 0 18px rgba(255,170,0,0.5)' : 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-            }}
-            onClick={() => sendCommand({ type: 'SET_SERVING_TEAM', team: servingTeam === 'home' ? null : 'home' })}
-          >
-            ◀ {servingTeam === 'home' ? 'SERVE ON (TAP TO TOGGLE)' : 'HOME SERVE'}
-          </button>
-
-          <div style={{ display: 'flex', gap: '10px', height: '58px' }}>
-            <button
-              className="vb-btn vb-btn--score"
-              style={{
-                flex: 1,
-                height: '58px',
-                minHeight: '58px',
-                padding: '0 14px',
-                background: 'linear-gradient(180deg, #16a34a 0%, #15803d 100%)',
-                color: '#fff',
-                border: '2px solid #22c55e',
-                borderRadius: '10px',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '10px',
-                touchAction: 'manipulation',
-                boxShadow: '0 4px 14px rgba(22, 163, 74, 0.4)',
-              }}
-              onClick={() => {
-                if (selectedPlayer && selectedPlayer.team === 'home') {
-                  sendCommand({ type: 'ADD_PLAYER_POINTS', team: 'home', playerId: selectedPlayer.id, points: 1 })
-                } else {
-                  sendCommand({ type: 'ADD_VB_POINT', team: 'home' })
-                }
-              }}
-            >
-              <span style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1 }}>+</span>
-              <span style={{ fontSize: '1.15rem', fontWeight: 900, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
-                {selectedPlayer?.team === 'home' ? 'POINT ' + home.players.find(p => p.id === selectedPlayer.id)?.name?.split(' ')[0] : 'POINT HOME'}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '0 4px', whiteSpace: 'nowrap' }}>
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: relayOn ? '#1f7a57' : '#64748b', flexShrink: 0 }} />
+              <span style={{ color: relayState.isBuzzing ? C.redText : '#cbd5e1', fontWeight: 800, fontSize: '0.76rem' }}>
+                {relayState.isBuzzing ? 'BUZZING' : relayOn ? 'Relay OK' : 'Standby'}
               </span>
-            </button>
-            <button
-              className="vb-btn vb-btn--subtract"
-              style={{
-                flex: 1,
-                height: '58px',
-                minHeight: '58px',
-                padding: '0 14px',
-                background: 'linear-gradient(180deg, #dc2626 0%, #991b1b 100%)',
-                color: '#fff',
-                border: '2px solid #ef4444',
-                borderRadius: '10px',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '10px',
-                touchAction: 'manipulation',
-                boxShadow: '0 4px 14px rgba(220, 38, 38, 0.4)',
-              }}
-              onClick={() => {
-                if (selectedPlayer && selectedPlayer.team === 'home') {
-                  const p = home.players.find(x => x.id === selectedPlayer.id)
-                  if (p && p.points > 0) {
-                    sendCommand({ type: 'SUBTRACT_PLAYER_STAT', team: 'home', playerId: selectedPlayer.id, stat: 'points' })
-                  }
-                }
-                sendCommand({ type: 'SUBTRACT_VB_POINT', team: 'home' })
-              }}
-              disabled={home.score <= 0}
-              title="Minus Point Home"
+            </div>
+            <Pad
+              size="sm"
+              onClick={() => { (relayOn ? relayBuzzerService.disconnect() : relayBuzzerService.connect()).catch(() => {}) }}
+              style={relayOn ? { background: '#1f7a57', border: '1.5px solid #34d399', color: '#fff' } : undefined}
             >
-              <span style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1 }}>−</span>
-              <span style={{ fontSize: '1.15rem', fontWeight: 900, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>MINUS</span>
-            </button>
+              {relayOn ? '🔌 DISCONN' : '🔌 USB'}
+            </Pad>
+            <Pad
+              size="sm"
+              onClick={() => {
+                const next = relayMode === 'NC' ? 'NO' : 'NC'
+                relayBuzzerService.saveConfig({ wiringMode: next, polarity: next })
+              }}
+              title="Toggle relay polarity (Normally Closed / Normally Open)"
+            >
+              MODE: {relayMode}
+            </Pad>
+            <Pad size="sm" tone="amber" onClick={() => relayBuzzerService.triggerManual(1500)}>⚡ BUZZER</Pad>
           </div>
         </div>
 
-        {/* Away Controls Box */}
-        <div style={{ background: 'var(--cp-panel)', padding: '10px 12px', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '10px', border: '2px solid #2a3a50', boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}>
-          <button
-            className="vb-btn vb-btn--serve"
-            style={{
-              height: '52px',
-              minHeight: '52px',
-              padding: '0 12px',
-              background: servingTeam === 'away' ? 'linear-gradient(180deg, #f59e0b 0%, #b45309 100%)' : 'var(--btn-ctrl)',
-              color: '#fff',
-              border: servingTeam === 'away' ? '2.5px solid var(--accent-gold)' : '2px solid var(--btn-ctrl-bdr)',
-              borderRadius: '10px',
-              fontSize: '1.15rem',
-              fontWeight: 900,
-              cursor: 'pointer',
-              touchAction: 'manipulation',
-              boxShadow: servingTeam === 'away' ? '0 0 18px rgba(255,170,0,0.5)' : 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-            }}
-            onClick={() => sendCommand({ type: 'SET_SERVING_TEAM', team: servingTeam === 'away' ? null : 'away' })}
-          >
-            {servingTeam === 'away' ? 'SERVE ON (TAP TO TOGGLE)' : 'AWAY SERVE'} ▶
-          </button>
-
-          <div style={{ display: 'flex', gap: '10px', height: '58px' }}>
-            <button
-              className="vb-btn vb-btn--score"
-              style={{
-                flex: 1,
-                height: '58px',
-                minHeight: '58px',
-                padding: '0 14px',
-                background: 'linear-gradient(180deg, #16a34a 0%, #15803d 100%)',
-                color: '#fff',
-                border: '2px solid #22c55e',
-                borderRadius: '10px',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '10px',
-                touchAction: 'manipulation',
-                boxShadow: '0 4px 14px rgba(22, 163, 74, 0.4)',
-              }}
-              onClick={() => {
-                if (selectedPlayer && selectedPlayer.team === 'away') {
-                  sendCommand({ type: 'ADD_PLAYER_POINTS', team: 'away', playerId: selectedPlayer.id, points: 1 })
-                } else {
-                  sendCommand({ type: 'ADD_VB_POINT', team: 'away' })
-                }
-              }}
-            >
-              <span style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1 }}>+</span>
-              <span style={{ fontSize: '1.15rem', fontWeight: 900, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
-                {selectedPlayer?.team === 'away' ? 'POINT ' + away.players.find(p => p.id === selectedPlayer.id)?.name?.split(' ')[0] : 'POINT AWAY'}
-              </span>
-            </button>
-            <button
-              className="vb-btn vb-btn--subtract"
-              style={{
-                flex: 1,
-                height: '58px',
-                minHeight: '58px',
-                padding: '0 14px',
-                background: 'linear-gradient(180deg, #dc2626 0%, #991b1b 100%)',
-                color: '#fff',
-                border: '2px solid #ef4444',
-                borderRadius: '10px',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '10px',
-                touchAction: 'manipulation',
-                boxShadow: '0 4px 14px rgba(220, 38, 38, 0.4)',
-              }}
-              onClick={() => {
-                if (selectedPlayer && selectedPlayer.team === 'away') {
-                  const p = away.players.find(x => x.id === selectedPlayer.id)
-                  if (p && p.points > 0) {
-                    sendCommand({ type: 'SUBTRACT_PLAYER_STAT', team: 'away', playerId: selectedPlayer.id, stat: 'points' })
-                  }
-                }
-                sendCommand({ type: 'SUBTRACT_VB_POINT', team: 'away' })
-              }}
-              disabled={away.score <= 0}
-              title="Minus Point Away"
-            >
-              <span style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1 }}>−</span>
-              <span style={{ fontSize: '1.15rem', fontWeight: 900, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>MINUS</span>
-            </button>
-          </div>
-        </div>
+        {teamPad('away')}
       </div>
 
-      {/* ── ROW 4: TOUCH TIMEOUTS ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', flexShrink: 0 }}>
-        {/* Home Timeout */}
-        <button
-          className="vb-btn vb-btn--timeout"
-          style={{
-            height: '54px',
-            minHeight: '54px',
-            padding: '8px 14px',
-            background: timeoutsUsed.home >= 2 ? '#222630' : 'linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%)',
-            color: '#fff',
-            border: timeoutsUsed.home >= 2 ? '2px solid #444b5a' : '2px solid #a78bfa',
-            borderRadius: '10px',
-            fontSize: '1.12rem',
-            fontWeight: 900,
-            cursor: timeoutsUsed.home >= 2 ? 'not-allowed' : 'pointer',
-            touchAction: 'manipulation',
-            textTransform: 'uppercase',
-            boxShadow: timeoutsUsed.home >= 2 ? 'none' : '0 4px 14px rgba(124, 58, 237, 0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-          }}
-          onClick={() => sendCommand({ type: 'USE_VB_TIMEOUT', team: 'home' })}
-          disabled={timeoutsUsed.home >= 2}
-        >
-          ⏱️ HOME TIMEOUT ({2 - timeoutsUsed.home} LEFT)
-        </button>
-
-        {/* Away Timeout */}
-        <button
-          className="vb-btn vb-btn--timeout"
-          style={{
-            height: '54px',
-            minHeight: '54px',
-            padding: '8px 14px',
-            background: timeoutsUsed.away >= 2 ? '#222630' : 'linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%)',
-            color: '#fff',
-            border: timeoutsUsed.away >= 2 ? '2px solid #444b5a' : '2px solid #a78bfa',
-            borderRadius: '10px',
-            fontSize: '1.12rem',
-            fontWeight: 900,
-            cursor: timeoutsUsed.away >= 2 ? 'not-allowed' : 'pointer',
-            touchAction: 'manipulation',
-            textTransform: 'uppercase',
-            boxShadow: timeoutsUsed.away >= 2 ? 'none' : '0 4px 14px rgba(124, 58, 237, 0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-          }}
-          onClick={() => sendCommand({ type: 'USE_VB_TIMEOUT', team: 'away' })}
-          disabled={timeoutsUsed.away >= 2}
-        >
-          ⏱️ AWAY TIMEOUT ({2 - timeoutsUsed.away} LEFT)
-        </button>
-      </div>
-
-      {/* ── ROW 5: TOUCH ACTION CONTROLS ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '10px', flexShrink: 0 }}>
-        <button
-          className="vb-btn vb-btn--advance"
-          style={{ height: '54px', minHeight: '54px', padding: '6px 4px', background: 'linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%)', color: '#fff', border: '2px solid #a78bfa', borderRadius: '10px', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer', touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' }}
-          onClick={() => sendCommand({ type: 'ADVANCE_SET' })}
-        >
-          ⏭ NEXT SET
-        </button>
-
-        <button
-          className="vb-btn vb-btn--switch"
-          style={{ height: '54px', minHeight: '54px', padding: '6px 4px', background: 'linear-gradient(180deg, #ea580c 0%, #c2410c 100%)', color: '#fff', border: '2px solid #fb923c', borderRadius: '10px', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer', touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' }}
-          onClick={() => sendCommand({ type: 'SWITCH_SIDES' })}
-        >
-          ⇄ SWITCH
-        </button>
-
-        <button
-          className="vb-btn"
-          style={{ height: '54px', minHeight: '54px', padding: '6px 4px', background: '#1e293b', color: '#f1f5f9', border: '2px solid #475569', borderRadius: '10px', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer', touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' }}
-          onClick={() => sendCommand({ type: 'UNDO' })}
-        >
-          ↶ UNDO
-        </button>
-
-        <button
-          className="vb-btn"
-          style={{ height: '54px', minHeight: '54px', padding: '6px 4px', background: '#2d3748', color: '#fff', border: '2px solid #4a5568', borderRadius: '10px', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer', touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' }}
-          onClick={() => setShowBoxScore(true)}
-          title="View Player Statistics Box Score"
-        >
-          📊 STATS
-        </button>
-
-        <button
-          className="vb-btn"
-          style={{ height: '54px', minHeight: '54px', padding: '6px 4px', background: '#2d3748', color: '#fff', border: '2px solid #4a5568', borderRadius: '10px', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer', touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' }}
-          onClick={() => window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'OPEN_SCOREBOARD' })}
-          title="Open Scoreboard TV Display"
-        >
-          📺 TV
-        </button>
-
-        <button
-          className="vb-btn"
-          style={{ height: '54px', minHeight: '54px', padding: '6px 4px', background: 'linear-gradient(180deg, #dc2626 0%, #991b1b 100%)', color: '#fff', border: '2px solid #ef4444', borderRadius: '10px', fontSize: '1.05rem', fontWeight: 900, cursor: 'pointer', touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' }}
-          onClick={() => setShowResetModal(true)}
-        >
-          🔄 RESET
-        </button>
-      </div>
-
-      {/* ── RESET VOLLEYBALL CONFIRMATION MODAL ── */}
+      {/* ── RESET CONFIRMATION ── */}
       {showResetModal && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="vb-reset-title"
           style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 99999,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
+            position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0, 0, 0, 0.8)', backdropFilter: 'blur(8px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', pointerEvents: 'auto',
           }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowResetModal(false)
-          }}
+          onClick={e => { if (e.target === e.currentTarget) setShowResetModal(false) }}
         >
           <div
             style={{
-              backgroundColor: '#121824',
-              border: '2px solid rgba(239, 68, 68, 0.65)',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(239, 68, 68, 0.3)',
-              borderRadius: '16px',
-              padding: '28px 32px',
-              maxWidth: '480px',
-              width: '100%',
-              color: '#ffffff',
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '18px',
+              backgroundColor: '#111723', border: '1.5px solid rgba(179, 58, 58, 0.6)', borderRadius: '16px', padding: '28px 32px',
+              maxWidth: '480px', width: '100%', color: '#ffffff', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '18px',
             }}
           >
-            <div style={{ fontSize: '2.6rem', lineHeight: 1 }}>🔄</div>
+            <div style={{ fontSize: '2.6rem', lineHeight: 1 }}>⚠️</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h2 id="vb-reset-title" style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#ef4444', letterSpacing: '0.5px' }}>
-                Reset Volleyball Match?
-              </h2>
-              <p style={{ margin: 0, fontSize: '1rem', color: '#94a3b8', lineHeight: 1.5 }}>
-                Select how you would like to reset. Current set scores, timeouts, and stats will be refreshed.
-              </p>
+              <h2 id="vb-reset-title" style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: C.redText }}>RESET GAME TO START?</h2>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: C.sub }}>Confirmation required for scoreboard reset</p>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
-              <button
-                type="button"
-                style={{
-                  minHeight: '52px',
-                  background: 'linear-gradient(180deg, #d97706 0%, #b45309 100%)',
-                  border: '1px solid #f59e0b',
-                  borderRadius: '10px',
-                  color: '#ffffff',
-                  fontSize: '1.05rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 14px rgba(217, 119, 6, 0.4)',
-                  touchAction: 'manipulation',
-                }}
-                onClick={() => {
-                  sendCommand({ type: 'NEW_VOLLEYBALL_GAME', clearTeams: false })
-                  setShowResetModal(false)
-                }}
-              >
-                Reset Match Scores (Keep Players)
-              </button>
-              <button
-                type="button"
-                style={{
-                  minHeight: '52px',
-                  background: 'linear-gradient(180deg, #dc2626 0%, #991b1b 100%)',
-                  border: '1px solid #ef4444',
-                  borderRadius: '10px',
-                  color: '#ffffff',
-                  fontSize: '1.05rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 14px rgba(220, 38, 38, 0.4)',
-                  touchAction: 'manipulation',
-                }}
-                onClick={() => {
-                  sendCommand({ type: 'NEW_VOLLEYBALL_GAME', clearTeams: true })
-                  setShowResetModal(false)
-                }}
-              >
-                Reset All (Clear Rosters & Start New)
-              </button>
-              <button
-                type="button"
-                style={{
-                  minHeight: '50px',
-                  backgroundColor: '#242f42',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  borderRadius: '10px',
-                  color: '#cbd5e1',
-                  fontSize: '1rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  touchAction: 'manipulation',
-                  marginTop: '4px',
-                }}
-                onClick={() => setShowResetModal(false)}
-              >
-                Cancel
-              </button>
+            <div style={{ background: 'rgba(17, 23, 35, 0.8)', border: '1px solid rgba(148, 163, 184, 0.2)', borderRadius: '10px', padding: '16px 18px', textAlign: 'left' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '12px' }}>This will reset the following game statistics:</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.9rem', color: '#cbd5e1' }}>
+                <span>● Scores to <strong style={{ color: '#fff' }}>0 - 0</strong></span>
+                <span>● Sets to <strong style={{ color: '#fff' }}>0 - 0</strong></span>
+                <span>● Set back to <strong style={{ color: '#fff' }}>1</strong></span>
+                <span>● Timeouts restored</span>
+              </div>
+            </div>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b', fontStyle: 'italic', textAlign: 'left' }}>
+              Note: Team names, players, rosters, and configured settings will remain saved.
+            </p>
+            <div style={{ display: 'flex', gap: GAP, marginTop: '6px', height: '52px' }}>
+              <Pad onClick={() => setShowResetModal(false)} style={{ flex: 1 }}>✕ Cancel</Pad>
+              <Pad tone="red" style={{ flex: 1 }} onClick={() => { sendCommand({ type: 'NEW_VOLLEYBALL_GAME', clearTeams: false }); setShowResetModal(false) }}>
+                🔄 Yes, Reset All
+              </Pad>
             </div>
           </div>
         </div>
@@ -1117,3 +448,5 @@ export function VolleyballScoreTab({
     </div>
   )
 }
+
+export default VolleyballScoreTab

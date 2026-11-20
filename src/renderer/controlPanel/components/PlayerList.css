@@ -10,7 +10,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #b0c4de;
+  color: #cbd5e1;
   text-transform: uppercase;
 }
 
@@ -22,16 +22,16 @@
 }
 
 .player-list__input {
-  background: #0d1a2e;
-  border: 1px solid #2a3a5a;
+  background: #111723;
+  border: 1px solid #334155;
   border-radius: 4px;
-  color: #e0e0e0;
+  color: #e2e8f0;
   padding: 0.35rem 0.5rem;
   font-size: 0.8rem;
   outline: none;
 }
 .player-list__input:focus {
-  border-color: #4a90d9;
+  border-color: #3b82f6;
 }
 .player-list__input--num {
   width: 3rem;
@@ -42,7 +42,7 @@
 }
 
 .player-list__add-btn {
-  background: #1e6fb5;
+  background: #2563eb;
   border: none;
   color: #fff;
   font-size: 1rem;
@@ -60,13 +60,13 @@
   cursor: default;
 }
 .player-list__add-btn:hover:not(:disabled) {
-  background: #2a8fd9;
+  background: #3b82f6;
 }
 
 /* Empty state */
 .player-list__empty {
   font-size: 0.75rem;
-  color: #5a7090;
+  color: #64748b;
   font-style: italic;
 }
 
@@ -83,8 +83,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: #0d1a2e;
-  border: 1px solid #1e2e4a;
+  background: #111723;
+  border: 1px solid #273449;
   border-radius: 4px;
   padding: 0.3rem 0.5rem;
   font-size: 0.75rem;
@@ -92,14 +92,14 @@
 
 .player-list__num {
   font-weight: 800;
-  color: #7aaed4;
+  color: #94a3b8;
   min-width: 2rem;
 }
 
 .player-list__name {
   flex: 1;
   font-weight: 600;
-  color: #e0e0e0;
+  color: #e2e8f0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -107,7 +107,7 @@
 
 .player-list__pts {
   font-weight: 700;
-  color: #4a90d9;
+  color: #3b82f6;
   min-width: 3rem;
   text-align: right;
 }
@@ -120,9 +120,9 @@
 }
 
 .player-list__foul-btn {
-  background: #1a2a44;
-  border: 1px solid #2a3a5a;
-  color: #b0c4de;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
   font-size: 0.75rem;
   font-weight: 700;
   width: 1.3rem;
@@ -135,7 +135,7 @@
   padding: 0;
 }
 .player-list__foul-btn:hover {
-  background: #2a4060;
+  background: #334155;
 }
 .player-list__foul-btn:disabled {
   opacity: 0.3;
@@ -145,12 +145,12 @@
 .player-list__foul-count {
   font-weight: 800;
   font-size: 0.7rem;
-  color: #e0e0e0;
+  color: #e2e8f0;
   min-width: 1.5rem;
   text-align: center;
 }
 .player-list__foul-count--max {
-  color: #ff4444;
+  color: #ef4444;
 }
 
 /* Points buttons */
@@ -160,9 +160,9 @@
 }
 
 .player-list__pt-btn {
-  background: #1a3020;
-  border: 1px solid #2a5040;
-  color: #80d080;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #34d399;
   font-size: 0.65rem;
   font-weight: 700;
   padding: 0.15rem 0.35rem;
@@ -170,20 +170,20 @@
   cursor: pointer;
 }
 .player-list__pt-btn:hover {
-  background: #2a5040;
+  background: #334155;
 }
 
 /* Remove button */
 .player-list__remove-btn {
   background: none;
   border: none;
-  color: #664444;
+  color: #475569;
   font-size: 0.8rem;
   cursor: pointer;
   padding: 0 0.2rem;
 }
 .player-list__remove-btn:hover {
-  color: #ff4444;
+  color: #ef4444;
 }
 
 /* ── Player photo thumbnail (Requirement 16) ── */
@@ -200,8 +200,8 @@
   height: 40px;
   border-radius: 4px;
   object-fit: cover;
-  border: 1px solid #2a3a5a;
-  background: #0d1a2e;
+  border: 1px solid #334155;
+  background: #111723;
   display: block;
 }
 
@@ -237,10 +237,10 @@
 
 /* Photo validation error banner */
 .player-list__photo-error {
-  background: #3a0d0d;
-  border: 1px solid #b03030;
+  background: #171f2d;
+  border: 1px solid #b91c1c;
   border-radius: 4px;
-  color: #ff8080;
+  color: #f87171;
   font-size: 0.72rem;
   padding: 0.3rem 0.6rem;
   word-break: break-word;

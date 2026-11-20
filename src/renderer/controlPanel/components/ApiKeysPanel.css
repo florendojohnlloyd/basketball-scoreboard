@@ -1,6 +1,6 @@
 /* ApiKeysPanel — Admin-only REST API key management UI (Task 74, Requirement 34)
    Colours mirror CloudSyncPanel for a consistent dark theme.
-   Text #dce8f5 on #161c2e → contrast ≈ 12:1  ✓ WCAG AA */
+   Text #e2e8f0 on #171f2d → contrast ≈ 12:1  ✓ WCAG AA */
 
 .api-keys-panel {
   display: flex;
@@ -11,17 +11,17 @@
 
 /* ── Fieldset ── */
 .api-keys-panel__fieldset {
-  border: 1px solid #2a3550;
+  border: 1px solid #273449;
   border-radius: 6px;
   padding: 0.75rem 1rem;
   margin: 0;
-  background: #161c2e;
+  background: #171f2d;
 }
 
 .api-keys-panel__fieldset legend {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #8db4e0;
+  color: #94a3b8;
   padding: 0 0.4rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -48,17 +48,17 @@
 /* ── Labels & inputs ── */
 .api-keys-panel__label {
   font-size: 0.78rem;
-  color: #b0c4de;
+  color: #cbd5e1;
   min-width: 5rem;
 }
 
 .api-keys-panel__input {
   flex: 1;
   min-width: 10rem;
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 4px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.78rem;
   padding: 0.3rem 0.5rem;
   outline: none;
@@ -70,8 +70,8 @@
 }
 
 .api-keys-panel__input:focus {
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.25);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
 }
 
 .api-keys-panel__input:disabled {
@@ -80,21 +80,21 @@
 }
 
 .api-keys-panel__input::placeholder {
-  color: #48607e;
+  color: #475569;
 }
 
 /* ── Hint text ── */
 .api-keys-panel__hint {
   display: block;
   font-size: 0.7rem;
-  color: #5a7898;
+  color: #64748b;
   margin: 0.1rem 0 0.5rem 0;
   line-height: 1.4;
 }
 
 .api-keys-panel__count {
   font-size: 0.74rem;
-  color: #8aa0be;
+  color: #94a3b8;
 }
 
 /* ── Buttons ── */
@@ -122,32 +122,32 @@
   font-size: 0.72rem;
 }
 
-/* Primary — blue. White on #1a6bcc ≈ 4.7:1 ✓ */
+/* Primary — blue. White on #2563eb ≈ 4.7:1 ✓ */
 .api-keys-panel__btn--primary {
-  background: #1a6bcc;
+  background: #2563eb;
   color: #fff;
 }
 .api-keys-panel__btn--primary:not(:disabled):hover {
-  background: #2278e0;
+  background: #2563eb;
 }
 
 /* Secondary — dark slate */
 .api-keys-panel__btn--secondary {
-  background: #2a3550;
-  color: #b0c8e8;
-  border: 1px solid #3a4a68;
+  background: #273449;
+  color: #cbd5e1;
+  border: 1px solid #475569;
 }
 .api-keys-panel__btn--secondary:not(:disabled):hover {
-  background: #36446a;
+  background: #334155;
 }
 
-/* Danger — red. White on #b02020 ≈ 5.9:1 ✓ */
+/* Danger — red. White on #b91c1c ≈ 5.9:1 ✓ */
 .api-keys-panel__btn--danger {
-  background: #b02020;
+  background: #b91c1c;
   color: #fff;
 }
 .api-keys-panel__btn--danger:not(:disabled):hover {
-  background: #cc2626;
+  background: #dc2626;
 }
 
 /* ── Status indicator ── */
@@ -160,11 +160,11 @@
 }
 
 .api-keys-panel__status--running {
-  color: #6ecf8e;
+  color: #34d399;
 }
 
 .api-keys-panel__status--stopped {
-  color: #8aa0be;
+  color: #94a3b8;
 }
 
 /* ── Notice blocks ── */
@@ -195,16 +195,16 @@
 /* ── One-time raw key reveal ── */
 .api-keys-panel__reveal {
   margin-top: 0.6rem;
-  border: 1px solid rgba(230, 190, 90, 0.4);
+  border: 1px solid rgba(251, 191, 36, 0.4);
   border-radius: 6px;
-  background: rgba(230, 190, 90, 0.08);
+  background: rgba(251, 191, 36, 0.08);
   padding: 0.6rem 0.7rem;
 }
 
-/* #f0d48a on dark ≈ 9:1 ✓ */
+/* #fcd34d on dark ≈ 9:1 ✓ */
 .api-keys-panel__reveal-warning {
   font-size: 0.74rem;
-  color: #f0d48a;
+  color: #fcd34d;
   margin-bottom: 0.5rem;
   line-height: 1.5;
 }
@@ -221,9 +221,9 @@
   min-width: 12rem;
   font-family: 'Consolas', 'Courier New', monospace;
   font-size: 0.76rem;
-  color: #dce8f5;
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  color: #e2e8f0;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 4px;
   padding: 0.35rem 0.5rem;
   word-break: break-all;
@@ -232,7 +232,7 @@
 /* ── Table ── */
 .api-keys-panel__empty {
   font-size: 0.78rem;
-  color: #8aa0be;
+  color: #94a3b8;
   margin: 0.4rem 0;
 }
 
@@ -240,18 +240,18 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 0.76rem;
-  color: #dce8f5;
+  color: #e2e8f0;
 }
 
 .api-keys-panel__table th,
 .api-keys-panel__table td {
   text-align: left;
   padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid #2a3550;
+  border-bottom: 1px solid #273449;
 }
 
 .api-keys-panel__table th {
-  color: #8db4e0;
+  color: #94a3b8;
   font-weight: 700;
   font-size: 0.72rem;
   text-transform: uppercase;
@@ -276,15 +276,15 @@
 }
 
 .api-keys-panel__badge--active {
-  background: rgba(56, 142, 60, 0.2);
-  color: #6ecf8e;
-  border: 1px solid rgba(110, 207, 142, 0.35);
+  background: rgba(5, 150, 105, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.35);
 }
 
 .api-keys-panel__badge--revoked {
-  background: rgba(120, 130, 150, 0.15);
-  color: #9aa8be;
-  border: 1px solid rgba(120, 130, 150, 0.3);
+  background: rgba(100, 116, 139, 0.15);
+  color: #94a3b8;
+  border: 1px solid rgba(100, 116, 139, 0.3);
 }
 
 .api-keys-panel__sr-only {

@@ -6,7 +6,7 @@
  * or network access.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fc from 'fast-check';
 import { DEFAULT_GAME_STATE } from '../../shared/types';
 import type { GameState, SocialPlatform, AuditEntry } from '../../shared/types';
@@ -226,7 +226,7 @@ describe('image attachment fallback', () => {
     store.set('facebook', { accessToken: 'valid', expiresAt: Date.now() + 3_600_000 });
 
     const posted: string[] = [];
-    const httpPost: HttpPostFn = async (url, _h, body) => {
+    const httpPost: HttpPostFn = async (url, _h, _body) => {
       posted.push(url);
       return { status: 200, body: '{}' };
     };

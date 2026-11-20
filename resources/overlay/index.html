@@ -392,15 +392,18 @@
 
     // ── Rendering ──
 
+    // Same rounding as the main scoreboard (clockUtils.formatClockPrecise / splitShotClockMs):
+    // floor, so every screen shows the same second. Below 1 minute: "0:SS.T".
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
     function formatClock(ms) {
-      var totalSeconds = Math.ceil(ms / 1000);
-      var minutes = Math.floor(totalSeconds / 60);
-      var seconds = totalSeconds % 60;
-      return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      ms = Math.max(0, ms || 0);
+      var totalSeconds = Math.floor(ms / 1000);
+      if (ms < 60000) return '0:' + pad2(totalSeconds) + '.' + Math.floor((ms % 1000) / 100);
+      return pad2(Math.floor(totalSeconds / 60)) + ':' + pad2(totalSeconds % 60);
     }
 
     function formatShotClock(ms) {
-      return String(Math.ceil(ms / 1000));
+      return String(Math.floor(Math.max(0, ms || 0) / 1000));
     }
 
     function getPeriodLabel(period) {

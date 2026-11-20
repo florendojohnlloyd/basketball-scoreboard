@@ -1,3 +1,4 @@
+import { uiConfirm } from '../../shared/uiDialog'
 /**
  * ApiKeysPanel — Admin-only REST API key management & server control (Task 74, Requirement 34)
  *
@@ -203,7 +204,7 @@ function ApiKeysPanel(): React.ReactElement {
 
   // ── Revoke key ──
   async function handleRevoke(key: ApiKey): Promise<void> {
-    const ok = window.confirm(
+    const ok = await uiConfirm(
       `Revoke API key "${key.label}"? Applications using this key will stop working immediately. This cannot be undone.`,
     )
     if (!ok) return

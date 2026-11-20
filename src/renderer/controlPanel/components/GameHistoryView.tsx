@@ -1,7 +1,7 @@
+import { uiConfirm } from '../../shared/uiDialog'
 import React, { useState, useEffect, useCallback } from 'react'
 import { useControlPanelStore } from '../store'
 import type { GameLogRecord } from '@shared/types'
-import BoxScoreView from './BoxScoreView'
 import './GameHistoryView.css'
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ function GameHistoryView(): React.ReactElement {
 
   async function handleDeleteLog(id: string): Promise<void> {
     if (!ligaId) return
-    const confirmed = window.confirm('Delete this game log? This cannot be undone.')
+    const confirmed = await uiConfirm('Delete this game log? This cannot be undone.')
     if (!confirmed) return
     try {
       await window.electron.ipcRenderer.invoke('scoreboard:query', {

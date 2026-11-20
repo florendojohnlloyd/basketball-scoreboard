@@ -9,10 +9,10 @@
   min-width: 160px;
   min-height: 45px;
   padding: 0.7rem 1.2rem;
-  border: 1px solid #3a3a5a;
+  border: 1px solid #334155;
   border-radius: 5px;
-  background: #2a2a4a;
-  color: #e0e0e0;
+  background: #273449;
+  color: #e2e8f0;
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -22,20 +22,20 @@
 }
 
 .buzzer-btn:hover:not(.buzzer-btn--pressed) {
-  background: #3a3a6a;
+  background: #334155;
   color: #ffffff;
-  border-color: #5b6aaa;
+  border-color: #2563eb;
 }
 
 .buzzer-btn:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
 }
 
 /* Pressed / active visual state — shows while sound is playing */
 .buzzer-btn--pressed {
-  background: #7c2d12;
-  border-color: #c2410c;
-  color: #fed7aa;
-  box-shadow: 0 0 10px rgba(194, 65, 12, 0.5);
+  background: #7f1d1d;
+  border-color: #dc2626;
+  color: #fcd34d;
+  box-shadow: 0 0 10px rgba(220, 38, 38, 0.5);
   cursor: default;
 }

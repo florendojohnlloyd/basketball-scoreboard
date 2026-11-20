@@ -4,7 +4,7 @@
  * heartbeat monitoring, and persists window bounds via electron-store.
  */
 
-import { BrowserWindow, screen, app, shell } from 'electron';
+import { BrowserWindow, screen, shell } from 'electron';
 import { join } from 'path';
 import Store from 'electron-store';
 import { SCOREBOARD_EVENT } from '@shared/types';
@@ -29,6 +29,7 @@ interface WindowManagerState {
   controlPanelWindow: BrowserWindow | null;
   scoreboardWindow: BrowserWindow | null;
   shotClockWindow: BrowserWindow | null;
+  statsControlWindow: BrowserWindow | null;
   isSingleMonitor: boolean;
 }
 
@@ -37,6 +38,8 @@ export interface WindowManager {
   createWindows(): void;
   openScoreboard(): void;
   openShotClock(): void;
+  openStatsControl(displayId?: number): void;
+  assignStatsControlToDisplay(displayId: number): void;
   getAvailableDisplays(): Electron.Display[];
   assignScoreboardToDisplay(displayId: number): void;
   onDisplayAdded(handler: (display: Electron.Display) => void): void;
@@ -44,6 +47,7 @@ export interface WindowManager {
   getControlPanelWindow(): BrowserWindow | null;
   getScoreboardWindow(): BrowserWindow | null;
   getShotClockWindow(): BrowserWindow | null;
+  getStatsControlWindow(): BrowserWindow | null;
   isSingleMonitor: boolean;
   dispose(): void;
 }
@@ -61,7 +65,7 @@ export interface WindowManager {
  * In production the built files are in `out/renderer/<entryName>.html`.
  */
 function getRendererUrl(
-  entryName: 'controlPanel' | 'scoreboard' | 'shotclock'
+  entryName: 'controlPanel' | 'scoreboard' | 'shotclock' | 'statsControl'
 ): { type: 'url'; value: string } | { type: 'file'; value: string } {
   const devServerUrl = process.env['ELECTRON_RENDERER_URL'];
 
@@ -81,8 +85,29 @@ function getRendererUrl(
 
 function loadRenderer(
   win: BrowserWindow,
-  entryName: 'controlPanel' | 'scoreboard' | 'shotclock'
+  entryName: 'controlPanel' | 'scoreboard' | 'shotclock' | 'statsControl'
 ): void {
+  // Support Ctrl+Shift+R / Ctrl+R / F5 reload and F12 DevTools even with removed/hidden menu
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const key = (input.key || '').toLowerCase();
+    const isCmdOrCtrl = input.control || input.meta;
+    if ((isCmdOrCtrl && key === 'r') || input.key === 'F5') {
+      if (input.shift) {
+        win.webContents.reloadIgnoringCache();
+      } else {
+        win.webContents.reload();
+      }
+      event.preventDefault();
+      return;
+    }
+    if (input.key === 'F12' || (isCmdOrCtrl && input.shift && key === 'i')) {
+      win.webContents.toggleDevTools();
+      event.preventDefault();
+      return;
+    }
+  });
+
   const resolved = getRendererUrl(entryName);
   if (resolved.type === 'url') {
     win.loadURL(resolved.value);
@@ -109,6 +134,7 @@ export function createWindowManager(): WindowManager {
     controlPanelWindow: null,
     scoreboardWindow: null,
     shotClockWindow: null,
+    statsControlWindow: null,
     isSingleMonitor: false
   };
 
@@ -248,6 +274,7 @@ export function createWindowManager(): WindowManager {
       y: primaryDisplay.workArea.y,
       minWidth: 1024,
       minHeight: 700,
+      autoHideMenuBar: true,
       webPreferences: {
         preload: preloadPath,
         sandbox: false
@@ -255,6 +282,7 @@ export function createWindowManager(): WindowManager {
     };
 
     state.controlPanelWindow = new BrowserWindow(controlPanelOptions);
+    state.controlPanelWindow.removeMenu();
     state.controlPanelWindow.maximize();
 
     // Handle external links (e.g., http://localhost:5000 Relay server) to open in system browser
@@ -473,6 +501,75 @@ export function createWindowManager(): WindowManager {
     return state.shotClockWindow;
   }
 
+  function getStatsControlWindow(): BrowserWindow | null {
+    return state.statsControlWindow;
+  }
+
+  function openStatsControl(displayId?: number): void {
+    if (state.statsControlWindow && !state.statsControlWindow.isDestroyed()) {
+      state.statsControlWindow.focus();
+      return;
+    }
+
+    const preloadPath = join(__dirname, '../preload/index.js');
+    const displays = screen.getAllDisplays();
+    
+    // Choose display: requested display, or secondary monitor, or primary
+    let targetDisplay = displays[0];
+    if (typeof displayId === 'number') {
+      const match = displays.find((d) => d.id === displayId);
+      if (match) targetDisplay = match;
+    } else if (displays.length >= 2) {
+      // Prefer a display not already holding the scoreboard display if 3+ monitors exist
+      const sbBounds = state.scoreboardWindow && !state.scoreboardWindow.isDestroyed() ? state.scoreboardWindow.getBounds() : null;
+      const sbDisplay = sbBounds ? getDisplayForBounds(sbBounds) : null;
+      const unusedDisplay = displays.find((d) => d.id !== displays[0].id && (!sbDisplay || d.id !== sbDisplay.id));
+      targetDisplay = unusedDisplay ?? displays[1];
+    }
+    
+    state.statsControlWindow = new BrowserWindow({
+      x: targetDisplay.workArea.x,
+      y: targetDisplay.workArea.y,
+      width: targetDisplay.workArea.width,
+      height: targetDisplay.workArea.height,
+      minWidth: 1024,
+      minHeight: 650,
+      frame: true,
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: preloadPath,
+        sandbox: false,
+      },
+      title: 'Player Stats Control Panel (Monitor 2)',
+      backgroundColor: '#1a1a2e',
+    });
+
+    state.statsControlWindow.removeMenu();
+    state.statsControlWindow.maximize();
+    loadRenderer(state.statsControlWindow, 'statsControl');
+    
+    state.statsControlWindow.on('closed', () => {
+      state.statsControlWindow = null;
+    });
+  }
+
+  function assignStatsControlToDisplay(displayId: number): void {
+    if (!state.statsControlWindow || state.statsControlWindow.isDestroyed()) {
+      return;
+    }
+    const displays = screen.getAllDisplays();
+    const target = displays.find((d) => d.id === displayId);
+    if (!target) return;
+
+    state.statsControlWindow.setBounds({
+      x: target.workArea.x,
+      y: target.workArea.y,
+      width: target.workArea.width,
+      height: target.workArea.height,
+    });
+    state.statsControlWindow.maximize();
+  }
+
   function openShotClock(): void {
     if (state.shotClockWindow && !state.shotClockWindow.isDestroyed()) {
       state.shotClockWindow.focus();
@@ -499,8 +596,26 @@ export function createWindowManager(): WindowManager {
       },
       title: 'Shot Clock TV',
       backgroundColor: '#000000',
-      alwaysOnTop: true,
+      // Not always-on-top: it blocked Alt+Tab when the shot clock opened on the
+      // same monitor as the control panel (single/dual-monitor setups).
+      alwaysOnTop: false,
       skipTaskbar: false,
+    });
+
+    const scWin = state.shotClockWindow;
+    // Esc = leave fullscreen (becomes a normal resizable window), F11 = toggle fullscreen
+    scWin.webContents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown') return;
+      if (input.key === 'Escape' && scWin.isFullScreen()) {
+        scWin.setFullScreen(false);
+        if (!targetDisplay || displays.length < 3) {
+          scWin.setBounds({ x: targetDisplay.bounds.x + 80, y: targetDisplay.bounds.y + 80, width: 640, height: 360 });
+        }
+        event.preventDefault();
+      } else if (input.key === 'F11') {
+        scWin.setFullScreen(!scWin.isFullScreen());
+        event.preventDefault();
+      }
     });
 
     loadRenderer(state.shotClockWindow, 'shotclock');
@@ -521,6 +636,8 @@ export function createWindowManager(): WindowManager {
     createWindows,
     openScoreboard,
     openShotClock,
+    openStatsControl,
+    assignStatsControlToDisplay,
     getAvailableDisplays,
     assignScoreboardToDisplay,
     onDisplayAdded,
@@ -528,6 +645,7 @@ export function createWindowManager(): WindowManager {
     getControlPanelWindow,
     getScoreboardWindow,
     getShotClockWindow,
+    getStatsControlWindow,
     get isSingleMonitor() {
       return state.isSingleMonitor;
     },

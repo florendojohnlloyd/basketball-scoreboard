@@ -13,6 +13,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { SCOREBOARD_QUERY, SCOREBOARD_EVENT } from '@shared/types'
 import type { MobileViewerStatus } from '@shared/types'
+import { NetworkHelp } from './NetworkHelp'
 import './MobileViewerPanel.css'
 
 // ---------------------------------------------------------------------------
@@ -56,19 +57,27 @@ function MobileViewerPanel(): React.ReactElement {
   // ── Load the current status from the main process on mount ──
   useEffect(() => {
     let cancelled = false
-    window.electron.ipcRenderer
-      .invoke(SCOREBOARD_QUERY, { type: 'MOBILE_VIEWER_GET_STATUS' })
-      .then((raw: unknown) => {
-        if (cancelled || !raw) return
-        const s = raw as MobileViewerStatus
-        setStatus(s)
-        if (s.running && s.port) setPortInput(String(s.port))
-      })
-      .catch(() => {
-        // No status available yet — leave defaults.
-      })
+    let first = true
+    const load = (): void => {
+      window.electron.ipcRenderer
+        .invoke(SCOREBOARD_QUERY, { type: 'MOBILE_VIEWER_GET_STATUS' })
+        .then((raw: unknown) => {
+          if (cancelled || !raw) return
+          const s = raw as MobileViewerStatus
+          setStatus(s)
+          if (first && s.running && s.port) setPortInput(String(s.port))
+          first = false
+        })
+        .catch(() => {
+          // No status available yet — leave defaults.
+        })
+    }
+    load()
+    // Re-read every 5 s: the address (and QR) change when this PC joins another Wi-Fi
+    const t = window.setInterval(load, 5000)
     return () => {
       cancelled = true
+      window.clearInterval(t)
     }
   }, [])
 
@@ -296,6 +305,7 @@ function MobileViewerPanel(): React.ReactElement {
                 </small>
               </div>
             )}
+            <NetworkHelp />
           </div>
         ) : (
           <small className="mobile-viewer-panel__hint">

@@ -20,9 +20,9 @@
 
 /* ---- Modal card ---- */
 .trm-modal {
-  background: #191920;
-  border: 1px solid #2e2e3e;
-  border-top: 3px solid #e0a800;
+  background: #111723;
+  border: 1px solid #273449;
+  border-top: 3px solid #f59e0b;
   border-radius: 14px;
   width: 100%;
   max-width: 480px;
@@ -45,7 +45,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 18px 20px 14px;
-  border-bottom: 1px solid #242432;
+  border-bottom: 1px solid #1e293b;
   flex-shrink: 0;
 }
 
@@ -69,14 +69,14 @@
 
 .trm-header__sub {
   font-size: 0.72rem;
-  color: #606070;
+  color: #475569;
   margin: 2px 0 0;
 }
 
 .trm-close {
   background: none;
   border: none;
-  color: #505060;
+  color: #475569;
   font-size: 1rem;
   cursor: pointer;
   padding: 4px 8px;
@@ -87,7 +87,7 @@
 
 .trm-close:hover {
   color: #ffffff;
-  background: #2a2a3a;
+  background: #1e293b;
 }
 
 /* ---- Player list ---- */
@@ -102,11 +102,11 @@
 
 .trm-list::-webkit-scrollbar { width: 4px; }
 .trm-list::-webkit-scrollbar-track { background: transparent; }
-.trm-list::-webkit-scrollbar-thumb { background: #2e2e3e; border-radius: 2px; }
+.trm-list::-webkit-scrollbar-thumb { background: #273449; border-radius: 2px; }
 
 .trm-empty {
   text-align: center;
-  color: #404050;
+  color: #334155;
   font-size: 0.8rem;
   padding: 24px 0;
 }
@@ -117,19 +117,19 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  background: #0f0f14;
-  border: 1px solid #242432;
+  background: #0b0f17;
+  border: 1px solid #1e293b;
   border-radius: 6px;
   transition: border-color 0.15s;
 }
 
 .trm-player:hover {
-  border-color: #3a3a4e;
+  border-color: #334155;
 }
 
 .trm-player__idx {
   font-size: 0.65rem;
-  color: #404050;
+  color: #334155;
   min-width: 14px;
   text-align: right;
 }
@@ -137,10 +137,10 @@
 .trm-player__num {
   width: 48px;
   padding: 5px 6px;
-  background: #1a1a24;
-  border: 1px solid #2e2e3e;
+  background: #171f2d;
+  border: 1px solid #273449;
   border-radius: 5px;
-  color: #e0a800;
+  color: #f59e0b;
   font-size: 0.85rem;
   font-weight: 800;
   text-align: center;
@@ -150,16 +150,16 @@
 }
 
 .trm-player__num:focus {
-  border-color: #e0a800;
+  border-color: #f59e0b;
 }
 
 .trm-player__name {
   flex: 1;
   padding: 5px 8px;
-  background: #1a1a24;
-  border: 1px solid #2e2e3e;
+  background: #171f2d;
+  border: 1px solid #273449;
   border-radius: 5px;
-  color: #e8ecf2;
+  color: #e2e8f0;
   font-size: 0.85rem;
   font-weight: 600;
   outline: none;
@@ -168,13 +168,13 @@
 }
 
 .trm-player__name:focus {
-  border-color: #5b8dee;
+  border-color: #3b82f6;
 }
 
 .trm-player__del {
   background: none;
-  border: 1px solid #2e2e3e;
-  color: #404050;
+  border: 1px solid #273449;
+  color: #334155;
   font-size: 0.75rem;
   cursor: pointer;
   padding: 4px 7px;
@@ -185,15 +185,15 @@
 }
 
 .trm-player__del:hover {
-  color: #eb5757;
-  background: #2a1414;
-  border-color: #5a2020;
+  color: #ef4444;
+  background: #171f2d;
+  border-color: #7f1d1d;
 }
 
 /* ---- Add player section ---- */
 .trm-add {
   padding: 12px 16px;
-  border-top: 1px solid #242432;
+  border-top: 1px solid #1e293b;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -209,10 +209,10 @@
 .trm-add__num {
   width: 60px;
   padding: 10px 8px;
-  background: #0f0f14;
-  border: 1px solid #2e2e3e;
+  background: #0b0f17;
+  border: 1px solid #273449;
   border-radius: 6px;
-  color: #e0a800;
+  color: #f59e0b;
   font-size: 0.9rem;
   font-weight: 800;
   text-align: center;
@@ -222,16 +222,16 @@
 }
 
 .trm-add__num:focus {
-  border-color: #e0a800;
+  border-color: #f59e0b;
 }
 
 .trm-add__name {
   flex: 1;
   padding: 10px 12px;
-  background: #0f0f14;
-  border: 1px solid #2e2e3e;
+  background: #0b0f17;
+  border: 1px solid #273449;
   border-radius: 6px;
-  color: #e8ecf2;
+  color: #e2e8f0;
   font-size: 0.9rem;
   outline: none;
   font-family: inherit;
@@ -239,15 +239,15 @@
 }
 
 .trm-add__name:focus {
-  border-color: #5b8dee;
+  border-color: #3b82f6;
 }
 
 .trm-add__btn {
   padding: 10px 16px;
-  background: #1e4d2b;
-  border: 1px solid #2a7a40;
+  background: #064e3b;
+  border: 1px solid #047857;
   border-radius: 6px;
-  color: #6fcf97;
+  color: #34d399;
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
@@ -257,8 +257,8 @@
 }
 
 .trm-add__btn:hover:not(:disabled) {
-  background: #265e34;
-  border-color: #3a9a52;
+  background: #065f46;
+  border-color: #059669;
 }
 
 .trm-add__btn:disabled {
@@ -268,13 +268,13 @@
 
 .trm-add__error {
   font-size: 0.72rem;
-  color: #eb5757;
+  color: #ef4444;
   margin: 0;
 }
 
 .trm-add__hint {
   font-size: 0.65rem;
-  color: #404050;
+  color: #334155;
   margin: 0;
 }
 
@@ -284,9 +284,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-top: 1px solid #242432;
+  border-top: 1px solid #1e293b;
   flex-shrink: 0;
-  background: #141418;
+  background: #0d121b;
   border-radius: 0 0 14px 14px;
 }
 
@@ -295,15 +295,15 @@
   font-weight: 700;
 }
 
-.trm-footer__count--ok   { color: #6fcf97; }
-.trm-footer__count--warn { color: #e0a800; }
+.trm-footer__count--ok   { color: #34d399; }
+.trm-footer__count--warn { color: #f59e0b; }
 
 .trm-footer__done {
   padding: 8px 24px;
-  background: #242432;
-  border: 1px solid #3a3a4e;
+  background: #1e293b;
+  border: 1px solid #334155;
   border-radius: 6px;
-  color: #c0c0d0;
+  color: #cbd5e1;
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
@@ -312,6 +312,6 @@
 }
 
 .trm-footer__done:hover {
-  background: #2e2e42;
+  background: #273449;
   color: #ffffff;
 }

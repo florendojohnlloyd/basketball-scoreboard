@@ -1,3 +1,4 @@
+import { uiConfirm } from '../../shared/uiDialog'
 import React, { useState } from 'react'
 import { useControlPanelStore, sendCommand } from '../store'
 import { formatPeriodLabel } from '../../shared/periodUtils'
@@ -45,7 +46,7 @@ function PeriodControl(): React.ReactElement {
 
   // ---- handlers ------------------------------------------------------------
 
-  function handleNextPeriod(): void {
+  async function handleNextPeriod(): Promise<void> {
     // Guard 1: clock is running
     if (gameClock.running) {
       setClockWarning(true)
@@ -58,13 +59,13 @@ function PeriodControl(): React.ReactElement {
 
       if (tied) {
         // Guard 2: final period, tied → offer OT
-        const addOT = window.confirm(
+        const addOT = await uiConfirm(
           'The game is tied at the end of regulation. Add overtime?'
         )
         if (!addOT) return
       } else {
         // Guard 3: final period, unequal scores → confirm advance
-        const confirmed = window.confirm(
+        const confirmed = await uiConfirm(
           'This is the final period. Are you sure you want to advance?'
         )
         if (!confirmed) return
@@ -88,8 +89,8 @@ function PeriodControl(): React.ReactElement {
 
   // ---- New Game handler ---------------------------------------------------
 
-  function handleNewGame(): void {
-    const confirmed = window.confirm(
+  async function handleNewGame(): Promise<void> {
+    const confirmed = await uiConfirm(
       'Start a new game? This will reset all scores, fouls, clocks, and timeouts to their configured values.'
     )
     if (!confirmed) return

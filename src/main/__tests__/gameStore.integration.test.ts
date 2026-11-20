@@ -201,6 +201,8 @@ describe('LOAD_PRESET preserves team configs while replacing GameConfig', () => 
     bonusThreshold: 4,
     fullTimeoutsPerTeam: 5,
     twentySecTimeoutsPerTeam: 0,
+    foulOutLimit: 5,
+    timeoutDurationSeconds: 60,
   }
 
   it('replaces all GameConfig fields with preset values', () => {

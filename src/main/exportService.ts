@@ -13,81 +13,37 @@
 
 import { existsSync, unlinkSync, writeFileSync } from 'fs';
 import { dirname } from 'path';
-import { statSync, accessSync, constants as fsConstants } from 'fs';
+import { accessSync, constants as fsConstants } from 'fs';
 import { jsPDF } from 'jspdf';
 import ExcelJS from 'exceljs';
 import type {
   Tournament,
   MatchNode,
   Round,
-  TournamentSeed,
-  RoundRobinStanding,
 } from '../shared/types';
+import type {
+  ExportPlayerRow,
+  ExportTeamData,
+  BoxScoreExportData,
+  ExportPlayerAvgRow,
+  ExportTeamAvgRow,
+  SeasonStatsExportData,
+  ExportData,
+} from '../shared/reportTypes';
 
 // ---------------------------------------------------------------------------
-// Data shapes passed from the renderer via IPC
+// Data shapes passed from the renderer via IPC (defined in src/shared/reportTypes.ts)
 // ---------------------------------------------------------------------------
 
-export interface ExportPlayerRow {
-  jerseyNumber: string;
-  name: string;
-  pts: number;
-  reb: number;
-  ast: number;
-  stl: number;
-  blk: number;
-  fga: number;
-  fgm: number;
-  fouls: number;
-  fgPct: string; // pre-formatted e.g. "53.3%" or "—"
-}
-
-export interface ExportTeamData {
-  teamName: string;
-  rows: ExportPlayerRow[];
-  totals: Omit<ExportPlayerRow, 'jerseyNumber' | 'name' | 'fgPct'> & { fgPct: string };
-}
-
-/** Shape for Box Score export */
-export interface BoxScoreExportData {
-  kind: 'box-score';
-  ligaName: string;
-  gameDate: string;  // human-readable date string
-  homeTeam: ExportTeamData;
-  awayTeam: ExportTeamData;
-}
-
-export interface ExportPlayerAvgRow {
-  jerseyNumber: string;
-  name: string;
-  gamesPlayed: number;
-  ptsPerGame: number;
-  rebPerGame: number;
-  astPerGame: number;
-  stlPerGame: number;
-  blkPerGame: number;
-  fgPct: string; // "—" or "53.3%"
-}
-
-export interface ExportTeamAvgRow {
-  teamName: string;
-  gamesPlayed: number;
-  ppg: number;
-  fgPct: string;
-  rpg: number;
-  apg: number;
-  topg: number;
-}
-
-/** Shape for Season Stats export */
-export interface SeasonStatsExportData {
-  kind: 'season-stats';
-  ligaName: string;
-  playerAverages: ExportPlayerAvgRow[];
-  teamAverages: ExportTeamAvgRow[];
-}
-
-export type ExportData = BoxScoreExportData | SeasonStatsExportData;
+export type {
+  ExportPlayerRow,
+  ExportTeamData,
+  BoxScoreExportData,
+  ExportPlayerAvgRow,
+  ExportTeamAvgRow,
+  SeasonStatsExportData,
+  ExportData,
+} from '../shared/reportTypes';
 
 // ---------------------------------------------------------------------------
 // Stat column headers (match UI labels)
@@ -167,6 +123,24 @@ export async function exportPdf(data: ExportData, destinationPath: string): Prom
       doc.text(`Date: ${data.gameDate}`, marginL, y);
       y += 30;
 
+      // ── Score per quarter / set ───────────────────────────────────────────
+      if (data.periodScores && data.periodScores.labels.length > 0) {
+        const ps = data.periodScores;
+        doc.setFontSize(13);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Score by Period', marginL, y);
+        y += 16;
+        const headers = ['TEAM', ...ps.labels, ps.finalLabel];
+        const nameW = 180;
+        const colW = Math.min(60, (contentW - nameW) / (headers.length - 1));
+        const widths = [nameW, ...headers.slice(1).map(() => colW)];
+        y = renderTableHeaderPdf(doc, headers, widths, marginL, y);
+        doc.setFontSize(10);
+        y = renderTableRowPdf(doc, [data.homeTeam.teamName, ...ps.home.map(String), String(ps.homeFinal)], widths, marginL, y);
+        y = renderTableRowPdf(doc, [data.awayTeam.teamName, ...ps.away.map(String), String(ps.awayFinal)], widths, marginL, y);
+        y += 20;
+      }
+
       // ── Render each team ──────────────────────────────────────────────────
       for (const team of [data.homeTeam, data.awayTeam]) {
         y = renderBoxScoreTeamPdf(doc, team, marginL, contentW, y, pageW);
@@ -208,7 +182,7 @@ function renderBoxScoreTeamPdf(
   marginL: number,
   contentW: number,
   y: number,
-  pageW: number,
+  _pageW: number,
 ): number {
   const colWidths = computeBoxScoreColWidths(contentW);
 
@@ -448,6 +422,19 @@ export async function exportExcel(data: ExportData, destinationPath: string): Pr
  * Box score: one worksheet per team.
  */
 function buildBoxScoreWorkbook(workbook: ExcelJS.Workbook, data: BoxScoreExportData): void {
+  // Score per quarter / set — first sheet
+  if (data.periodScores && data.periodScores.labels.length > 0) {
+    const ps = data.periodScores;
+    const sheet = workbook.addWorksheet('Score by Period');
+    sheet.addRow([data.ligaName]);
+    sheet.addRow([`${data.homeTeam.teamName}  vs  ${data.awayTeam.teamName}`]);
+    sheet.addRow([`Date: ${data.gameDate}`]);
+    sheet.addRow([]);
+    styleHeaderRow(sheet.addRow(['TEAM', ...ps.labels, ps.finalLabel]));
+    sheet.addRow([data.homeTeam.teamName, ...ps.home, ps.homeFinal]);
+    sheet.addRow([data.awayTeam.teamName, ...ps.away, ps.awayFinal]);
+    sheet.getColumn(1).width = 28;
+  }
   for (const team of [data.homeTeam, data.awayTeam]) {
     const sheet = workbook.addWorksheet(sanitizeSheetName(team.teamName));
 
@@ -611,7 +598,6 @@ export type BracketExportData = Tournament;
 const CARD_W = 130;    // match-card width (pt)
 const CARD_H = 36;     // match-card height (pt)
 const ROUND_GAP = 50;  // horizontal gap between rounds
-const CARD_V_GAP = 10; // minimum vertical gap between sibling cards
 
 /**
  * Generate a PDF document containing the bracket layout and write it to `destPath`.
@@ -723,7 +709,7 @@ function renderSingleElimPdf(
   teamLabel: (id: string | null, seed: number | null) => string,
   marginL: number,
   startY: number,
-  pageW: number,
+  _pageW: number,
   pageH: number,
 ): void {
   const rounds = tournament.rounds;
@@ -742,8 +728,6 @@ function renderSingleElimPdf(
   // positions[matchNodeId] = { x, y } (top-left of card)
   const positions = new Map<string, { x: number; y: number }>();
 
-  // Find the final (last) round's match node(s)
-  const lastRound = rounds[rounds.length - 1];
   const numRounds = rounds.length;
 
   // x position for a round = marginL + roundIndex * (CARD_W + ROUND_GAP)

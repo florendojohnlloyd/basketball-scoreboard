@@ -7,7 +7,7 @@
  *  - Delete removes file from disk
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdirSync, rmSync, existsSync, writeFileSync, readdirSync } from 'fs'
+import { mkdirSync, rmSync, existsSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { GameLogRecord, PlayerStats, GameEvent, PeriodSnapshot } from '../../shared/types'
 

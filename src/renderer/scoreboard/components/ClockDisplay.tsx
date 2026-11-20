@@ -17,7 +17,7 @@ const FLASH_THRESHOLD_MS = 10_000
  *   - Font size scales with viewport width (`clamp(4rem, 10vw, 10rem)`),
  *     ensuring legibility from 5 m on a 55-inch display.
  *   - White foreground (#FFFFFF) achieves > 21:1 contrast against the
- *     dark background (#0a0a0a) — exceeds WCAG AA (4.5:1).
+ *     dark background (#07090e) — exceeds WCAG AA (4.5:1).
  *   - Flashes with a red-pulse animation during the last 10 seconds
  *     of a period (displayMs ≤ 10 000 ms and clock is running or at 0).
  */

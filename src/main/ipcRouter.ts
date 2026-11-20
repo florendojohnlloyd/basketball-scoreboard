@@ -27,6 +27,7 @@ import type { RoleStore } from './roleStore';
 import type { BracketEngine } from './bracketEngine';
 import type { OfflineSyncService } from './offlineSyncService';
 import type { MobileViewerServer } from './mobileViewerServer';
+import type { RemoteStatsServer } from './remoteStatsServer';
 import type { OverlayServer } from './overlayServer';
 import type { ApiKeyStore } from './apiKeyStore';
 import type { ApiServer } from './apiServer';
@@ -34,6 +35,8 @@ import type { SocialShareService } from './socialShareService';
 import { ReauthorizationRequiredError } from './socialShareService';
 import type { SocialPlatform } from '../shared/types';
 import { randomUUID } from 'crypto';
+import { AUTH_DISABLED, QUICK_START_USER } from '../shared/featureFlags';
+import { checkNetwork, fixFirewall } from './firewallHelper';
 import { computeSeasonAverages, computeLeaderboards } from './analytics';
 import { relayBridgeServer } from './relayBridgeServer';
 
@@ -49,6 +52,12 @@ export interface Session {
 
 /** Exported for testing purposes */
 export const sessionMap: Map<number, Session> = new Map();
+
+/** Synthetic sender id for Remote Monitor 2 browsers (never collides with a real webContents id). */
+export const REMOTE_STATS_SENDER_ID = -2;
+export const REMOTE_STATS_USER_ID = 'remote-stats-internal';
+/** Queries a Remote Monitor 2 browser may run; everything else needs the scoreboard PC. */
+export const REMOTE_STATS_ALLOWED_QUERIES: ReadonlySet<string> = new Set(['GET_STATE', 'GET_GAME_STATE', 'CAN_UNDO']);
 
 // ---------------------------------------------------------------------------
 // requiredCategory — maps every command type to its action category
@@ -74,6 +83,7 @@ export function requiredCategory(commandType: string): ActionCategory {
     case 'SET_SHOT_CLOCK_DURATION':
     case 'CLOCK_TICK':
     case 'START_TIMEOUT':
+    case 'START_BREAK':
     case 'END_TIMEOUT':
     case 'TIMEOUT_TICK':
       return 'CLOCK';
@@ -88,10 +98,12 @@ export function requiredCategory(commandType: string): ActionCategory {
     // Timeouts
     case 'USE_TIMEOUT':
     case 'RESTORE_TIMEOUT':
+    case 'UNDO_TIMEOUT':
       return 'TIMEOUTS';
 
     // Player stats
     case 'ADD_PLAYER_STAT':
+    case 'CREDIT_PLAYER_POINTS':
     case 'SUBTRACT_PLAYER_STAT':
     case 'ADD_PLAYER_REBOUND':
     case 'ADD_PLAYER_ASSIST':
@@ -111,6 +123,7 @@ export function requiredCategory(commandType: string): ActionCategory {
     case 'LOAD_LIGA_TEAMS':
     case 'SET_TEAM_CONFIG':
     case 'LOAD_PRESET':
+    case 'SET_GAME_OPTIONS':
     case 'ADVANCE_PERIOD':
     case 'NEW_GAME':
     case 'SET_SPONSOR_LOGOS':
@@ -140,6 +153,8 @@ export function requiredCategory(commandType: string): ActionCategory {
     // System
     case 'SET_VOLUME':
     case 'SET_POSSESSION':
+    case 'SET_POSSESSION_ARROW':
+    case 'USE_ALTERNATING_POSSESSION':
     case 'SWITCH_SIDES':
     case 'UNDO':
     case 'API_KEY_CREATE':
@@ -164,6 +179,8 @@ export function requiredCategory(commandType: string): ActionCategory {
     // Mobile viewer server (Requirement 36) — Admin-controlled network server
     case 'MOBILE_VIEWER_START':
     case 'MOBILE_VIEWER_STOP':
+    // Changes Windows Firewall rules (with a UAC prompt) — Admin only
+    case 'NETWORK_FIX_FIREWALL':
       return 'STREAMING';
 
     // Tournament — write operations (Admin + Scorekeeper only)
@@ -233,6 +250,9 @@ type QueryMessage =
   | { type: 'ASSIGN_DISPLAY'; displayId: number }
   | { type: 'OPEN_SCOREBOARD' }
   | { type: 'OPEN_SHOTCLOCK' }
+  | { type: 'OPEN_STATS_CONTROL'; displayId?: number }
+  | { type: 'ASSIGN_STATS_DISPLAY'; displayId: number }
+  | { type: 'GET_GAME_STATE' }
   | { type: 'GET_WINDOW_STATE' }
   | { type: 'SET_WINDOW_FULLSCREEN' }
   | { type: 'SET_WINDOW_WINDOWED' }
@@ -242,7 +262,7 @@ type QueryMessage =
   | { type: 'LIGA_LIST' }
   | { type: 'LIGA_LOAD'; id: string }
   | { type: 'LIGA_DELETE'; id: string }
-  | { type: 'LIGA_CREATE'; name: string; year: number }
+  | { type: 'LIGA_CREATE'; name: string; year: number; sport?: 'basketball' | 'volleyball' }
   | { type: 'LIGA_ADD_TEAM'; ligaId: string; team: import('../shared/types').LigaTeam }
   | { type: 'LIGA_UPDATE_TEAM'; ligaId: string; teamId: string; updates: Partial<import('../shared/types').LigaTeam> }
   | { type: 'LIGA_REMOVE_TEAM'; ligaId: string; teamId: string }
@@ -290,8 +310,14 @@ type QueryMessage =
   // Authentication (Requirement 28)
   | { type: 'AUTH_LOGIN';  username: string; password: string }
   | { type: 'AUTH_LOGOUT' }
+  /** Event mode (featureFlags.AUTH_DISABLED): PLAY button, no password. */
+  | { type: 'AUTH_QUICK_START' }
   | { type: 'AUTH_HAS_ACCOUNTS' }
   | { type: 'AUTH_SETUP';  username: string; password: string }
+  /** "Don't have an account?" on the login page. First account = Admin, later ones = Viewer (Admin upgrades them). */
+  | { type: 'AUTH_SIGNUP'; username: string; password: string }
+  // Touchscreen lock: confirm the signed-in user's password to unlock the control panel
+  | { type: 'AUTH_VERIFY_PASSWORD'; password: string }
   // User management (Requirement 28)
   | { type: 'USER_LIST' }
   | { type: 'USER_CREATE'; username: string; password: string; role: Role }
@@ -323,6 +349,14 @@ type QueryMessage =
   | { type: 'MOBILE_VIEWER_STOP' }
   | { type: 'MOBILE_VIEWER_GET_STATUS' }
   | { type: 'MOBILE_VIEWER_GET_QR' }
+  // Remote Monitor 2 — Stats Control served over LAN
+  | { type: 'REMOTE_STATS_START'; port: number }
+  | { type: 'REMOTE_STATS_STOP' }
+  | { type: 'REMOTE_STATS_GET_STATUS' }
+  // Phone can't connect after a Wi-Fi change: firewall profile check / fix
+  | { type: 'NETWORK_CHECK' }
+  | { type: 'NETWORK_FIX_FIREWALL' }
+  | { type: 'REMOTE_STATS_SET_PIN'; pin: string }
   // Live Streaming — overlay server + RTMP control (Requirement 33, Task 72)
   | { type: 'OVERLAY_START'; port: number }
   | { type: 'OVERLAY_STOP' }
@@ -397,6 +431,7 @@ export function createIpcRouter(
   apiServer?: ApiServer,
   socialShareService?: SocialShareService,
   overlayServer?: OverlayServer,
+  remoteStatsServer?: RemoteStatsServer,
 ): IpcRouter {
 
   // ── Live Streaming overlay config (Requirement 33, Task 72) ──
@@ -413,9 +448,11 @@ export function createIpcRouter(
     const cpWin = windowManager.getControlPanelWindow();
     const sbWin = windowManager.getScoreboardWindow();
     const scWin = windowManager.getShotClockWindow();
+    const statsWin = windowManager.getStatsControlWindow();
     if (cpWin && !cpWin.isDestroyed()) cpWin.webContents.send(SCOREBOARD_STATE, state);
     if (sbWin && !sbWin.isDestroyed()) sbWin.webContents.send(SCOREBOARD_STATE, state);
     if (scWin && !scWin.isDestroyed()) scWin.webContents.send(SCOREBOARD_STATE, state);
+    if (statsWin && !statsWin.isDestroyed()) statsWin.webContents.send(SCOREBOARD_STATE, state);
     // Push to any connected mobile viewer clients (Requirement 36.2 — within 500ms).
     if (mobileViewerServer && mobileViewerServer.isRunning()) {
       try {
@@ -432,11 +469,28 @@ export function createIpcRouter(
         // overlay broadcast failure must never affect game flow
       }
     }
+    // Push to any Remote Monitor 2 browsers on the LAN.
+    if (remoteStatsServer && remoteStatsServer.isRunning()) {
+      try {
+        remoteStatsServer.broadcastState(state);
+      } catch {
+        // remote broadcast failure must never affect game flow
+      }
+    }
   }
 
   function sendEventToControlPanel(event: { type: string; [k: string]: unknown }): void {
     const cpWin = windowManager.getControlPanelWindow();
+    const statsWin = windowManager.getStatsControlWindow();
     if (cpWin && !cpWin.isDestroyed()) cpWin.webContents.send(SCOREBOARD_EVENT, event);
+    if (statsWin && !statsWin.isDestroyed()) statsWin.webContents.send(SCOREBOARD_EVENT, event);
+    if (remoteStatsServer && remoteStatsServer.isRunning()) {
+      try {
+        remoteStatsServer.broadcastEvent(event);
+      } catch {
+        // remote event failure must never affect game flow
+      }
+    }
   }
 
   function checkFoulOutAlerts(prevState: GameState, nextState: GameState): void {
@@ -444,7 +498,7 @@ export function createIpcRouter(
       for (const p of nextState[team].players) {
         const prev = prevState[team].players.find(x => x.id === p.id);
         if (p.fouledOut && (!prev || !prev.fouledOut)) {
-          sendEventToControlPanel({ type: 'PLAYER_FOULED_OUT', team, playerId: p.id, name: p.name });
+          sendEventToControlPanel({ type: 'PLAYER_FOULED_OUT', team, playerId: p.id, name: p.name, disqualified: !!p.disqualified });
         }
       }
     }
@@ -468,13 +522,78 @@ export function createIpcRouter(
   }
 
   // ── Audit helper ──
-  function auditCommand(command: CommandType, prevState: GameState, newState: GameState): void {
+  // Entries keep a small summary (who / what / game time), never the whole game state:
+  // storing full states made every row huge and the Audit Log view ran out of memory.
+  const PLAYER_STAT_FIELD: Record<string, string> = {
+    ADD_PLAYER_FOUL: 'fouls',
+    SUBTRACT_PLAYER_FOUL: 'fouls',
+    ADD_PLAYER_POINTS: 'points',
+    CREDIT_PLAYER_POINTS: 'points',
+  };
+
+  /** Same rounding as the scoreboard (clockUtils.formatClockPrecise): floor, "0:SS.T" under a minute. */
+  function auditClock(ms: number): string {
+    const clamped = Math.max(0, ms);
+    const total = Math.floor(clamped / 1000);
+    if (clamped < 60000) return `0:${String(total).padStart(2, '0')}.${Math.floor((clamped % 1000) / 100)}`;
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  }
+
+  function auditPeriod(st: GameState): string {
+    if (st.sport === 'volleyball' && st.volleyball) return `SET ${st.volleyball.currentSet}`;
+    return st.period.isOvertime ? `OT${st.period.overtimeNumber}` : `Q${st.period.current}`;
+  }
+
+  function auditSummary(command: CommandType, prev: GameState, next: GameState): { previousValue: unknown; newValue: unknown } {
+    const context = {
+      gameTime: `${auditPeriod(next)} ${auditClock(next.gameClock.displayMs)}`,
+      score: `${next.home.score}-${next.away.score}`,
+    };
+    const c = command as unknown as { playerId?: string; team?: string; stat?: string };
+    if (c.playerId && (c.team === 'home' || c.team === 'away')) {
+      const team = c.team;
+      const before = prev[team].players.find(p => p.id === c.playerId);
+      const after = next[team].players.find(p => p.id === c.playerId);
+      const player = after ?? before;
+      const stat = PLAYER_STAT_FIELD[command.type] ?? c.stat ?? null;
+      const read = (p: typeof player): number | null =>
+        p && stat ? Number((p as unknown as Record<string, unknown>)[stat] ?? 0) : null;
+      return {
+        previousValue: { stat, value: read(before), teamFouls: prev[team].fouls },
+        newValue: {
+          ...context,
+          player: player
+            ? { team, teamName: next[team].config.name, number: player.number, name: player.name }
+            : { team, teamName: next[team].config.name },
+          stat,
+          value: read(after),
+          teamFouls: next[team].fouls,
+        },
+      };
+    }
+    return { previousValue: { score: `${prev.home.score}-${prev.away.score}` }, newValue: context };
+  }
+
+  /** Who pressed it: the signed-in operator; Monitor 2 actions are tagged with the screen */
+  function auditActor(senderId: number): { username: string; role: Role } | null {
+    const s = sessionMap.get(senderId);
+    if (!s) return null;
+    if (s.userId === 'stats-control-internal' || s.userId === 'scoreboard-internal' || s.userId === REMOTE_STATS_USER_ID) {
+      const cpId = windowManager.getControlPanelWindow()?.webContents.id;
+      const cp = cpId !== undefined ? sessionMap.get(cpId) : undefined;
+      const screen = s.userId === REMOTE_STATS_USER_ID ? 'Remote Monitor 2' : s.userId === 'stats-control-internal' ? 'Monitor 2' : 'TV';
+      return { username: `${cp?.username ?? 'operator'} · ${screen}`, role: cp?.role ?? s.role };
+    }
+    return { username: s.username, role: s.role };
+  }
+
+  function auditCommand(command: CommandType, prevState: GameState, newState: GameState, actor?: { username: string; role: Role } | null): void {
     if (!auditStore) return;
     // Skip non-state-changing commands (clock ticks are high-frequency internal commands)
     if (command.type === 'CLOCK_TICK' || command.type === 'TIMEOUT_TICK') return;
     try {
       // Prefer the injected getSession for test compatibility; otherwise use sessionMap
-      const session = getSession?.() ?? null;
+      const session = getSession?.() ?? actor ?? null;
       auditStore.append({
         id: randomUUID(),
         timestamp: new Date().toISOString(),
@@ -482,8 +601,7 @@ export function createIpcRouter(
         role: session?.role ?? 'Admin',
         actionType: command.type,
         entityId: extractEntityId(command),
-        previousValue: prevState,
-        newValue: newState,
+        ...auditSummary(command, prevState, newState),
       });
     } catch {
       // audit failures must never affect game flow
@@ -519,6 +637,11 @@ export function createIpcRouter(
         const sbWin = windowManager.getScoreboardWindow();
         if (sbWin && !sbWin.isDestroyed() && sbWin.webContents.id === senderId) {
           sessionMap.set(senderId, { userId: 'scoreboard-internal', username: 'scoreboard', role: 'Admin' });
+        }
+        // Same for the Monitor 2 stats window (e.g. after it was reloaded with F5)
+        const statsWin = windowManager.getStatsControlWindow?.();
+        if (statsWin && !statsWin.isDestroyed() && statsWin.webContents.id === senderId) {
+          sessionMap.set(senderId, { userId: 'stats-control-internal', username: 'stats-control', role: 'Admin' });
         }
       }
       const session = sessionMap.get(senderId);
@@ -610,6 +733,7 @@ export function createIpcRouter(
         clockEngine.stopTimeoutClock();
         break;
       case 'START_TIMEOUT':
+      case 'START_BREAK':
       case 'USE_VB_TIMEOUT':
         clockEngine.stopGameClock();
         clockEngine.stopShotClock();
@@ -664,7 +788,7 @@ export function createIpcRouter(
     broadcastWithBuzzerCheck(prevState, newState, isExplicitZero);
     autosaveStore.schedule(newState);
     sendEventToControlPanel({ type: 'UNDO_STATE', canUndo: gameStore.canUndo(), description: gameStore.getUndoDescription() });
-    auditCommand(command, prevState, newState);
+    auditCommand(command, prevState, newState, auditActor(_event.sender.id));
 
     // ── Offline sync: enqueue this change when Cloud Sync is enabled (Req 30) ──
     if (offlineSyncService && offlineSyncService.isCloudSyncEnabled()) {
@@ -694,11 +818,46 @@ export function createIpcRouter(
 
   ipcMain.on(SCOREBOARD_COMMAND, commandHandler);
 
+  // ── Remote Monitor 2 bridge ──
+  // Browsers on the LAN reach the same command / query handlers through a
+  // synthetic sender. It is a local, PIN-gated operator screen, so it is
+  // trusted like the in-app Monitor 2 window (Admin).
+  if (remoteStatsServer) {
+    sessionMap.set(REMOTE_STATS_SENDER_ID, { userId: REMOTE_STATS_USER_ID, username: 'remote-monitor2', role: 'Admin' });
+    const remoteEvent = {
+      sender: {
+        id: REMOTE_STATS_SENDER_ID,
+        send: (_channel: string, payload: unknown) => {
+          if (payload && typeof payload === 'object' && typeof (payload as { type?: unknown }).type === 'string') {
+            remoteStatsServer.broadcastEvent(payload as { type: string });
+          }
+        },
+      },
+    } as unknown as Electron.IpcMainEvent;
+    remoteStatsServer.onCommand((command) => {
+      commandHandler(remoteEvent, command);
+    });
+    remoteStatsServer.onQuery(async (query) => {
+      if (!REMOTE_STATS_ALLOWED_QUERIES.has(query.type)) {
+        return { success: false, error: 'Not available on Remote Monitor 2. Use the scoreboard PC for this action.' };
+      }
+      return queryHandler(remoteEvent as unknown as Electron.IpcMainInvokeEvent, query as QueryMessage);
+    });
+  }
+
+  // ── Unlock throttle (AUTH_VERIFY_PASSWORD) ──
+  // verifyPassword never locks the account (that would strand the operator mid-game),
+  // so brute force is limited here instead: 5 wrong tries → 30 s cooldown per window.
+  const UNLOCK_MAX_FAILURES = 5;
+  const UNLOCK_COOLDOWN_MS = 30_000;
+  const unlockAttempts = new Map<number, { failures: number; blockedUntil: number }>();
+
   // ── Query handler ──
   const queryHandler = async (_event: Electron.IpcMainInvokeEvent, query: QueryMessage): Promise<unknown> => {
     switch (query.type) {
 
-      case 'GET_STATE':  return gameStore.getState();
+      case 'GET_STATE':
+      case 'GET_GAME_STATE':  return gameStore.getState();
       case 'CAN_UNDO':   return { canUndo: gameStore.canUndo(), description: gameStore.getUndoDescription() };
       case 'GET_MONITORS': return windowManager.getAvailableDisplays();
       case 'GET_PRESETS':  return presetStore.list();
@@ -738,6 +897,26 @@ export function createIpcRouter(
 
       case 'OPEN_SHOTCLOCK': {
         windowManager.openShotClock();
+        return { success: true };
+      }
+
+      case 'OPEN_STATS_CONTROL': {
+        windowManager.openStatsControl(query.displayId);
+        // Auto-trust the stats control window with Admin access
+        const statsWin = windowManager.getStatsControlWindow();
+        if (statsWin && !statsWin.isDestroyed()) {
+          sessionMap.set(statsWin.webContents.id, {
+            userId: 'stats-control-internal',
+            username: 'stats-control',
+            role: 'Admin',
+          });
+          statsWin.webContents.send(SCOREBOARD_STATE, gameStore.getState());
+        }
+        return { success: true };
+      }
+
+      case 'ASSIGN_STATS_DISPLAY': {
+        windowManager.assignStatsControlToDisplay(query.displayId);
         return { success: true };
       }
 
@@ -836,7 +1015,7 @@ export function createIpcRouter(
       }
 
       case 'LIGA_CREATE': {
-        try { return { success: true, liga: ligaStore.createLiga(query.name, query.year) }; }
+        try { return { success: true, liga: ligaStore.createLiga(query.name, query.year, query.sport) }; }
         catch (e) { return { success: false, error: (e as Error).message }; }
       }
 
@@ -1208,8 +1387,22 @@ export function createIpcRouter(
           return { success: false, error: 'Access denied. Admin or Scorekeeper role required.' };
         }
         try {
-          const entries = auditStore.query(query.filter);
-          return { success: true, entries };
+          // Newest 1000 entries; older rows that still hold a whole game state are shortened
+          const shrink = (v: unknown): unknown => {
+            try { const j = JSON.stringify(v); return j && j.length > 4000 ? '(full game state)' : v; } catch { return null; }
+          };
+          // The view pages through the log ("Load more"): newest `limit` rows, capped so one
+          // request never ships a huge payload over IPC.
+          const f = query.filter ?? {};
+          const limit = Math.min(Math.max(Math.floor(Number(f.limit) || 500), 1), 5000);
+          const entries = auditStore.query({ ...f, limit }).map(e => ({
+            ...e,
+            previousValue: shrink(e.previousValue),
+            newValue: shrink(e.newValue),
+          }));
+          // Chip counts cover the whole log for the date/user filter, not just this page.
+          const counts = auditStore.countByAction?.({ fromDate: f.fromDate, toDate: f.toDate, username: f.username });
+          return { success: true, entries, counts, limit };
         } catch (e) {
           return { success: false, error: (e as Error).message };
         }
@@ -1231,7 +1424,9 @@ export function createIpcRouter(
           return { success: false, cancelled: true };
         }
         try {
-          auditStore.exportCsv(query.filter, result.filePath);
+          // Batched export keeps the game clock / scoreboard responsive on a 100k-row log.
+          if (auditStore.exportCsvAsync) await auditStore.exportCsvAsync(query.filter ?? {}, result.filePath);
+          else auditStore.exportCsv(query.filter, result.filePath);
           return { success: true, filePath: result.filePath };
         } catch (e) {
           return { success: false, error: (e as Error).message };
@@ -1243,6 +1438,22 @@ export function createIpcRouter(
         if (!roleStore) return { hasAccounts: false };
         const users = roleStore.listUsers();
         return { hasAccounts: users.length > 0 };
+      }
+
+      case 'AUTH_SIGNUP': {
+        // Self sign-up from the login page. Does NOT log the new account in: in event mode
+        // everyone enters with PLAY, and with login on the person signs in after creating it.
+        // The very first account becomes Admin; every later one is a Viewer so a stranger at
+        // the login page can never take control of the scoreboard — an Admin raises the role
+        // in User Management.
+        if (!roleStore) return { success: false, error: 'RoleStore not available.' };
+        try {
+          const role: Role = roleStore.listUsers().length === 0 ? 'Admin' : 'Viewer';
+          const account = await roleStore.createUser(query.username, query.password, role);
+          return { success: true, user: { id: account.id, username: account.username, role: account.role } };
+        } catch (e) {
+          return { success: false, error: (e as Error).message };
+        }
       }
 
       case 'AUTH_SETUP': {
@@ -1275,12 +1486,58 @@ export function createIpcRouter(
         }
       }
 
+      case 'AUTH_QUICK_START': {
+        // Only works while login is switched off in featureFlags.ts
+        if (!AUTH_DISABLED) return { success: false, error: 'Login is required.' };
+        const user = { ...QUICK_START_USER };
+        sessionMap.set(_event.sender.id, { userId: user.id, username: user.username, role: user.role });
+        sendEventToControlPanel({ type: 'AUTH_STATE', user });
+        return { success: true, user };
+      }
+
       case 'AUTH_LOGOUT': {
         // Remove session from map
         sessionMap.delete(_event.sender.id);
         // Send AUTH_STATE event with null user
         sendEventToControlPanel({ type: 'AUTH_STATE', user: null });
         return { success: true };
+      }
+
+      case 'AUTH_VERIFY_PASSWORD': {
+        if (!roleStore) return { success: false, error: 'RoleStore not available.' };
+        const lockSession = sessionMap.get(_event.sender.id);
+        if (!lockSession) return { success: false, error: 'No active session. Please log in again.' };
+        // Event mode: there is no password to check, so unlocking the controls always works.
+        if (AUTH_DISABLED) return { success: true };
+
+        const senderId = _event.sender.id;
+        const now = Date.now();
+        const attempt = unlockAttempts.get(senderId) ?? { failures: 0, blockedUntil: 0 };
+        if (attempt.blockedUntil > now) {
+          const waitSec = Math.ceil((attempt.blockedUntil - now) / 1000);
+          return { success: false, error: `Too many attempts. Try again in ${waitSec}s.` };
+        }
+
+        const password = typeof query.password === 'string' ? query.password : '';
+        let ok = false;
+        try {
+          ok = await roleStore.verifyPassword(lockSession.userId, password);
+        } catch {
+          ok = false;
+        }
+
+        if (ok) {
+          unlockAttempts.delete(senderId);
+          return { success: true };
+        }
+
+        attempt.failures += 1;
+        if (attempt.failures >= UNLOCK_MAX_FAILURES) {
+          unlockAttempts.set(senderId, { failures: 0, blockedUntil: now + UNLOCK_COOLDOWN_MS });
+          return { success: false, error: `Too many attempts. Try again in ${UNLOCK_COOLDOWN_MS / 1000}s.` };
+        }
+        unlockAttempts.set(senderId, attempt);
+        return { success: false, error: 'Incorrect password.' };
       }
 
       // ── User management queries (Requirement 28, Task 59) ──
@@ -1654,6 +1911,53 @@ export function createIpcRouter(
       }
 
       // ── Mobile Viewer queries (Requirement 36) ──────────────────────────
+
+      case 'REMOTE_STATS_START': {
+        if (!remoteStatsServer) return { success: false, error: 'Remote Monitor 2 server not available.' };
+        try {
+          await remoteStatsServer.start(query.port);
+          const status = await remoteStatsServer.getStatus();
+          sendEventToControlPanel({ type: 'REMOTE_STATS_STATUS_CHANGED', status });
+          return { success: true, status };
+        } catch (err) {
+          return { success: false, error: (err as Error).message };
+        }
+      }
+      case 'REMOTE_STATS_STOP': {
+        if (!remoteStatsServer) return { success: false, error: 'Remote Monitor 2 server not available.' };
+        try {
+          await remoteStatsServer.stop();
+          const status = await remoteStatsServer.getStatus();
+          sendEventToControlPanel({ type: 'REMOTE_STATS_STATUS_CHANGED', status });
+          return { success: true, status };
+        } catch (err) {
+          return { success: false, error: (err as Error).message };
+        }
+      }
+      case 'NETWORK_CHECK': {
+        return await checkNetwork();
+      }
+      case 'NETWORK_FIX_FIREWALL': {
+        const fixed = await fixFirewall();
+        return { ...fixed, check: await checkNetwork() };
+      }
+      case 'REMOTE_STATS_GET_STATUS': {
+        if (!remoteStatsServer) {
+          return { running: false, port: 0, localUrl: null, pin: '', qrCodeDataUri: null, clientCount: 0 };
+        }
+        return await remoteStatsServer.getStatus();
+      }
+      case 'REMOTE_STATS_SET_PIN': {
+        if (!remoteStatsServer) return { success: false, error: 'Remote Monitor 2 server not available.' };
+        try {
+          remoteStatsServer.setPin(query.pin);
+          const status = await remoteStatsServer.getStatus();
+          sendEventToControlPanel({ type: 'REMOTE_STATS_STATUS_CHANGED', status });
+          return { success: true, status };
+        } catch (err) {
+          return { success: false, error: (err as Error).message };
+        }
+      }
 
       case 'MOBILE_VIEWER_START': {
         if (!mobileViewerServer) return { success: false, error: 'MobileViewerServer not available.' };

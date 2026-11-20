@@ -80,17 +80,17 @@ export interface ExportPlayerRow {
   blk: number;
   fga: number;
   fgm: number;
-  fta: number;
-  ftm: number;
+  fta?: number;
+  ftm?: number;
   fouls: number;
   fgPct: string; // pre-formatted e.g. "53.3%" or "—"
-  ftPct: string; // pre-formatted FT% e.g. "85.0%" or "—"
+  ftPct?: string; // pre-formatted FT% e.g. "85.0%" or "—"
 }
 
 export interface ExportTeamData {
   teamName: string;
   rows: ExportPlayerRow[];
-  totals: Omit<ExportPlayerRow, 'jerseyNumber' | 'name' | 'fgPct' | 'ftPct'> & { fgPct: string; ftPct: string };
+  totals: Omit<ExportPlayerRow, 'jerseyNumber' | 'name' | 'fgPct' | 'ftPct'> & { fgPct: string; ftPct?: string };
 }
 
 /** Shape for Box Score export */

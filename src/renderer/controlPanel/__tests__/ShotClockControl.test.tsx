@@ -31,16 +31,20 @@ const setSC = (patch: Partial<GameState['shotClock']>) =>
 describe('ShotClockControl', () => {
   beforeEach(() => { send.mockClear(); store.setState({ gameState: DEFAULT_GAME_STATE() }) })
 
-  it('renders shot clock value as whole seconds (Math.ceil)', () => {
+  it('renders shot clock value as whole seconds (floor, same as the TV)', () => {
     setSC({ displayMs: 24000 })
     render(<ShotClockControl />)
     expect(screen.getByRole('timer').textContent).toBe('24')
   })
 
-  it('renders 1 for displayMs=500 (ceil)', () => {
+  it('renders 0 for displayMs=500 and 23 for 23999 (floor, same as the TV)', () => {
     setSC({ displayMs: 500 })
+    const { unmount } = render(<ShotClockControl />)
+    expect(screen.getByRole('timer').textContent).toBe('0')
+    unmount()
+    setSC({ displayMs: 23999 })
     render(<ShotClockControl />)
-    expect(screen.getByRole('timer').textContent).toBe('1')
+    expect(screen.getByRole('timer').textContent).toBe('23')
   })
 
   it('shows "Disabled" when shot clock is disabled', () => {

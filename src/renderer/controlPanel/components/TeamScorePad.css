@@ -1,0 +1,239 @@
+/* TeamScorePad — big LED-style team score on the main Score tab (both sports) */
+.tsp {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 10px 12px;
+  background: #171f2d;
+  border: 1.5px solid #273449;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.tsp__card {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid #1e293b;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--team) 16%, transparent) 0%, transparent 38%),
+    #07090e;
+  overflow: hidden;
+}
+/* team colour bar on top */
+.tsp__card::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 5px;
+  background: var(--team);
+}
+
+.tsp__card {
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vh, 22px);
+  padding: 26px 16px 18px;
+}
+.tsp__side {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: #64748b;
+}
+/* monogram badge in the team colour */
+.tsp__badge {
+  position: relative;
+  width: clamp(150px, 26vh, 240px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.tsp__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--team) 34%, #0b0f17) 0%, #0b0f17 70%);
+  border: 4px solid color-mix(in srgb, var(--team) 70%, #0b0f17);
+  box-shadow: inset 0 0 0 10px rgba(255, 255, 255, 0.03);
+}
+.tsp__ring::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed color-mix(in srgb, var(--team) 45%, transparent);
+}
+.tsp.is-live .tsp__ring::after { animation: tspSpin 14s linear infinite; }
+@keyframes tspSpin { to { transform: rotate(360deg); } }
+.tsp__mono {
+  position: relative;
+  font-size: clamp(3.4rem, 9vh, 5.6rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: #fff;
+  line-height: 1;
+}
+.tsp__ball {
+  position: absolute;
+  right: 6%;
+  bottom: 6%;
+  font-size: clamp(1.6rem, 4vh, 2.4rem);
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+}
+.tsp__name {
+  max-width: 100%;
+  font-size: clamp(1.4rem, 3.6vh, 2.3rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--team) 75%, #fff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tsp__foot {
+  display: flex;
+  justify-content: center;
+  min-height: 34px;
+}
+.tsp__hint {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #475569;
+  align-self: center;
+}
+.tsp__indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #c99a3a;
+  color: #1c1203;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  animation: tspPop 0.3s ease;
+}
+
+.tsp__action,
+.tsp__timeout {
+  flex-shrink: 0;
+  width: 100%;
+  border-radius: 12px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: none !important;
+}
+.tsp__action {
+  height: 58px;
+  font-size: 1.15rem;
+  background: #273449 !important;
+  color: #f1f5f9 !important;
+  border: 1.5px solid #334155 !important;
+}
+.tsp__action.is-active {
+  background: #c99a3a !important;
+  color: #1c1203 !important;
+  border: 2px solid #fcd34d !important;
+}
+.tsp__timeout {
+  height: 64px;
+  font-size: 1.1rem;
+  background: #c99a3a !important;
+  color: #1c1203 !important;
+  border: 2px solid #fcd34d !important;
+}
+.tsp__timeout:disabled {
+  background: #1e293b !important;
+  color: #64748b !important;
+  border: 1.5px solid #475569 !important;
+  cursor: not-allowed;
+}
+/* timeout running → STOP TIMEOUT */
+.tsp__timeout.is-stop {
+  background: #dc2626 !important;
+  color: #fff !important;
+  border: 2px solid #fca5a5 !important;
+  animation: tsp-stop-pulse 1.2s ease-in-out infinite;
+}
+@keyframes tsp-stop-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.18); }
+}
+@media (prefers-reduced-motion: reduce) { .tsp__timeout.is-stop { animation: none; } }
+.tsp__rem {
+  font-size: 0.82rem;
+  color: #fcd34d;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 2px 10px;
+  border-radius: 5px;
+}
+
+/* TIMEOUT + UNDO TIMEOUT side by side */
+.tsp__torow { flex-shrink: 0; width: 100%; display: flex; gap: 8px; }
+.tsp__torow .tsp__timeout { flex: 1 1 auto; min-width: 0; }
+.tsp__undo {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 64px;
+  border-radius: 12px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+  background: #273449 !important;
+  color: #fcd34d !important;
+  border: 1.5px solid #c99a3a !important;
+  box-shadow: none !important;
+}
+.tsp__undo-sub { font-size: 0.62rem; color: #cbd5e1; font-weight: 700; }
+.tsp__undo:disabled { color: #64748b !important; border-color: #475569 !important; cursor: not-allowed; }
+.tsp__undo:disabled .tsp__undo-sub { color: #475569; }
+
+/* ── Possession in the team colour (HOME blue / AWAY red, or the team's own colour) ── */
+.tsp__indicator {
+  background: var(--team);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.tsp__action {
+  border: 1.5px solid color-mix(in srgb, var(--team) 55%, #334155) !important;
+}
+.tsp__action.is-active {
+  background: var(--team) !important;
+  color: #fff !important;
+  border: 2px solid color-mix(in srgb, var(--team) 60%, #fff) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Bigger text for easier reading from a distance ── */
+.tsp__side { font-size: 0.95rem; }
+.tsp__hint { font-size: 0.85rem; }
+.tsp__indicator { font-size: 0.95rem; }
+.tsp__action { font-size: 1.3rem; }
+.tsp__timeout { font-size: 1.3rem; }
+.tsp__rem { font-size: 0.95rem; }
+.tsp__undo { font-size: 1.05rem; }
+.tsp__undo-sub { font-size: 0.75rem; }

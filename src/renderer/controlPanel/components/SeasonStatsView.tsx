@@ -8,12 +8,14 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { useControlPanelStore } from '../store'
-import type { PlayerSeasonAvg, TeamSeasonAvg, AttendanceStats } from '../../../main/analytics'
 import type {
+  PlayerSeasonAvg,
+  TeamSeasonAvg,
+  AttendanceStats,
   SeasonStatsExportData,
   ExportPlayerAvgRow,
   ExportTeamAvgRow,
-} from '../../../../main/exportService'
+} from '@shared/reportTypes'
 import './SeasonStatsView.css'
 
 // ---------------------------------------------------------------------------

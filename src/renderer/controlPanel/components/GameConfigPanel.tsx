@@ -398,6 +398,9 @@ function GameConfigPanel(): React.ReactElement {
       bonusThreshold: bn,
       fullTimeoutsPerTeam: ft,
       twentySecTimeoutsPerTeam: tt,
+      // Not edited in this panel — keep the current values
+      foulOutLimit: gameConfig.foulOutLimit,
+      timeoutDurationSeconds: gameConfig.timeoutDurationSeconds,
     }
   }
 

@@ -1,3 +1,4 @@
+import { uiConfirm } from '../../shared/uiDialog'
 /**
  * TournamentManager — Tournament lifecycle management component.
  *
@@ -248,7 +249,7 @@ function TournamentManager({ ligaId }: TournamentManagerProps): React.ReactEleme
 
   // ── Delete tournament ─────────────────────────────────────────────────
   async function handleDelete(summary: TournamentSummary): Promise<void> {
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       `Delete tournament "${summary.name}"?\n\nThis will permanently remove the bracket and all match data. This cannot be undone.`
     )
     if (!confirmed) return
@@ -356,7 +357,7 @@ function TournamentManager({ ligaId }: TournamentManagerProps): React.ReactEleme
   // ── Reset tournament ──────────────────────────────────────────────────
   async function handleReset(): Promise<void> {
     if (!activeTournamentId) return
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       'Reset this tournament? All match results will be cleared and the bracket will return to the seeding stage.'
     )
     if (!confirmed) return

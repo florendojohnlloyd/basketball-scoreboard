@@ -6,7 +6,7 @@
 }
 
 .ew--editing {
-  border: 2px dashed rgba(224, 168, 0, 0.6);
+  border: 2px dashed rgba(245, 158, 11, 0.6);
   border-radius: 4px;
   z-index: 10;
   cursor: move;
@@ -14,8 +14,8 @@
 }
 
 .ew--editing:hover {
-  border-color: #e0a800;
-  box-shadow: 0 0 10px rgba(224, 168, 0, 0.3);
+  border-color: #f59e0b;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
 }
 
 .ew--dragging {
@@ -32,7 +32,7 @@
   left: 0;
   font-size: 0.52rem;
   font-weight: 800;
-  color: #e0a800;
+  color: #f59e0b;
   background: rgba(0, 0, 0, 0.75);
   padding: 2px 5px;
   border-radius: 0 0 4px 0;
@@ -66,7 +66,7 @@
   width: 24px;
   height: 24px;
   cursor: nwse-resize;
-  background: linear-gradient(135deg, transparent 45%, #e0a800 45%);
+  background: linear-gradient(135deg, transparent 45%, #f59e0b 45%);
   border-radius: 0 0 4px 0;
   z-index: 20;
   touch-action: none;

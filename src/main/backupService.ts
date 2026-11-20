@@ -6,7 +6,7 @@
  */
 
 import { join, relative } from 'path';
-import { existsSync, readdirSync, statSync, unlinkSync, mkdirSync, cpSync, rmSync, createReadStream } from 'fs';
+import { existsSync, readdirSync, unlinkSync, mkdirSync, cpSync, rmSync } from 'fs';
 import { createWriteStream } from 'fs';
 import type { BrowserWindow } from 'electron';
 import type { BackupManifest, BackupScheduleConfig } from '../shared/types';
@@ -127,7 +127,6 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
   const { userDataPath, appVersion, getControlPanelWindow, dialog: dialogModule, app: appModule } = options;
 
   let cronTask: { stop: () => void } | null = null;
-  let lastBackupFailed = false;
 
   function sendEvent(payload: { type: string; [k: string]: unknown }): void {
     const win = getControlPanelWindow?.();
@@ -437,7 +436,6 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
         require('fs').writeFileSync(testFile, 'test', 'utf-8');
         require('fs').unlinkSync(testFile);
       } catch {
-        lastBackupFailed = true;
         sendEvent({
           type: 'BACKUP_DESTINATION_INACCESSIBLE',
           destinationFolder,
@@ -450,14 +448,12 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
 
       try {
         await createBackup(destPath);
-        lastBackupFailed = false;
         sendEvent({
           type: 'BACKUP_COMPLETE',
           success: true,
           path: destPath,
         });
       } catch (err) {
-        lastBackupFailed = true;
         sendEvent({
           type: 'BACKUP_COMPLETE',
           success: false,

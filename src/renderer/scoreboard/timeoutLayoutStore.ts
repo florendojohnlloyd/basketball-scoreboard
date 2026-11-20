@@ -35,8 +35,8 @@ const DEFAULTS: TimeoutLayout = {
   mode: 'split',
   panelWidthPct: 38,
   panelBgOpacity: 0.95,
-  ringColor: '#4dc9f6',
-  flashColor: '#f4d03f',
+  ringColor: '#93c5fd',
+  flashColor: '#fcd34d',
   showScoreBar: true,
 }
 

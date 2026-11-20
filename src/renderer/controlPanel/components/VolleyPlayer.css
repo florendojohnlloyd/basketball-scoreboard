@@ -1,0 +1,423 @@
+/*
+ * VolleyPlayer + VolleyHands — login-screen volleyball figures.
+ * Everything animates transform / opacity only.
+ *
+ * Each joint is two nested SVG groups:
+ *   .vp-j  static pose angle from a CSS variable, with a transition (poses blend smoothly)
+ *   .vp-a  keyframes layered on top (loops and one-shots)
+ * Angles: positive = clockwise on screen. "l" / "r" are the SCREEN left / right limbs.
+ */
+
+/* ───────────────────────── player ───────────────────────── */
+
+.volley-player {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+
+  /* pose variables (idle = athletic ready stance) */
+  --ua-l: 20deg;  --fa-l: -70deg;
+  --ua-r: -20deg; --fa-r: 70deg;
+  --th-l: 18deg;  --sh-l: -14deg;
+  --th-r: -18deg; --sh-r: 14deg;
+  --torso: 0deg;  --torso-s: 1;
+  --head: 0deg;   --head-y: 0px;
+  --lean: 0deg;   --by: 1px;
+  --dir: 0;
+  --vp-ease: 240ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.volley-player__svg {
+  position: absolute;
+  left: -60px;
+  top: -120px;
+  width: 120px;
+  height: 150px;
+  overflow: visible;
+  display: block;
+}
+
+.volley-player__label {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  transform: translateX(-50%);
+  font: 800 9px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: var(--vp-color, #fff);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.volley-player .vp-j,
+.volley-player .vp-a,
+.volley-player .vp-shadow {
+  transform-origin: 0 0;
+}
+.volley-player .vp-j { transition: transform var(--vp-ease); }
+.volley-player .vp-side-l { --s: 1; }
+.volley-player .vp-side-r { --s: -1; }
+
+.volley-player .vp-j--body  { transform: translateY(var(--by)) rotate(var(--lean)); will-change: transform; }
+.volley-player .vp-j--torso { transform: rotate(var(--torso)) scaleY(var(--torso-s)); }
+.volley-player .vp-j--head  { transform: translateY(var(--head-y)) rotate(var(--head)); }
+.volley-player .vp-j--ua-l  { transform: rotate(var(--ua-l)); }
+.volley-player .vp-j--ua-r  { transform: rotate(var(--ua-r)); }
+.volley-player .vp-j--fa-l  { transform: rotate(var(--fa-l)); }
+.volley-player .vp-j--fa-r  { transform: rotate(var(--fa-r)); }
+.volley-player .vp-j--th-l  { transform: rotate(var(--th-l)); }
+.volley-player .vp-j--th-r  { transform: rotate(var(--th-r)); }
+.volley-player .vp-j--sh-l  { transform: rotate(var(--sh-l)); }
+.volley-player .vp-j--sh-r  { transform: rotate(var(--sh-r)); }
+
+.volley-player .vp-number {
+  font-family: 'Arial Black', Impact, system-ui, sans-serif;
+  font-weight: 900;
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 1.1px;
+  paint-order: stroke;
+}
+.volley-player .vp-mouth { transition: opacity 200ms; }
+.volley-player .vp-mouth--sad { opacity: 0; }
+.volley-player .vp-shadow { transition: opacity 200ms; }
+
+/* ── idle: ready stance, breathing bounce + weight shift ── */
+.vp--idle .vp-a--body  { animation: vp-breathe 1.9s ease-in-out infinite; }
+.vp--idle .vp-a--ua    { animation: vp-sway 1.9s ease-in-out infinite; }
+.vp--idle .vp-a--torso { animation: vp-chest 1.9s ease-in-out infinite; }
+
+/* ── run: side shuffle, leaning into the move ── */
+.vp--run-left  { --dir: -1; }
+.vp--run-right { --dir: 1; }
+.vp--run-left, .vp--run-right {
+  --lean: calc(var(--dir) * 8deg);
+  --torso: calc(var(--dir) * 3deg);
+  --head: calc(var(--dir) * -5deg);
+  --ua-l: 32deg;  --fa-l: -85deg;
+  --ua-r: -32deg; --fa-r: 85deg;
+  --th-l: 13deg;  --sh-l: -9deg;
+  --th-r: -13deg; --sh-r: 9deg;
+  --by: 0.6px;
+}
+.vp--run-left .vp-a--body,
+.vp--run-right .vp-a--body { animation: vp-hop 0.19s ease-in-out infinite alternate; }
+.vp--run-left .vp-a--th,
+.vp--run-right .vp-a--th   { animation: vp-step 0.38s ease-in-out infinite; }
+.vp--run-left .vp-a--sh,
+.vp--run-right .vp-a--sh   { animation: vp-step-shin 0.38s ease-in-out infinite; }
+.vp--run-left .vp-a--ua,
+.vp--run-right .vp-a--ua   { animation: vp-pump 0.38s ease-in-out infinite; }
+/* the trailing leg (and the opposite arm) move half a beat later */
+.vp--run-left .vp-a--th.vp-side-r,
+.vp--run-left .vp-a--sh.vp-side-r,
+.vp--run-left .vp-a--ua.vp-side-l,
+.vp--run-right .vp-a--th.vp-side-l,
+.vp--run-right .vp-a--sh.vp-side-l,
+.vp--run-right .vp-a--ua.vp-side-r { animation-delay: -0.19s; }
+
+/* ── hit: jump, both arms swing up (plays once) ── */
+.vp--hit {
+  --ua-l: 158deg;  --fa-l: 24deg;
+  --ua-r: -158deg; --fa-r: -24deg;
+  --th-l: 6deg;  --sh-l: -3deg;
+  --th-r: -6deg; --sh-r: 3deg;
+  --head-y: -0.6px;
+  --by: 0.1px;
+  --vp-ease: 150ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.vp--hit .vp-a--body { animation: vp-jump 0.56s both; }
+.vp--hit .vp-a--fa   { animation: vp-snap 0.56s ease-out both; }
+.vp--hit .vp-a--sh   { animation: vp-tuck 0.56s ease-in-out both; }
+.vp--hit .vp-shadow  { animation: vp-shadow-jump 0.56s both; }
+
+/* ── serve: toss with the left arm, swing with the right (plays once) ── */
+.vp--serve {
+  --ua-l: 166deg;  --fa-l: 10deg;
+  --ua-r: -128deg; --fa-r: -78deg;
+  --th-l: 9deg;  --sh-l: -6deg;
+  --th-r: -11deg; --sh-r: 8deg;
+  --torso: 3deg;
+  --head-y: -0.5px;
+  --by: 0.3px;
+  --vp-ease: 320ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.vp--serve .vp-a--body          { animation: vp-serve-hop 0.95s both; }
+.vp--serve .vp-a--torso         { animation: vp-serve-torso 0.95s ease-in-out both; }
+.vp--serve .vp-a--ua.vp-side-l  { animation: vp-serve-toss 0.95s ease-in-out both; }
+.vp--serve .vp-a--ua.vp-side-r  { animation: vp-serve-swing 0.95s both; }
+.vp--serve .vp-a--fa.vp-side-r  { animation: vp-serve-whip 0.95s both; }
+.vp--serve .vp-shadow           { animation: vp-serve-shadow 0.95s both; }
+
+/* ── dig: low stance, forearms together in front (the first touch) ── */
+.vp--dig {
+  --ua-l: -32deg; --fa-l: -6deg;
+  --ua-r: 32deg;  --fa-r: 6deg;
+  --th-l: 18deg;  --sh-l: -26deg;
+  --th-r: -18deg; --sh-r: 26deg;
+  --by: 4px;
+  --vp-ease: 110ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.vp--dig .vp-a--body { animation: vp-dig-pump 0.45s ease-out both; }
+@keyframes vp-dig-pump { 0% { transform: translateY(0); } 40% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
+
+/* ── set: hands above the forehead, then push the ball up ── */
+.vp--set {
+  --ua-l: 142deg;  --fa-l: 58deg;
+  --ua-r: -142deg; --fa-r: -58deg;
+  --th-l: 5deg;  --sh-l: -8deg;
+  --th-r: -5deg; --sh-r: 8deg;
+  --head-y: -0.6px;
+  --vp-ease: 160ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.vp--set .vp-a--fa   { animation: vp-set-push 0.5s ease-out both; }
+.vp--set .vp-a--body { animation: vp-set-rise 0.5s ease-out both; }
+@keyframes vp-set-push { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(calc(var(--s) * -50deg)); } }
+@keyframes vp-set-rise { 0%, 20% { transform: translateY(1.5px); } 55%, 100% { transform: translateY(-1.5px); } }
+
+/* ── spike: jump with the hitting arm cocked behind the head, then whip it through ── */
+.vp--spike {
+  --ua-l: 150deg;  --fa-l: 6deg;
+  --ua-r: -165deg; --fa-r: -70deg;
+  --th-l: 12deg;  --sh-l: -34deg;
+  --th-r: -12deg; --sh-r: 34deg;
+  --torso: -4deg;
+  --head-y: -0.8px;
+  --vp-ease: 140ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.vp--spike .vp-a--ua.vp-side-r { animation: vp-spike-arm 0.8s both; }
+.vp--spike .vp-a--fa.vp-side-r { animation: vp-spike-fa 0.8s both; }
+.vp--spike .vp-a--ua.vp-side-l { animation: vp-spike-pull 0.8s both; }
+.vp--spike .vp-a--torso        { animation: vp-spike-torso 0.8s both; }
+@keyframes vp-spike-arm {
+  0%   { transform: rotate(0deg); }
+  45%  { transform: rotate(-22deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
+  60%  { transform: rotate(118deg); animation-timing-function: ease-out; }
+  100% { transform: rotate(92deg); }
+}
+@keyframes vp-spike-fa {
+  0%, 45% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
+  60%     { transform: rotate(68deg); }
+  100%    { transform: rotate(56deg); }
+}
+@keyframes vp-spike-pull {
+  0%, 45% { transform: rotate(0deg); }
+  62%     { transform: rotate(-105deg); }
+  100%    { transform: rotate(-95deg); }
+}
+@keyframes vp-spike-torso {
+  0%, 45% { transform: rotate(0deg); }
+  60%     { transform: rotate(9deg); }
+  100%    { transform: rotate(5deg); }
+}
+
+/* ── block: both arms straight up over the net (the jump comes from the parent) ── */
+.vp--block {
+  --ua-l: 172deg;  --fa-l: 0deg;
+  --ua-r: -172deg; --fa-r: 0deg;
+  --th-l: 4deg;  --sh-l: -6deg;
+  --th-r: -4deg; --sh-r: 6deg;
+  --vp-ease: 130ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* ── celebrate: jumping with the arms up ── */
+.vp--celebrate {
+  --ua-l: 148deg;  --fa-l: 8deg;
+  --ua-r: -148deg; --fa-r: -8deg;
+  --th-l: 8deg;  --sh-l: -5deg;
+  --th-r: -8deg; --sh-r: 5deg;
+  --head-y: -0.8px;
+  --by: 0.2px;
+}
+.vp--celebrate .vp-a--body { animation: vp-jump 0.62s infinite; }
+.vp--celebrate .vp-a--ua   { animation: vp-wave 0.31s ease-in-out infinite alternate; }
+.vp--celebrate .vp-a--sh   { animation: vp-tuck 0.62s ease-in-out infinite; }
+.vp--celebrate .vp-shadow  { animation: vp-shadow-jump 0.62s infinite; }
+
+/* ── sad: slumped head and shoulders ── */
+.vp--sad {
+  --ua-l: 5deg;  --fa-l: -3deg;
+  --ua-r: -5deg; --fa-r: 3deg;
+  --th-l: 6deg;  --sh-l: -4deg;
+  --th-r: -6deg; --sh-r: 4deg;
+  --torso-s: 0.94;
+  --head: 4deg;
+  --head-y: 3px;
+  --by: 0.2px;
+  --vp-ease: 420ms ease-out;
+}
+.vp--sad .vp-a--head  { animation: vp-shake 2.8s ease-in-out infinite; }
+.vp--sad .vp-a--torso { animation: vp-sigh 2.8s ease-in-out infinite; }
+.vp--sad .vp-mouth--smile { opacity: 0; }
+.vp--sad .vp-mouth--sad   { opacity: 1; }
+
+/* keyframes — every frame uses the same transform list so they interpolate cleanly */
+@keyframes vp-breathe {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(0.8px, 1.1px); }
+  50%      { transform: translate(0, 0.1px); }
+  75%      { transform: translate(-0.8px, 1.1px); }
+}
+@keyframes vp-sway {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25%, 75%      { transform: rotate(calc(var(--s) * 5deg)); }
+}
+@keyframes vp-chest {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(1.018); }
+}
+@keyframes vp-hop {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-2.2px); }
+}
+@keyframes vp-step {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(calc(var(--dir) * -17deg)); }
+}
+@keyframes vp-step-shin {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(calc(var(--dir) * 12deg)); }
+}
+@keyframes vp-pump {
+  0%, 100% { transform: rotate(calc(var(--s) * -6deg)); }
+  50%      { transform: rotate(calc(var(--s) * 12deg)); }
+}
+@keyframes vp-jump {
+  0%   { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  45%  { transform: translateY(-14px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  100% { transform: translateY(0); }
+}
+@keyframes vp-shadow-jump {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  45%      { transform: scale(0.68); opacity: 0.5; }
+}
+@keyframes vp-tuck {
+  0%, 100% { transform: rotate(0deg); }
+  45%      { transform: rotate(calc(var(--s) * -9deg)); }
+}
+@keyframes vp-snap {
+  0%   { transform: rotate(0deg); }
+  30%  { transform: rotate(calc(var(--s) * -26deg)); }
+  52%  { transform: rotate(calc(var(--s) * 18deg)); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes vp-wave {
+  from { transform: rotate(calc(var(--s) * -9deg)); }
+  to   { transform: rotate(calc(var(--s) * 12deg)); }
+}
+@keyframes vp-shake {
+  0%, 100% { transform: rotate(-5deg); }
+  50%      { transform: rotate(4deg); }
+}
+@keyframes vp-sigh {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.975); }
+}
+@keyframes vp-serve-hop {
+  0%, 46% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  66%     { transform: translateY(-7px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  100%    { transform: translateY(0); }
+}
+@keyframes vp-serve-shadow {
+  0%, 46%, 100% { transform: scale(1); opacity: 1; }
+  66%           { transform: scale(0.82); opacity: 0.7; }
+}
+@keyframes vp-serve-torso {
+  0%, 40% { transform: rotate(0deg); }
+  70%     { transform: rotate(-7deg); }
+  100%    { transform: rotate(-3deg); }
+}
+/* toss arm: stays up for the toss, then comes down as the hitting arm swings */
+@keyframes vp-serve-toss {
+  0%, 42% { transform: rotate(0deg); }
+  72%     { transform: rotate(-70deg); }
+  100%    { transform: rotate(-40deg); }
+}
+/* hitting arm: cocked back, then whips up and over */
+@keyframes vp-serve-swing {
+  0%, 44% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  66%     { transform: rotate(-62deg); animation-timing-function: ease-out; }
+  100%    { transform: rotate(-30deg); }
+}
+@keyframes vp-serve-whip {
+  0%, 44% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  66%     { transform: rotate(74deg); animation-timing-function: ease-out; }
+  100%    { transform: rotate(60deg); }
+}
+
+/* ───────────────────────── first-person hands ───────────────────────── */
+
+.volley-hands {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(58%, 540px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+}
+.volley-hands__arms {
+  --vh-side: 0;
+  transform-origin: 50% 100%;
+  transform: translate(0, 72%) rotate(0deg) scale(1);
+  will-change: transform;
+}
+.volley-hands__arms svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 -4px 10px rgba(0, 0, 0, 0.35));
+}
+.volley-hands__arms.is-bump { animation: vh-bump 0.36s both; }
+
+/* the two forearms: apart while waiting, clasped only when you hit */
+.volley-hands__half {
+  transform-box: view-box;
+  transition: transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.volley-hands__half.is-left  { transform-origin: 25% 100%; }
+.volley-hands__half.is-right { transform-origin: 75% 100%; }
+.volley-hands__seam { transition: opacity 0.15s; }
+.volley-hands__arms.is-open .volley-hands__half.is-left  { transform: translate(-7%, 6%) rotate(-11deg); }
+.volley-hands__arms.is-open .volley-hands__half.is-right { transform: translate(7%, 6%) rotate(11deg); }
+.volley-hands__arms.is-open .volley-hands__seam { opacity: 0; }
+/* on a hit the arms snap together first, then the bump plays */
+.volley-hands__arms.is-bump .volley-hands__half.is-left  { animation: vh-clasp-l 0.36s both; }
+.volley-hands__arms.is-bump .volley-hands__half.is-right { animation: vh-clasp-r 0.36s both; }
+.volley-hands__arms.is-bump .volley-hands__seam { animation: vh-seam 0.36s both; }
+@keyframes vh-clasp-l { 0% { transform: translate(-7%, 6%) rotate(-11deg); } 28%, 100% { transform: none; } }
+@keyframes vh-clasp-r { 0% { transform: translate(7%, 6%) rotate(11deg); } 28%, 100% { transform: none; } }
+@keyframes vh-seam { 0%, 20% { opacity: 0; } 30%, 100% { opacity: 1; } }
+/* after the hit the arms move apart again */
+.volley-hands__arms.is-bump.is-open .volley-hands__half.is-left  { animation: vh-open-l 0.24s both; }
+.volley-hands__arms.is-bump.is-open .volley-hands__half.is-right { animation: vh-open-r 0.24s both; }
+.volley-hands__arms.is-bump.is-open .volley-hands__seam { animation: none; opacity: 0; }
+@keyframes vh-open-l { from { transform: none; } to { transform: translate(-7%, 6%) rotate(-11deg); } }
+@keyframes vh-open-r { from { transform: none; } to { transform: translate(7%, 6%) rotate(11deg); } }
+
+@keyframes vh-bump {
+  0%   { transform: translate(0, 72%) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(0.15, 0.8, 0.3, 1); }
+  36%  { transform: translate(calc(var(--vh-side) * 6%), 2%) rotate(calc(var(--vh-side) * 10deg)) scale(1.05); animation-timing-function: ease-in-out; }
+  52%  { transform: translate(calc(var(--vh-side) * 5%), 7%) rotate(calc(var(--vh-side) * 8deg)) scale(1.03); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  100% { transform: translate(0, 72%) rotate(0deg) scale(1); }
+}
+
+/* ───────────────────────── reduced motion ───────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  /* poses still change (short transitions), but nothing loops or bounces */
+  .volley-player .vp-a,
+  .volley-player .vp-shadow { animation: none !important; }
+  .volley-player { --vp-ease: 120ms linear !important; }
+  .volley-hands__arms.is-bump { animation: vh-bump-calm 0.3s both; }
+}
+@keyframes vh-bump-calm {
+  0%, 100% { transform: translate(0, 72%) rotate(0deg) scale(1); }
+  40%      { transform: translate(0, 30%) rotate(0deg) scale(1); }
+}

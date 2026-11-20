@@ -2,7 +2,7 @@
 
 .leaderboards {
   padding: 1rem;
-  color: #dce8f5;
+  color: #e2e8f0;
   overflow-y: auto;
 }
 
@@ -23,8 +23,8 @@
 }
 
 .leaderboards__warning {
-  background: #4a2010;
-  color: #ffaa66;
+  background: #451a03;
+  color: #fbbf24;
   padding: 0.5rem 0.75rem;
   border-radius: 4px;
   font-size: 0.82rem;
@@ -32,15 +32,15 @@
 }
 
 .leaderboards__empty {
-  color: #7aaed4;
+  color: #94a3b8;
   font-size: 0.9rem;
   margin-top: 1rem;
 }
 
 .leaderboards__refresh-btn {
-  background: #1e3a5f;
-  color: #a0c4e0;
-  border: 1px solid #2a5080;
+  background: #273449;
+  color: #cbd5e1;
+  border: 1px solid #475569;
   border-radius: 4px;
   padding: 0.3em 0.9em;
   font-size: 0.8rem;
@@ -50,7 +50,7 @@
 }
 
 .leaderboards__refresh-btn:hover {
-  background: #254870;
+  background: #334155;
 }
 
 /* ── Category Tabs ── */
@@ -63,9 +63,9 @@
 }
 
 .leaderboards__tab {
-  background: #14243e;
-  color: #7aaed4;
-  border: 1px solid #1e3a5f;
+  background: #1e293b;
+  color: #94a3b8;
+  border: 1px solid #273449;
   border-radius: 4px;
   padding: 0.35em 0.8em;
   font-size: 0.8rem;
@@ -77,13 +77,13 @@
 }
 
 .leaderboards__tab:hover {
-  background: #1e3a5f;
+  background: #273449;
 }
 
 .leaderboards__tab--active {
-  background: #2a5080;
+  background: #475569;
   color: #fff;
-  border-color: #3a70b0;
+  border-color: #2563eb;
 }
 
 /* ── Leaderboard Panel ── */
@@ -97,7 +97,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #7aaed4;
+  color: #94a3b8;
   margin: 0 0 0.5rem;
 }
 
@@ -116,13 +116,13 @@
 }
 
 .leaderboards__table th {
-  background: #14243e;
-  color: #7aaed4;
+  background: #1e293b;
+  color: #94a3b8;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.35em 0.55em;
-  border-bottom: 1px solid #1e3a5f;
+  border-bottom: 1px solid #273449;
   white-space: nowrap;
 }
 
@@ -138,24 +138,24 @@
 
 .leaderboards__table td {
   padding: 0.35em 0.55em;
-  border-bottom: 1px solid #14243e;
-  color: #dce8f5;
+  border-bottom: 1px solid #1e293b;
+  color: #e2e8f0;
   white-space: nowrap;
 }
 
 .leaderboards__table tbody tr:hover {
-  background: #14243e;
+  background: #1e293b;
 }
 
 .leaderboards__rank {
   text-align: center;
   font-weight: 700;
-  color: #7aaed4;
+  color: #94a3b8;
 }
 
-.leaderboards__row--top1 .leaderboards__rank { color: #ffd700; }
-.leaderboards__row--top2 .leaderboards__rank { color: #c0c0c0; }
-.leaderboards__row--top3 .leaderboards__rank { color: #cd7f32; }
+.leaderboards__row--top1 .leaderboards__rank { color: #fcd34d; }
+.leaderboards__row--top2 .leaderboards__rank { color: #cbd5e1; }
+.leaderboards__row--top3 .leaderboards__rank { color: #d97706; }
 
 .leaderboards__player-name {
   font-weight: 600;
@@ -166,7 +166,7 @@
 }
 
 .leaderboards__team-name {
-  color: #a0c4e0;
+  color: #cbd5e1;
   font-size: 0.76rem;
 }
 

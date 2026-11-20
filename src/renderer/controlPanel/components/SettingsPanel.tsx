@@ -1,8 +1,10 @@
+import { uiAlert } from '../../shared/uiDialog'
 import React, { useState } from 'react'
 import { useControlPanelStore, sendCommand } from '../store'
 import BackupPanel from './BackupPanel'
 import CloudSyncPanel from './CloudSyncPanel'
 import MobileViewerPanel from './MobileViewerPanel'
+import RemoteStatsPanel from './RemoteStatsPanel'
 import ApiKeysPanel from './ApiKeysPanel'
 import SocialSharePanel from './SocialSharePanel'
 import LiveStreamingPanel from './LiveStreamingPanel'
@@ -10,7 +12,7 @@ import { RelayBuzzerSettings } from './RelayBuzzerSettings'
 import './SettingsPanel.css'
 
 const TABS = ['General', 'Design', 'Team/Player', 'Sound', 'Time', 'Display'] as const
-type Tab = typeof TABS[number] | 'Backup' | 'Cloud Sync' | 'Live Streaming' | 'Mobile Viewer' | 'API Keys' | 'Social Sharing'
+type Tab = typeof TABS[number] | 'Backup' | 'Cloud Sync' | 'Live Streaming' | 'Mobile Viewer' | 'Remote Monitor 2' | 'API Keys' | 'Social Sharing'
 
 interface SettingsPanelProps {
   onClose: () => void
@@ -29,6 +31,7 @@ function SettingsPanel({ onClose }: SettingsPanelProps): React.ReactElement {
     tabs.push('Cloud Sync')
     tabs.push('Live Streaming')
     tabs.push('Mobile Viewer')
+    tabs.push('Remote Monitor 2')
     tabs.push('API Keys')
   }
   // Social Sharing — available to Admin and Scorekeeper (SHARE capability, Req 35.1)
@@ -300,7 +303,7 @@ function SettingsPanel({ onClose }: SettingsPanelProps): React.ReactElement {
                 <div className="settings__row">
                   <button className="btn btn--ctrl" onClick={() => {
                     window.electron.ipcRenderer.invoke('scoreboard:query', { type: 'GET_MONITORS' }).then((displays: unknown) => {
-                      alert(JSON.stringify(displays, null, 2))
+                      void uiAlert(JSON.stringify(displays, null, 2))
                     })
                   }}>Show Available Displays</button>
                 </div>
@@ -335,8 +338,8 @@ function SettingsPanel({ onClose }: SettingsPanelProps): React.ReactElement {
               <fieldset className="settings__fieldset">
                 <legend>Presets</legend>
                 <div className="settings__row">
-                  <button className="btn btn--ctrl" onClick={() => sendCommand({ type: 'LOAD_PRESET', preset: { periodDurationMinutes: 12, periodCount: 4, overtimeDurationMinutes: 5, shotClockDurationSeconds: 24, bonusThreshold: 5, fullTimeoutsPerTeam: 7, twentySecTimeoutsPerTeam: 1 } })}>NBA Rules</button>
-                  <button className="btn btn--ctrl" onClick={() => sendCommand({ type: 'LOAD_PRESET', preset: { periodDurationMinutes: 10, periodCount: 4, overtimeDurationMinutes: 5, shotClockDurationSeconds: 24, bonusThreshold: 4, fullTimeoutsPerTeam: 5, twentySecTimeoutsPerTeam: 0 } })}>FIBA Rules</button>
+                  <button className="btn btn--ctrl" onClick={() => sendCommand({ type: 'LOAD_PRESET', preset: { periodDurationMinutes: 12, periodCount: 4, overtimeDurationMinutes: 5, shotClockDurationSeconds: 24, bonusThreshold: 5, foulOutLimit: 6, fullTimeoutsPerTeam: 7, twentySecTimeoutsPerTeam: 1, timeoutDurationSeconds: 60 } })}>NBA Rules</button>
+                  <button className="btn btn--ctrl" onClick={() => sendCommand({ type: 'LOAD_PRESET', preset: { periodDurationMinutes: 10, periodCount: 4, overtimeDurationMinutes: 5, shotClockDurationSeconds: 24, bonusThreshold: 4, foulOutLimit: 5, fullTimeoutsPerTeam: 5, twentySecTimeoutsPerTeam: 0, timeoutDurationSeconds: 60 } })}>FIBA Rules</button>
                 </div>
               </fieldset>
               <fieldset className="settings__fieldset">
@@ -373,6 +376,13 @@ function SettingsPanel({ onClose }: SettingsPanelProps): React.ReactElement {
           {activeTab === 'Mobile Viewer' && session?.role === 'Admin' && (
             <div className="settings__section">
               <MobileViewerPanel />
+            </div>
+          )}
+
+          {/* Remote Monitor 2 tab — Admin only: Stats Control served to a browser on the LAN */}
+          {activeTab === 'Remote Monitor 2' && session?.role === 'Admin' && (
+            <div className="settings__section">
+              <RemoteStatsPanel />
             </div>
           )}
 

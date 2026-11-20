@@ -48,6 +48,7 @@ describe('Buzzer trigger on 00:00 setting', () => {
     const mockWindowManager: any = {
       getControlPanelWindow: () => null,
       getScoreboardWindow: () => null,
+      getStatsControlWindow: () => null,
       getShotClockWindow: () => null,
       onDisplayRemoved: vi.fn(),
       onDisplayAdded: vi.fn(),

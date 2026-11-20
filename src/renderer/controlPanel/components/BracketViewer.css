@@ -12,9 +12,9 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
-  background: #1a1f2e;
-  color: #dce8f5;
-  padding: 16px;
+  background: transparent;
+  color: var(--text-primary, #e2e8f0);
+  padding: 20px;
   overflow: auto;
 }
 
@@ -23,74 +23,105 @@
 .bracket-viewer__header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #2a3347;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--border, #273449);
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, rgba(245, 158, 11, 0.12) 0%, transparent 60%),
+    var(--cp-panel, #171f2d);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .bracket-viewer__title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #e0a800;
-  margin: 0;
+  margin: 0 6px 0 0;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--led-amber, #fcd34d);
+  text-shadow: 0 0 12px var(--led-glow, rgba(252, 211, 77, 0.4));
+}
+
+.bracket-viewer__hint {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid var(--border, #273449);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
 }
 
 .bracket-viewer__format-badge {
   display: inline-block;
   padding: 4px 12px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: 12px;
-  background: #2a3347;
-  color: #7aaed4;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #273449;
+  color: #94a3b8;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.08em;
 }
 
 .bracket-viewer__format-badge[data-format="single-elimination"] {
-  background: #2a4747;
-  color: #6dd4d4;
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
 }
 
 .bracket-viewer__format-badge[data-format="double-elimination"] {
-  background: #4a3847;
-  color: #d46dd4;
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
 }
 
 .bracket-viewer__format-badge[data-format="round-robin"] {
-  background: #47382a;
-  color: #d4a76d;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
 }
 
 .bracket-viewer__status-badge {
   display: inline-block;
   padding: 4px 12px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: 12px;
-  background: #2a3347;
-  color: #888;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #273449;
+  color: #94a3b8;
 }
 
 .bracket-viewer__status-badge[data-status="pending"] {
-  background: #3a3a3a;
-  color: #999;
+  background: rgba(148, 163, 184, 0.1);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #94a3b8;
 }
 
 .bracket-viewer__status-badge[data-status="seeding"] {
-  background: #3a3847;
-  color: #a8a8d4;
+  background: rgba(96, 165, 250, 0.12);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
 }
 
 .bracket-viewer__status-badge[data-status="in-progress"] {
-  background: #2a4738;
-  color: #6dd488;
+  background: rgba(110, 231, 183, 0.1);
+  border-color: rgba(110, 231, 183, 0.4);
+  color: var(--led-green, #6ee7b7);
 }
 
 .bracket-viewer__status-badge[data-status="completed"] {
-  background: #47382a;
-  color: #d4a76d;
+  background: rgba(252, 211, 77, 0.12);
+  border-color: rgba(252, 211, 77, 0.45);
+  color: var(--led-amber, #fcd34d);
 }
 
 /* ── Content ────────────────────────────────────────────────────────── */
@@ -116,8 +147,8 @@
 .bracket-viewer__spinner {
   width: 48px;
   height: 48px;
-  border: 4px solid #2a3347;
-  border-top-color: #7aaed4;
+  border: 4px solid #273449;
+  border-top-color: #94a3b8;
   border-radius: 50%;
   animation: bracket-viewer-spin 1s linear infinite;
 }
@@ -130,7 +161,7 @@
 
 .bracket-viewer__loading-text {
   font-size: 1rem;
-  color: #7aaed4;
+  color: #94a3b8;
   margin: 0;
 }
 
@@ -144,8 +175,8 @@
   min-height: 300px;
   gap: 12px;
   padding: 24px;
-  background: #2a1f1f;
-  border: 1px solid #4a2f2f;
+  background: #171f2d;
+  border: 1px solid #273449;
   border-radius: 8px;
   margin: 0 auto;
   max-width: 500px;
@@ -154,13 +185,13 @@
 .bracket-viewer__error-title {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #d46d6d;
+  color: #ef4444;
   margin: 0;
 }
 
 .bracket-viewer__error-message {
   font-size: 0.9rem;
-  color: #dce8f5;
+  color: #e2e8f0;
   text-align: center;
   margin: 0;
   line-height: 1.5;
@@ -172,7 +203,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   color: #fff;
-  background: #4a7a9a;
+  background: #64748b;
   border: none;
   border-radius: 6px;
   cursor: pointer;
@@ -180,11 +211,11 @@
 }
 
 .bracket-viewer__retry-btn:hover {
-  background: #5a8aaa;
+  background: #64748b;
 }
 
 .bracket-viewer__retry-btn:active {
-  background: #3a6a8a;
+  background: #64748b;
 }
 
 /* ── Empty State ────────────────────────────────────────────────────── */
@@ -199,7 +230,7 @@
 
 .bracket-viewer__empty-text {
   font-size: 1rem;
-  color: #7aaed4;
+  color: #94a3b8;
   margin: 0;
 }
 
@@ -212,8 +243,8 @@
   justify-content: center;
   min-height: 300px;
   padding: 24px;
-  background: #2a3347;
-  border: 2px dashed #3a4357;
+  background: #273449;
+  border: 2px dashed #334155;
   border-radius: 8px;
   gap: 8px;
 }
@@ -221,21 +252,36 @@
 .bracket-placeholder p {
   margin: 0;
   font-size: 0.9rem;
-  color: #7aaed4;
+  color: #94a3b8;
 }
 
 .bracket-placeholder p:first-child {
   font-size: 1rem;
   font-weight: 600;
-  color: #e0a800;
+  color: #f59e0b;
 }
 
 /* ── SingleElimTree (Task 8.2) ──────────────────────────────────────── */
 
+/* Outer box: padding leaves room for the round labels (top: -34px) and lets
+   the exactly-sized __canvas define the real width/height. */
 .single-elim-tree {
   position: relative;
-  overflow: auto;
-  padding: 32px 16px 32px;
+  width: max-content;
+  min-width: 100%;
+  overflow: visible;
+  padding: 48px 24px 24px;
+}
+
+.single-elim-tree__canvas {
+  flex-shrink: 0;
+}
+
+/* Cards fill the slot width so connector lines meet the card edges */
+.single-elim-tree__card-slot > .match-card {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
 }
 
 .single-elim-tree--empty {
@@ -246,7 +292,7 @@
 }
 
 .single-elim-tree__empty-text {
-  color: #7aaed4;
+  color: #94a3b8;
   font-size: 0.95rem;
   margin: 0;
 }
@@ -254,11 +300,11 @@
 /* SVG connector lines between rounds */
 .single-elim-tree__connectors {
   overflow: visible;
-  filter: drop-shadow(0 0 3px rgba(0, 207, 255, 0.3));
+  filter: drop-shadow(0 0 3px rgba(147, 197, 253, 0.3));
 }
 
 .single-elim-tree__connector-line {
-  stroke: #2e4d7a;
+  stroke: rgba(245, 158, 11, 0.45);
   stroke-width: 2.5;
   fill: none;
   stroke-linecap: round;
@@ -277,8 +323,8 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 4px 12px;
-  background: rgba(14, 24, 42, 0.85);
-  border: 1px solid rgba(80, 110, 160, 0.3);
+  background: rgba(17, 23, 35, 0.85);
+  border: 1px solid rgba(100, 116, 139, 0.3);
   border-radius: 12px;
   text-align: center;
   font-family: 'Arial Black', Impact, sans-serif;
@@ -286,7 +332,7 @@
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #ffd21c;
+  color: #fcd34d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,7 +366,7 @@
 
 .double-elim-view__empty-text {
   font-size: 1rem;
-  color: #7aaed4;
+  color: #94a3b8;
   margin: 0;
 }
 
@@ -348,23 +394,23 @@
 
 /* Winners — gold/yellow accent */
 .double-elim-section__header--winners {
-  background: #3a3000;
-  color: #e0a800;
-  border-left: 3px solid #e0a800;
+  background: #451a03;
+  color: #f59e0b;
+  border-left: 3px solid #f59e0b;
 }
 
 /* Losers — red/orange accent */
 .double-elim-section__header--losers {
-  background: #3a1500;
-  color: #d46d3a;
-  border-left: 3px solid #d46d3a;
+  background: #171f2d;
+  color: #d97706;
+  border-left: 3px solid #d97706;
 }
 
 /* Grand Final — purple/violet accent */
 .double-elim-section__header--final {
-  background: #280a3a;
-  color: #c06dd4;
-  border-left: 3px solid #c06dd4;
+  background: #171f2d;
+  color: #3b82f6;
+  border-left: 3px solid #3b82f6;
 }
 
 /* ── Canvas — absolutely positioned cards + SVG overlay ─────────── */
@@ -383,7 +429,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #6a7f9a;
+  color: #64748b;
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
@@ -400,11 +446,11 @@
 /* ── SVG connector paths ────────────────────────────────────────── */
 
 .double-elim-section__connector-path {
-  stroke: #3a4357;
+  stroke: #334155;
   stroke-width: 2;
 }
 
 /* Pulse/highlight the connector near an in-progress card */
 .double-elim-section__canvas:has(.match-card--in-progress) .double-elim-section__connector-path {
-  stroke: #3a4f7a;
+  stroke: #475569;
 }

@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 32px;
   width: 100%;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.875rem;
 }
 
@@ -29,24 +29,24 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #e0a800;
+  color: #f59e0b;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding-bottom: 6px;
-  border-bottom: 1px solid #2a3347;
+  border-bottom: 1px solid #273449;
 }
 
 .rr-grid__matrix-legend {
   margin: 0;
   font-size: 0.75rem;
-  color: #7aaed4;
+  color: #94a3b8;
 }
 
 .rr-grid__empty-text {
   margin: 0;
   padding: 24px;
   text-align: center;
-  color: #7aaed4;
+  color: #94a3b8;
   font-style: italic;
 }
 
@@ -69,8 +69,8 @@
 /* ── Corner cell ──────────────────────────────────────────────────────── */
 
 .rr-grid__corner {
-  background: #1a1f2e;
-  border: 1px solid #2a3347;
+  background: #171f2d;
+  border: 1px solid #273449;
   min-width: 120px;
 }
 
@@ -78,12 +78,12 @@
 
 .rr-grid__col-header,
 .rr-grid__row-header {
-  background: #1e2540;
-  border: 1px solid #2a3347;
+  background: #1e293b;
+  border: 1px solid #273449;
   padding: 8px 10px;
   font-weight: 600;
   text-align: center;
-  color: #dce8f5;
+  color: #e2e8f0;
   max-width: 140px;
 }
 
@@ -104,7 +104,7 @@
   display: block;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #7aaed4;
+  color: #94a3b8;
   margin-bottom: 2px;
 }
 
@@ -118,7 +118,7 @@
 /* ── Data cells ───────────────────────────────────────────────────────── */
 
 .rr-grid__cell {
-  border: 1px solid #2a3347;
+  border: 1px solid #273449;
   padding: 8px 12px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -129,28 +129,28 @@
 
 /* Diagonal — same team vs itself, greyed out */
 .rr-grid__cell--diagonal {
-  background: #242935;
-  color: #444e62;
+  background: #1e293b;
+  color: #475569;
   cursor: default;
 }
 
 /* Pending match */
 .rr-grid__cell--pending {
-  background: #1a1f2e;
-  color: #7aaed4;
+  background: #171f2d;
+  color: #94a3b8;
 }
 
 /* In-progress match */
 .rr-grid__cell--in-progress {
-  background: #1e2540;
-  color: #8bb5ff;
+  background: #1e293b;
+  color: #93c5fd;
   font-weight: 600;
 }
 
 /* Completed match — score displayed */
 .rr-grid__cell--completed {
-  background: #1e3025;
-  color: #6fcf97;
+  background: #1e293b;
+  color: #34d399;
   font-weight: 600;
 }
 
@@ -176,14 +176,14 @@
 /* ── Standings header ─────────────────────────────────────────────────── */
 
 .rr-grid__standings-th {
-  background: #1e2540;
-  border: 1px solid #2a3347;
+  background: #1e293b;
+  border: 1px solid #273449;
   padding: 8px 12px;
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #7aaed4;
+  color: #94a3b8;
   text-align: center;
   white-space: nowrap;
 }
@@ -204,31 +204,31 @@
 /* ── Standings rows ───────────────────────────────────────────────────── */
 
 .rr-grid__standings-row {
-  border-bottom: 1px solid #2a3347;
+  border-bottom: 1px solid #273449;
   transition: background 0.15s;
 }
 
 .rr-grid__standings-row:hover {
-  background: #1e2540;
+  background: #1e293b;
 }
 
 /* Leader (first place) gets a highlighted left border */
 .rr-grid__standings-row--leader {
-  border-left: 3px solid #e0a800;
+  border-left: 3px solid #f59e0b;
 }
 
 /* ── Standings data cells ─────────────────────────────────────────────── */
 
 .rr-grid__standings-td {
   padding: 8px 12px;
-  border: 1px solid #2a3347;
-  color: #dce8f5;
+  border: 1px solid #273449;
+  color: #e2e8f0;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .rr-grid__standings-td--rank {
-  color: #7aaed4;
+  color: #94a3b8;
   font-weight: 600;
 }
 
@@ -247,19 +247,19 @@
 
 /* Positive point differential */
 .rr-grid__standings-td--diff.rr-grid__standings-td--pos {
-  color: #6fcf97;
+  color: #34d399;
   font-weight: 600;
 }
 
 /* Negative point differential */
 .rr-grid__standings-td--diff.rr-grid__standings-td--neg {
-  color: #d46d6d;
+  color: #ef4444;
   font-weight: 600;
 }
 
 /* Zero point differential */
 .rr-grid__standings-td--diff {
-  color: #9aaec8;
+  color: #94a3b8;
   font-weight: 500;
 }
 
@@ -275,7 +275,7 @@
   }
 
   .rr-grid__cell--pending {
-    color: #555;
+    color: #475569;
   }
 
   .rr-grid__cell--completed {

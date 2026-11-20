@@ -1,0 +1,37 @@
+/*
+ * Score tab control buttons (basketball + volleyball) — flat, modern finish.
+ * No sheen, emboss or glow: each button is just its own solid colour.
+ * (File name kept so existing imports keep working.)
+ */
+
+.bb-score-tab .btn,
+.bb-score-tab .glossy-btn,
+.vb-score-tab .vb-btn,
+.color-layout .cl-gloss {
+  position: relative;
+}
+
+/* Gentle press + hover for every Score tab button */
+.bb-score-tab .glossy-btn,
+.vb-score-tab .vb-btn {
+  transition: transform 90ms ease, filter 120ms ease;
+}
+
+.bb-score-tab .glossy-btn:hover:not(:disabled),
+.vb-score-tab .vb-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.bb-score-tab .glossy-btn:active:not(:disabled),
+.vb-score-tab .vb-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Volleyball: NEXT SET pulses once a team has won the set (25/15, lead by 2) */
+@keyframes vb-set-won {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="vb-set-won"] { animation: none !important; }
+}

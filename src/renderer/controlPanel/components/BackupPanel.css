@@ -1,7 +1,7 @@
 /* BackupPanel — Admin-only backup/restore UI (Task 65, Requirement 29) */
 
-/* Background: #12172a (dark navy) to match Control Panel dark theme
-   Text: #e0e8f5 → contrast vs #12172a ≈ 12.5:1  ✓ WCAG AA             */
+/* Background: #111723 (dark navy) to match Control Panel dark theme
+   Text: #e2e8f0 → contrast vs #111723 ≈ 12.5:1  ✓ WCAG AA             */
 
 .backup-panel {
   display: flex;
@@ -12,17 +12,17 @@
 
 /* ── Fieldset ── */
 .backup-panel__fieldset {
-  border: 1px solid #2a3550;
+  border: 1px solid #273449;
   border-radius: 6px;
   padding: 0.75rem 1rem;
   margin: 0;
-  background: #161c2e;
+  background: #171f2d;
 }
 
 .backup-panel__fieldset legend {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #8db4e0;
+  color: #94a3b8;
   padding: 0 0.4rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -49,7 +49,7 @@
 /* ── Labels ── */
 .backup-panel__label {
   font-size: 0.78rem;
-  color: #b0c4de;
+  color: #cbd5e1;
   min-width: 9rem;
   display: flex;
   align-items: center;
@@ -60,30 +60,30 @@
 .backup-panel__input {
   flex: 1;
   min-width: 12rem;
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 4px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.78rem;
   padding: 0.3rem 0.5rem;
   outline: none;
 }
 
 .backup-panel__input:focus {
-  border-color: #4a90d9;
-  box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.25);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
 }
 
 .backup-panel__input::placeholder {
-  color: #48607e;
+  color: #475569;
 }
 
 /* ── Select ── */
 .backup-panel__select {
-  background: #0e1421;
-  border: 1px solid #2a3550;
+  background: #0d121b;
+  border: 1px solid #273449;
   border-radius: 4px;
-  color: #dce8f5;
+  color: #e2e8f0;
   font-size: 0.78rem;
   padding: 0.3rem 0.5rem;
   cursor: pointer;
@@ -92,14 +92,14 @@
 }
 
 .backup-panel__select:focus {
-  border-color: #4a90d9;
+  border-color: #3b82f6;
 }
 
 /* ── Hint text ── */
 .backup-panel__hint {
   display: block;
   font-size: 0.7rem;
-  color: #5a7898;
+  color: #64748b;
   margin: 0.1rem 0 0.5rem 0;
   line-height: 1.4;
 }
@@ -125,33 +125,33 @@
 }
 
 /* Primary — blue
-   #1a6bcc on #fff → visible; white text on #1a6bcc → contrast ≈ 4.7:1 ✓ */
+   #2563eb on #fff → visible; white text on #2563eb → contrast ≈ 4.7:1 ✓ */
 .backup-panel__btn--primary {
-  background: #1a6bcc;
+  background: #2563eb;
   color: #fff;
 }
 .backup-panel__btn--primary:not(:disabled):hover {
-  background: #2278e0;
+  background: #2563eb;
 }
 
 /* Secondary — dark slate */
 .backup-panel__btn--secondary {
-  background: #2a3550;
-  color: #b0c8e8;
-  border: 1px solid #3a4a68;
+  background: #273449;
+  color: #cbd5e1;
+  border: 1px solid #475569;
 }
 .backup-panel__btn--secondary:not(:disabled):hover {
-  background: #36446a;
+  background: #334155;
 }
 
 /* Danger — red */
 .backup-panel__btn--danger {
-  background: #8b1a1a;
-  color: #f8d0d0;
-  border: 1px solid #b02020;
+  background: #7f1d1d;
+  color: #cbd5e1;
+  border: 1px solid #b91c1c;
 }
 .backup-panel__btn--danger:not(:disabled):hover {
-  background: #a82020;
+  background: #b91c1c;
 }
 
 /* ── Notice / status blocks ── */
@@ -171,15 +171,15 @@
 }
 
 /* Success notice
-   #6ecf8e on #0e2410 → contrast ≈ 8.2:1  ✓ WCAG AA */
+   #34d399 on #171f2d → contrast ≈ 8.2:1  ✓ WCAG AA */
 .backup-panel__notice--success {
-  background: rgba(56, 142, 60, 0.15);
-  border: 1px solid rgba(110, 207, 142, 0.35);
-  color: #6ecf8e;
+  background: rgba(5, 150, 105, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #34d399;
 }
 
 /* Error notice
-   #f87171 on #200e0e → contrast ≈ 7.0:1  ✓ WCAG AA */
+   #f87171 on #0d121b → contrast ≈ 7.0:1  ✓ WCAG AA */
 .backup-panel__notice--error {
   background: rgba(248, 113, 113, 0.1);
   border: 1px solid rgba(248, 113, 113, 0.3);
@@ -187,11 +187,11 @@
 }
 
 /* Info notice
-   #7ec8f0 on #0e1628 → contrast ≈ 8.9:1  ✓ WCAG AA */
+   #cbd5e1 on #111723 → contrast ≈ 8.9:1  ✓ WCAG AA */
 .backup-panel__notice--info {
-  background: rgba(126, 200, 240, 0.08);
-  border: 1px solid rgba(126, 200, 240, 0.25);
-  color: #7ec8f0;
+  background: rgba(203, 213, 225, 0.08);
+  border: 1px solid rgba(203, 213, 225, 0.25);
+  color: #cbd5e1;
 }
 
 .backup-panel__notice-icon {
@@ -226,6 +226,6 @@
   opacity: 1;
 }
 .backup-panel__dismiss:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }

@@ -46,7 +46,7 @@
 .vb-pre__title {
   font-size: 4.5rem;
   font-weight: 900;
-  color: #ffcc00;
+  color: #fcd34d;
   margin-top: 40px;
   letter-spacing: 0.1em;
 }
@@ -69,7 +69,7 @@
   width: 200px;
   height: 200px;
   border-radius: 50%;
-  background: #0d0d12;
+  background: #0b0f17;
   border: 3px solid #ffffff;
   display: flex;
   align-items: center;
@@ -99,7 +99,7 @@
 .vb-pre__vs {
   font-size: 3.5rem;
   font-weight: 900;
-  color: #ffcc00;
+  color: #fcd34d;
 }
 
 /* ══════════════════════════════════════════
@@ -115,7 +115,7 @@
 .vb-go__title {
   font-size: 4.5rem;
   font-weight: 900;
-  color: #ffcc00;
+  color: #fcd34d;
   text-align: center;
   margin-bottom: 40px;
   letter-spacing: 0.15em;
@@ -140,7 +140,7 @@
 .vb-go__sets {
   font-size: 3.5rem;
   font-weight: 900;
-  color: #ffcc00;
+  color: #fcd34d;
   text-align: center;
 }
 
@@ -152,7 +152,7 @@
 .vb-go__winner {
   font-size: 2.8rem;
   font-weight: 900;
-  color: #00ff66;
+  color: #6ee7b7;
   text-align: center;
   margin-top: 20px;
 }
@@ -250,11 +250,11 @@
 }
 
 .vb-badge__title--away {
-  color: #ff3333;
+  color: #ef4444;
 }
 
 .vb-badge__title--home {
-  color: #00a2ff;
+  color: #60a5fa;
 }
 
 /* TOP CENTER SET DISPLAY — (SET AND NUMBER SAME FONT SIZE & LOWERED POSITION) */
@@ -287,7 +287,7 @@
   font-family: 'Cursed Timer ULiL', 'Orbitron', 'Courier New', monospace;
   font-size: clamp(5.5rem, 9.5vw, 10.5rem); /* SAME SIZE AS SET LABEL */
   font-weight: 900;
-  color: #ffb700;
+  color: #fbbf24;
   line-height: 1;
   display: inline-block;
   transform: translateY(0.18em); /* PROPORTIONAL OFFSET SO DIGIT ALIGNS FLUSH WITH SET TEXT */
@@ -297,7 +297,7 @@
 /* Large Serve Arrow Indicator */
 .vb-serve-arrow {
   font-size: clamp(3.5rem, 6.5vw, 7rem);
-  color: #00ff66;
+  color: #6ee7b7;
   line-height: 1;
   text-shadow: none;
   flex-shrink: 0;
@@ -328,7 +328,7 @@
   font-family: 'Cursed Timer ULiL', 'Orbitron', monospace;
   font-size: clamp(6.5rem, 12vw, 13.5rem);
   font-weight: 900;
-  color: #00ff66;
+  color: #6ee7b7;
   letter-spacing: 0.06em;
   line-height: 1;
   text-align: center;
@@ -359,7 +359,7 @@
   font-family: 'Cursed Timer ULiL', 'Orbitron', 'Courier New', monospace;
   font-size: clamp(14rem, 25vw, 29rem);
   font-weight: 900;
-  color: #ff0000;
+  color: #ef4444;
   line-height: 0.95;
   letter-spacing: 0.15em;
   text-shadow: none;
@@ -410,7 +410,7 @@
   font-family: 'Cursed Timer ULiL', 'Orbitron', 'Courier New', monospace;
   font-size: clamp(6.5rem, 11vw, 12.5rem); /* ENLARGED 2 (MATCHING SIZE AS T) */
   font-weight: 900;
-  color: #00ff66; /* LED green number digit for timeouts */
+  color: #6ee7b7; /* LED green number digit for timeouts */
   line-height: 1;
   display: inline-block;
   transform: translateY(0.18em); /* PROPORTIONAL OFFSET SO DIGIT ALIGNS FLUSH WITH T TEXT */
@@ -436,24 +436,24 @@
 
 .tv-timeout__info-panel {
   flex: 0 0 45%;
-  background: #050810;
+  background: #07090e;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 30px 20px;
   box-sizing: border-box;
-  border-right: 3px solid #17a2b8;
+  border-right: 3px solid #3b82f6;
   position: relative;
 }
 
 .tv-timeout__flash {
   font-size: clamp(3.6rem, 5.6vw, 6.2rem);
   font-weight: 900;
-  color: #ffd700;
+  color: #fcd34d;
   letter-spacing: 0.05em;
   margin-bottom: 12px;
-  text-shadow: 0 0 35px rgba(255, 215, 0, 0.9), 0 0 70px rgba(255, 180, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 0 35px rgba(252, 211, 77, 0.9), 0 0 70px rgba(251, 191, 36, 0.5), 0 4px 16px rgba(0, 0, 0, 0.95);
   line-height: 1;
   text-transform: uppercase;
   text-align: center;
@@ -486,7 +486,7 @@
   font-size: clamp(6rem, 10vw, 9.5rem);
   font-weight: 900;
   color: #ffffff;
-  text-shadow: 0 0 25px rgba(77, 201, 246, 0.8);
+  text-shadow: 0 0 25px rgba(147, 197, 253, 0.8);
 }
 
 .tv-timeout__remaining-label {
@@ -510,7 +510,7 @@
   right: 20px;
   background: rgba(0, 0, 0, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ffcc00;
+  color: #fcd34d;
   font-size: 1.2rem;
   font-weight: 900;
   letter-spacing: 0.15em;
@@ -526,9 +526,9 @@
 .tv-timeout__ad-dot {
   width: 10px;
   height: 10px;
-  background: #ffcc00;
+  background: #fcd34d;
   border-radius: 50%;
-  box-shadow: 0 0 8px #ffcc00;
+  box-shadow: 0 0 8px #fcd34d;
   animation: pulse 1.5s infinite;
 }
 

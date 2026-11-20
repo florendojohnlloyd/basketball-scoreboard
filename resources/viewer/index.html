@@ -306,7 +306,7 @@
         try {
           var msg = JSON.parse(event.data);
           if (msg.type === 'state') {
-            renderState(msg.data);
+            receiveState(msg.data);
           }
         } catch (e) {
           // ignore parse errors
@@ -330,15 +330,18 @@
     }
 
     // ── Formatting helpers ──
+    // Same rounding as the main scoreboard (clockUtils.formatClockPrecise / splitShotClockMs):
+    // floor, so the phone shows the same second as the TV. Below 1 minute: "0:SS.T".
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
     function formatClock(ms) {
-      var totalSeconds = Math.ceil(ms / 1000);
-      var minutes = Math.floor(totalSeconds / 60);
-      var seconds = totalSeconds % 60;
-      return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      ms = Math.max(0, ms || 0);
+      var totalSeconds = Math.floor(ms / 1000);
+      if (ms < 60000) return '0:' + pad2(totalSeconds) + '.' + Math.floor((ms % 1000) / 100);
+      return pad2(Math.floor(totalSeconds / 60)) + ':' + pad2(totalSeconds % 60);
     }
 
     function formatShotClock(ms) {
-      return String(Math.ceil(ms / 1000));
+      return String(Math.floor(Math.max(0, ms || 0) / 1000));
     }
 
     function getPeriodLabel(period) {
@@ -351,12 +354,75 @@
       return 'Q' + period.current;
     }
 
+    // Only touch the DOM when the text really changes (10 updates/second arrive while the clock runs).
+    var textCache = {};
     function setText(id, value) {
+      var s = value == null ? '' : String(value);
+      if (textCache[id] === s) return;
       var el = document.getElementById(id);
-      if (el) el.textContent = value;
+      if (el) { el.textContent = s; textCache[id] = s; }
+    }
+
+    // ── Clock sync ──
+    // The scoreboard PC sends the clock every ~100 ms. Like the TV (useSmoothCountdownMs), the phone
+    // counts down locally between messages, re-anchored on every message, so it never drifts behind.
+    // Only the newest message is rendered, so a slow phone skips stale ones instead of queueing them.
+    // Wi-Fi delivers the ~100 ms updates in bursts (phones in power-save hold packets for
+    // 100–400 ms), so the phone keeps counting for up to 600 ms on its own instead of freezing
+    // after 150 ms and then jumping. Every message re-anchors it to the scoreboard PC.
+    var MAX_EXTRAPOLATION_MS = 600;
+    // A late message carrying a slightly HIGHER time must not make the digits tick back up.
+    var JITTER_TOLERANCE_MS = 120;
+    var lastShown = { game: null, shot: null };
+    var latest = null;
+    var anchor = { game: 0, shot: 0, at: 0 };
+    var frameRequested = false;
+    var raf = window.requestAnimationFrame
+      ? function (fn) { return window.requestAnimationFrame(fn); }
+      : function (fn) { return setTimeout(fn, 33); };
+    function nowMs() { return window.performance && performance.now ? performance.now() : Date.now(); }
+
+    function receiveState(state) {
+      latest = state;
+      anchor = { game: state.gameClock.displayMs, shot: state.shotClock.displayMs, at: nowMs() };
+      renderState(state);
+      requestFrame();
+    }
+    function requestFrame() {
+      if (frameRequested) return;
+      frameRequested = true;
+      raf(function () {
+        frameRequested = false;
+        if (!latest) return;
+        renderClocks(latest);
+        // Keep animating only while a clock runs (and the page is visible)
+        if ((latest.gameClock.running || latest.shotClock.running) && !document.hidden) requestFrame();
+      });
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) requestFrame(); });
+
+    function renderClocks(state) {
+      var elapsed = Math.min(Math.max(nowMs() - anchor.at, 0), MAX_EXTRAPOLATION_MS);
+      var gameMs = state.gameClock.running ? Math.max(0, anchor.game - elapsed) : state.gameClock.displayMs;
+      var shotMs = state.shotClock.running ? Math.max(0, anchor.shot - elapsed) : state.shotClock.displayMs;
+      // Same jitter guard as the TV (useSmoothCountdownMs): absorb small upward corrections
+      // while running; real resets (e.g. shot clock back to 24) are far larger and go through.
+      if (state.gameClock.running && lastShown.game !== null && gameMs > lastShown.game && gameMs - lastShown.game < JITTER_TOLERANCE_MS) gameMs = lastShown.game;
+      if (state.shotClock.running && lastShown.shot !== null && shotMs > lastShown.shot && shotMs - lastShown.shot < JITTER_TOLERANCE_MS) shotMs = lastShown.shot;
+      lastShown.game = gameMs;
+      lastShown.shot = shotMs;
+      setText('game-clock', formatClock(gameMs));
+      var shotClockEl = document.getElementById('shot-clock');
+      if (state.shotClock.enabled) {
+        setText('shot-clock', formatShotClock(shotMs));
+        shotClockEl.classList.remove('hidden');
+      } else {
+        shotClockEl.classList.add('hidden');
+      }
     }
 
     // ── Rendering ──
+    var lastBoxKey = '';
     function renderState(state) {
       // Home
       setText('home-name', state.home.name);
@@ -370,26 +436,21 @@
       setText('away-fouls', state.away.fouls);
       setText('away-timeouts', state.away.timeouts.fullRemaining);
 
-      // Clock
-      setText('game-clock', formatClock(state.gameClock.displayMs));
-
-      // Shot clock
-      var shotClockEl = document.getElementById('shot-clock');
-      if (state.shotClock.enabled) {
-        shotClockEl.textContent = formatShotClock(state.shotClock.displayMs);
-        shotClockEl.classList.remove('hidden');
-      } else {
-        shotClockEl.classList.add('hidden');
-      }
+      // Game clock + shot clock
+      renderClocks(state);
 
       // Period
       setText('period-label', getPeriodLabel(state.period));
 
-      // Box score
+      // Box score — rebuilt only when a player stat changed, not on every clock tick
       setText('box-home-title', state.home.name);
       setText('box-away-title', state.away.name);
-      renderBoxScore('box-home-body', state.home.players);
-      renderBoxScore('box-away-body', state.away.players);
+      var boxKey = JSON.stringify([state.home.players, state.away.players]);
+      if (boxKey !== lastBoxKey) {
+        lastBoxKey = boxKey;
+        renderBoxScore('box-home-body', state.home.players);
+        renderBoxScore('box-away-body', state.away.players);
+      }
     }
 
     function renderBoxScore(tbodyId, players) {

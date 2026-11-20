@@ -367,7 +367,6 @@ function generatePkce(): { verifier: string; challenge: string } {
 export function createSocialShareService(config: SocialShareConfig = {}): SocialShareService {
   const {
     platformConfig = DEFAULT_PLATFORM_CONFIG,
-    getGameState,
     getScoreboardWindow,
     getControlPanelWindow,
     appendAudit,

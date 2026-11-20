@@ -6,8 +6,8 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.6rem 0.75rem;
-  background: #1a1a2e;
-  border: 1px solid #2a2a4a;
+  background: #171f2d;
+  border: 1px solid #273449;
   border-radius: 8px;
   min-width: 5rem;
 }
@@ -18,7 +18,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7f8ea3;
+  color: #94a3b8;
   text-align: center;
 }
 
@@ -36,7 +36,7 @@
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #7f8ea3;
+  color: #94a3b8;
 }
 
 .team-stats-panel__stat-value {
@@ -59,10 +59,10 @@
 .team-stats-panel__btn {
   min-width: 1.8rem;
   padding: 0.2rem 0.4rem;
-  border: 1px solid #3a3a5a;
+  border: 1px solid #334155;
   border-radius: 4px;
-  background: #2a2a4a;
-  color: #e0e0e0;
+  background: #273449;
+  color: #e2e8f0;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -72,24 +72,24 @@
 }
 
 .team-stats-panel__btn:focus-visible {
-  outline: 2px solid #5b8dee;
+  outline: 2px solid #3b82f6;
 }
 
 .team-stats-panel__btn:hover:not(:disabled) {
-  background: #3a3a6a;
+  background: #334155;
   color: #ffffff;
 }
 
 .team-stats-panel__btn--add:hover:not(:disabled) {
-  background: #1e4d2b;
-  border-color: #2a7a40;
-  color: #6fcf97;
+  background: #064e3b;
+  border-color: #047857;
+  color: #34d399;
 }
 
 .team-stats-panel__btn--subtract:hover:not(:disabled) {
-  background: #4d1e1e;
-  border-color: #7a2a2a;
-  color: #eb5757;
+  background: #450a0a;
+  border-color: #7f1d1d;
+  color: #ef4444;
 }
 
 .team-stats-panel__btn:disabled {

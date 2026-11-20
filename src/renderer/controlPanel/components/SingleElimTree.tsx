@@ -26,8 +26,11 @@ import MatchCard from './MatchCard'
 
 /** Rendered width of one MatchCard (px). Must match .match-card max-width. */
 const CARD_WIDTH  = 240
-/** Rendered height of one MatchCard (px). Approximate — used for vertical spacing. */
-const CARD_HEIGHT = 90
+/**
+ * Height reserved for one MatchCard (px). Cards are vertically centred inside a
+ * slot of this height, so it must fit the tallest card (two rows + status badge).
+ */
+const CARD_HEIGHT = 120
 /** Horizontal gap between adjacent round columns (px). SVG connectors live here. */
 const COL_GAP     = 40
 /** Minimum vertical space (top + bottom padding) allocated to each card slot. */
@@ -207,8 +210,13 @@ function SingleElimTree({
       ref={containerRef}
       role="region"
       aria-label="Single-elimination bracket"
-      style={{ position: 'relative', width: totalWidth, minHeight: totalHeight }}
     >
+      {/* Exactly-sized canvas: the absolutely positioned rounds/cards live here,
+          while the outer element's padding leaves room for the round labels. */}
+      <div
+        className="single-elim-tree__canvas"
+        style={{ position: 'relative', width: totalWidth, height: totalHeight }}
+      >
       {/* SVG connector lines — drawn behind the cards */}
       <svg
         className="single-elim-tree__connectors"
@@ -272,6 +280,9 @@ function SingleElimTree({
                     top: cardTop,
                     left: 0,
                     width: CARD_WIDTH,
+                    height: CARD_HEIGHT,
+                    display: 'flex',
+                    alignItems: 'center',
                   }}
                 >
                   <MatchCard
@@ -286,6 +297,7 @@ function SingleElimTree({
           </div>
         )
       })}
+      </div>
     </div>
   )
 }

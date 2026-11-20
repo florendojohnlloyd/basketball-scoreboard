@@ -1,0 +1,695 @@
+/* ============================================================
+   Monitor 2 — Player Stats Control
+   ============================================================ */
+@import '../shared/tokens.css';
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body, #root { width: 100%; height: 100vh; height: 100dvh; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-ui);
+  background: var(--c-bg);
+  color: var(--c-text);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root { display: flex; flex-direction: column; }
+
+button { font: inherit; color: inherit; touch-action: manipulation; }
+button:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* ── Loading ── */
+.sc-loading {
+  display: grid; place-items: center;
+  width: 100%; height: 100%; padding: 16px;
+  background: radial-gradient(ellipse at 50% 30%, var(--c-surface-2), var(--c-bg) 70%);
+}
+.sc-loading__card {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  text-align: center;
+  animation: lc-fade-up var(--dur-slow) var(--ease-out);
+}
+.sc-loading__card h1 { font-size: 1.4rem; font-weight: 700; }
+.sc-loading__card p { color: var(--c-muted); }
+.sc-loading__spinner {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 3px solid var(--c-border-strong);
+  border-top-color: var(--c-accent);
+  animation: lc-spin 0.9s linear infinite;
+}
+
+/* ── App shell ── */
+.sc-app {
+  position: relative;
+  display: flex; flex-direction: column; gap: 8px;
+  width: 100%; height: 100%;
+  padding: 8px 10px 10px;
+  background: radial-gradient(ellipse at 50% -10%, #152036 0%, var(--c-bg) 55%);
+  overflow: hidden;
+}
+
+/* ── Score bar ── */
+.sc-scorebar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 18px;
+  background: linear-gradient(180deg, var(--c-surface-2), var(--c-surface));
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  flex-shrink: 0;
+  animation: lc-fade-up var(--dur-slow) var(--ease-out);
+}
+.sc-scorebar__team { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.sc-scorebar__team--away { justify-content: flex-end; }
+.sc-scorebar__team--away .sc-scorebar__info { align-items: flex-end; text-align: right; }
+.sc-scorebar__info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sc-scorebar__name {
+  font-family: var(--font-display);
+  font-size: 1.5rem; font-weight: 700; line-height: 1.05;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  /* lifted toward white so dark team colors stay readable (see @supports below) */
+  color: var(--team);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sc-scorebar__chips { display: flex; gap: 6px; }
+.sc-chip {
+  font-size: 0.78rem; font-weight: 600; color: var(--c-muted);
+  padding: 2px 8px;
+  background: var(--c-inset);
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+}
+.sc-chip b { color: var(--c-text); font-weight: 800; margin-left: 2px; }
+.sc-chip--serve { color: #1c1203; background: var(--c-accent); border-color: var(--c-accent); font-weight: 800; }
+.sc-scorebar__score {
+  font-family: var(--font-led);
+  font-size: 3.6rem; line-height: 0.9;
+  color: var(--c-text);
+  min-width: 2.2ch; text-align: center;
+  text-shadow: 0 0 18px var(--team);
+  animation: lc-pop 420ms var(--ease-spring);
+}
+
+.sc-scorebar__center { display: flex; align-items: center; gap: 12px; }
+.sc-scorebar__period,
+.sc-scorebar__shot {
+  font-family: var(--font-led);
+  font-size: 1.5rem; line-height: 1;
+  padding: 6px 12px;
+  background: var(--c-inset);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  color: var(--c-accent-hi);
+  min-width: 2.6em; text-align: center;
+}
+.sc-scorebar__clock {
+  font-family: var(--font-led);
+  font-size: 3.8rem; line-height: 0.9; letter-spacing: 0.06em;
+  color: var(--c-accent-hi);
+  transition: color var(--dur) ease, text-shadow var(--dur) ease;
+}
+.sc-scorebar__clock.is-running {
+  color: var(--c-success-hi);
+  text-shadow: 0 0 22px rgba(52, 211, 153, 0.35);
+}
+.sc-scorebar__shot.is-low {
+  color: var(--c-danger-hi);
+  border-color: var(--c-danger);
+  animation: lc-blink 0.6s ease-in-out infinite;
+}
+.sc-scorebar__shot.is-off { color: var(--c-faint); }
+
+/* ── Toolbar ── */
+.sc-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+.sc-toolbar__title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.85rem; font-weight: 600; color: var(--c-muted);
+  letter-spacing: 0.02em;
+}
+.sc-toolbar__actions { display: flex; gap: 8px; }
+.sc-live {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em;
+  padding: 3px 9px; border-radius: 999px;
+  color: var(--c-danger-hi);
+  background: rgba(239, 68, 68, 0.12);
+}
+.sc-live::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor;
+}
+.sc-live.is-on { color: var(--c-success-hi); background: rgba(16, 185, 129, 0.12); }
+.sc-live.is-on::before { animation: lc-blink 1.6s ease-in-out infinite; }
+
+.sc-btn {
+  padding: 7px 14px;
+  font-size: 0.85rem; font-weight: 700;
+  color: var(--c-text-2);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.sc-btn:hover { background: var(--c-surface-3); }
+.sc-btn:active { transform: scale(0.97); }
+.sc-btn.is-active { border-color: var(--c-accent); color: var(--c-accent-hi); background: var(--c-accent-bg); }
+.sc-btn--accent { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.sc-btn--accent:hover { background: var(--c-accent-hi); }
+
+/* ── Main area ── */
+.sc-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  flex: 1 1 0; min-height: 0;
+}
+.sc-main.has-box { grid-template-columns: 1.15fr 1fr 1.15fr; }
+
+/* ── Team panel ── */
+.sc-team {
+  display: flex; flex-direction: column; gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  background: linear-gradient(180deg, var(--c-surface-2), var(--c-surface));
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1), inset 0 3px 0 var(--team);
+  animation: lc-fade-up var(--dur-slow) var(--ease-out) both;
+}
+.sc-team--away { animation-delay: 60ms; }
+.sc-team__head { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 0; }
+.sc-team--away .sc-team__head { flex-direction: row-reverse; }
+.sc-team__name {
+  font-family: var(--font-display);
+  font-size: 1.05rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--team);
+}
+
+/* color-mix() needs Chrome 111 / Safari 16.2. Older phones keep the plain team color above
+   (a var() inside an unsupported function would otherwise blank the color entirely). */
+@supports (color: color-mix(in srgb, red 50%, white)) {
+  .sc-scorebar__name,
+  .sc-team__name { color: color-mix(in srgb, var(--team) 72%, #ffffff); }
+  .sc-scorebar__score { text-shadow: 0 0 18px color-mix(in srgb, var(--team) 45%, transparent); }
+}
+.sc-team__meta { font-size: 0.78rem; color: var(--c-muted); font-weight: 600; }
+
+.sc-team__body {
+  display: grid; grid-template-columns: 190px 1fr; gap: 14px;
+  flex: 1 1 0; min-height: 0;
+}
+.sc-team--away .sc-team__body { grid-template-columns: 1fr 190px; }
+.sc-team--away .sc-roster { order: 2; }
+
+/* Roster */
+.sc-roster {
+  display: flex; flex-direction: column; gap: 10px;
+  min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding-right: 2px;
+  scrollbar-width: thin; scrollbar-color: var(--c-border-strong) transparent;
+}
+.sc-roster__empty { color: var(--c-faint); font-size: 0.85rem; padding: 12px 4px; }
+
+.sc-player {
+  display: flex; align-items: center; gap: 8px;
+  flex: 1 1 0; min-height: 64px;
+  padding: 6px 8px;
+  text-align: left;
+  background: var(--c-surface-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) ease, box-shadow var(--dur) ease;
+}
+.sc-player:hover:not(:disabled) { background: #253041; }
+.sc-player:active:not(:disabled) { transform: scale(0.98); }
+.sc-player.is-selected {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.1));
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent), 0 6px 18px rgba(245, 158, 11, 0.18);
+}
+.sc-player.is-out { opacity: 0.45; cursor: not-allowed; }
+.sc-player.is-flash { animation: sc-flash 600ms var(--ease-out); }
+@keyframes sc-flash {
+  0%   { box-shadow: 0 0 0 1px var(--c-accent), 0 0 0 0 rgba(245, 158, 11, 0.6); }
+  100% { box-shadow: 0 0 0 1px var(--c-accent), 0 0 0 14px rgba(245, 158, 11, 0); }
+}
+.sc-player__jersey { flex-shrink: 0; }
+.sc-player__info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.sc-player__name {
+  font-size: 0.9rem; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sc-player__stats { display: flex; gap: 8px; font-size: 0.7rem; color: var(--c-muted); font-weight: 600; }
+.sc-player__stats b { color: var(--c-text); font-size: 0.85rem; font-weight: 800; }
+.sc-player__stats .is-warn b { color: var(--c-accent-hi); }
+.sc-player__stats .is-danger b { color: var(--c-danger-hi); }
+
+/* Stat pad */
+.sc-pad { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.sc-target {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 34px; padding: 4px 10px;
+  background: var(--c-inset);
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--r-sm);
+  font-size: 0.82rem;
+  transition: border-color var(--dur) ease, background var(--dur) ease;
+}
+.sc-target.is-set { border-style: solid; border-color: var(--c-accent); background: var(--c-accent-bg); }
+.sc-target__hint { color: var(--c-faint); }
+.sc-target__label { color: var(--c-muted); font-weight: 600; }
+.sc-target__name {
+  flex: 1; font-weight: 800; color: var(--c-accent-hi);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: lc-fade-in var(--dur) ease;
+}
+.sc-target__clear {
+  border: none; background: var(--c-surface-3); color: var(--c-text-2);
+  border-radius: var(--r-xs); padding: 2px 8px; cursor: pointer;
+}
+.sc-target__clear:hover { background: var(--c-border-strong); }
+
+.sc-pad__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  flex: 1 1 0; min-height: 0;
+}
+
+.sc-stat {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 0;
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border-strong);
+  background: linear-gradient(180deg, #243044, var(--c-surface-3));
+  color: var(--c-text);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform var(--dur-fast) ease, filter var(--dur-fast) ease, opacity var(--dur) ease;
+}
+.sc-stat:hover:not(:disabled) { filter: brightness(1.12); }
+.sc-stat:active:not(:disabled) { transform: scale(0.95); filter: brightness(0.95); }
+.sc-stat:disabled { opacity: 0.35; cursor: not-allowed; }
+.sc-stat__label { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1; letter-spacing: 0.02em; }
+.sc-stat__sub { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-muted); }
+
+.sc-stat--score {
+  background: linear-gradient(180deg, var(--c-success), var(--c-success-lo));
+  border-color: var(--c-success-hi);
+}
+.sc-stat--score .sc-stat__sub { color: rgba(255, 255, 255, 0.8); }
+.sc-stat--foul {
+  background: linear-gradient(180deg, var(--c-danger), var(--c-danger-lo));
+  border-color: var(--c-danger-hi);
+}
+.sc-stat--foul .sc-stat__sub { color: rgba(255, 255, 255, 0.8); }
+.sc-stat--miss .sc-stat__label { color: var(--c-danger-hi); }
+.sc-stat--accent .sc-stat__label { color: var(--c-accent-hi); }
+.sc-stat--made { background: var(--c-success); border-color: rgba(255, 255, 255, 0.12); }
+.sc-stat--made .sc-stat__sub { color: rgba(255, 255, 255, 0.8); }
+.sc-stat--blank { background: transparent; border: 1px dashed var(--c-border); box-shadow: none; cursor: default; }
+
+/* ── Box score ── */
+.sc-box {
+  display: flex; flex-direction: column; gap: 12px;
+  min-height: 0; overflow: auto;
+  padding: 12px;
+  background: linear-gradient(180deg, var(--c-surface-2), var(--c-surface));
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  animation: lc-scale-in var(--dur) var(--ease-out);
+}
+.sc-box__title { font-size: 0.95rem; font-weight: 700; color: var(--c-text-2); text-align: center; }
+.sc-boxtable__head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 0 2px 6px;
+  font-weight: 700; color: var(--team);
+  border-bottom: 2px solid var(--team);
+}
+.sc-boxtable__head b { color: var(--c-text); }
+.sc-boxtable__scroll { overflow-x: auto; }
+.sc-boxtable table { width: 100%; border-collapse: collapse; font-size: 0.74rem; color: var(--c-text-2); font-variant-numeric: tabular-nums; }
+.sc-boxtable th { padding: 5px 4px; color: var(--c-faint); font-weight: 700; font-size: 0.66rem; letter-spacing: 0.06em; text-align: center; }
+.sc-boxtable td { padding: 4px; text-align: center; border-top: 1px solid var(--c-border); }
+.sc-boxtable .is-left { text-align: left; }
+.sc-boxtable__name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-boxtable tr.is-active td { background: rgba(16, 185, 129, 0.07); }
+.sc-boxtable td.is-warn { color: var(--c-accent-hi); font-weight: 800; }
+.sc-boxtable td.is-danger { color: var(--c-danger-hi); font-weight: 800; }
+.sc-boxtable tfoot td { border-top: 2px solid var(--c-border-strong); color: var(--c-text); font-weight: 800; }
+
+/* ── Toasts ── */
+/* Centered just under the score bar — the toolbar middle is empty, so nothing is covered */
+.sc-toasts {
+  position: absolute; left: 50%; top: 112px; transform: translateX(-50%);
+  display: flex; flex-direction: column-reverse; gap: 6px; align-items: center;
+  pointer-events: none; z-index: 50;
+}
+.sc-toast {
+  padding: 9px 14px;
+  font-size: 0.86rem; font-weight: 700;
+  background: rgba(17, 23, 35, 0.94);
+  border: 1px solid var(--c-border-strong);
+  border-left: 3px solid var(--c-success);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-2);
+  animation: sc-toast-in var(--dur) var(--ease-out), sc-toast-out 300ms ease 1.9s forwards;
+}
+@keyframes sc-toast-in { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: none; } }
+.sc-toast--warn  { border-left-color: var(--c-accent); }
+.sc-toast--error { border-left-color: var(--c-danger); }
+@keyframes sc-toast-out { to { opacity: 0; transform: translateY(6px); } }
+
+/* ── View tabs (Record stats / Box score) ── */
+.sc-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--c-inset);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+.sc-tab {
+  padding: 7px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--c-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+.sc-tab:hover { color: var(--c-text); }
+.sc-tab.is-active { background: var(--c-accent); color: var(--c-on-accent); }
+
+/* ── Box score view (full BoxScoreView from the control panel) ── */
+.sc-boxview {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 12px 12px;
+  background: linear-gradient(180deg, var(--c-surface-2), var(--c-surface));
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  animation: lc-fade-up var(--dur-slow) var(--ease-out);
+  user-select: text;
+}
+.sc-main { animation: lc-fade-in var(--dur) ease; }
+
+/* ── Box score on Monitor 2: fit the window (no page scroll) ──
+   Teams side by side, compact rows; everything else spans the full width. */
+.sc-boxview { padding: 10px 14px; }
+.sc-boxview .box-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 16px;
+  row-gap: 8px;
+  align-content: start;
+  padding: 0;
+  max-width: none;
+}
+.sc-boxview .box-score > * { grid-column: 1 / -1; margin: 0; }
+.sc-boxview .box-score > .box-score__team-section { grid-column: auto; min-width: 0; }
+.sc-boxview .box-score > .box-score__legend { display: none; }
+.sc-boxview .box-score__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0; padding: 0; }
+.sc-boxview .box-score__header > div[style] { margin: 0 !important; font-size: 0.95rem !important; }
+.sc-boxview .box-score__title { font-size: 1.05rem; margin: 0; }
+.sc-boxview .box-score__team-name { font-size: 0.8rem; margin: 2px 0 4px; letter-spacing: 0.1em; }
+.sc-boxview .box-score__table-wrap { overflow: visible; margin: 0; }
+.sc-boxview .box-score__table { font-size: clamp(0.68rem, 1.35vh, 0.85rem); width: 100%; table-layout: auto; }
+.sc-boxview .box-score__th,
+.sc-boxview .box-score__td { padding: clamp(3px, 0.55vh, 6px) 6px; white-space: nowrap; }
+.sc-boxview .box-score__td--name,
+.sc-boxview .box-score__th--name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.sc-boxview .box-score__btn { min-height: 36px; padding: 0 12px; font-size: 0.8rem; }
+
+/* ── Box score alignment: fixed, equal columns so both team tables line up ── */
+.sc-boxview .box-score__table { table-layout: fixed; width: 100%; }
+.sc-boxview .box-score__th,
+.sc-boxview .box-score__td { text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.sc-boxview .box-score__th--num,
+.sc-boxview .box-score__td--num { width: 40px; }
+.sc-boxview .box-score__th--name,
+.sc-boxview .box-score__td--name { width: 22%; max-width: none; text-align: left; }
+.sc-boxview .box-score__totals-row td:first-child { text-align: left; padding-left: 12px; }
+/* score per quarter / set */
+.sc-boxview table[aria-label^="Score per"] { width: 100%; table-layout: fixed; }
+.sc-boxview table[aria-label^="Score per"] th,
+.sc-boxview table[aria-label^="Score per"] td { text-align: center !important; padding: 6px 8px !important; }
+.sc-boxview table[aria-label^="Score per"] th:first-child,
+.sc-boxview table[aria-label^="Score per"] td:first-child { width: 22%; text-align: left !important; padding-left: 12px !important; }
+.sc-boxview .box-score__th,
+.sc-boxview .box-score__td { padding-left: 3px; padding-right: 3px; text-overflow: clip; }
+.sc-boxview .box-score__th--name,
+.sc-boxview .box-score__td--name { width: 18%; padding-left: 8px; }
+.sc-boxview .box-score__td { font-variant-numeric: tabular-nums; }
+.sc-boxview .box-score__row--filler td { border-bottom-color: transparent; }
+
+/* ============================================================
+   Responsive — Remote Monitor 2 on tablets and phones
+   (opened from a mobile browser via http://<scoreboard-ip>:<port>)
+   ============================================================ */
+
+/* Small laptops / tablets in landscape: same two-team layout, tighter */
+@media (max-width: 1180px) {
+  .sc-scorebar { gap: 10px; padding: 8px 12px; }
+  .sc-scorebar__name { font-size: 1.15rem; }
+  .sc-scorebar__score { font-size: 2.8rem; }
+  .sc-scorebar__clock { font-size: 2.8rem; }
+  .sc-scorebar__period, .sc-scorebar__shot { font-size: 1.15rem; padding: 5px 9px; }
+  .sc-main { gap: 10px; }
+  .sc-team__body { grid-template-columns: 150px 1fr; gap: 10px; }
+  .sc-team--away .sc-team__body { grid-template-columns: 1fr 150px; }
+  .sc-pad__grid { gap: 8px; }
+  .sc-stat__label { font-size: 1.35rem; }
+  .sc-stat__sub { font-size: 0.6rem; letter-spacing: 0.04em; }
+}
+
+/* Phones (portrait), portrait tablets and short landscape phones:
+   the page scrolls instead of squeezing everything into one screen. */
+@media (max-width: 820px), (max-height: 520px) {
+  html, body, #root { height: auto; min-height: 100%; }
+  body { overflow-x: hidden; overflow-y: auto; }
+
+  .sc-app {
+    height: auto;
+    min-height: 100vh; min-height: 100dvh;
+    overflow: visible;
+    gap: 8px;
+    padding:
+      calc(6px + env(safe-area-inset-top, 0px))
+      calc(8px + env(safe-area-inset-right, 0px))
+      calc(16px + env(safe-area-inset-bottom, 0px))
+      calc(8px + env(safe-area-inset-left, 0px));
+  }
+
+  /* Score stays visible while scrolling */
+  .sc-scorebar {
+    position: -webkit-sticky; position: sticky; top: 0; z-index: 40;
+    gap: 8px; padding: 6px 10px;
+  }
+  .sc-scorebar__team { gap: 10px; }
+  .sc-scorebar__chips { flex-wrap: wrap; gap: 4px; }
+  .sc-chip { font-size: 0.68rem; padding: 1px 6px; }
+
+  .sc-toolbar { flex-wrap: wrap; gap: 8px; padding: 0 2px; }
+  .sc-toolbar__actions { flex: 1 1 auto; justify-content: flex-end; }
+
+  /* Teams stacked, each with roster on top and stat pad below */
+  .sc-main { grid-template-columns: 1fr; flex: 0 0 auto; gap: 12px; }
+  .sc-team { flex: 0 0 auto; padding: 8px; }
+  .sc-team--away .sc-team__head { flex-direction: row; }
+  .sc-team__body,
+  .sc-team--away .sc-team__body { grid-template-columns: 1fr; gap: 10px; flex: 0 0 auto; }
+  .sc-team--away .sc-roster { order: 0; }
+
+  .sc-roster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    max-height: 264px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-right: 0;
+  }
+  .sc-player { flex: none; min-height: 58px; padding: 6px; }
+
+  .sc-pad { gap: 8px; }
+  .sc-target { min-height: 40px; font-size: 0.85rem; }
+  .sc-target__clear { min-width: 36px; min-height: 30px; }
+  .sc-pad__grid { flex: 0 0 auto; grid-auto-rows: minmax(62px, auto); gap: 8px; }
+  .sc-stat { min-height: 62px; padding: 4px 2px; }
+
+  /* Toast floats above the bottom edge (the page scrolls, so absolute would drift) */
+  .sc-toasts {
+    position: fixed; top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 32px); max-width: 420px;
+  }
+  .sc-toast { max-width: 100%; text-align: center; }
+
+  /* Box score: one team per row, tables scroll sideways */
+  .sc-boxview { flex: 0 0 auto; overflow: visible; padding: 8px; }
+  .sc-boxview .box-score { grid-template-columns: minmax(0, 1fr); }
+  .sc-boxview .box-score__table-wrap {
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .sc-boxview .box-score__table { table-layout: auto; min-width: 520px; font-size: 0.78rem; }
+  .sc-boxview .box-score__th,
+  .sc-boxview .box-score__td { padding: 6px 5px; text-overflow: clip; }
+  .sc-boxview .box-score__th--name,
+  .sc-boxview .box-score__td--name { width: auto; min-width: 110px; }
+  .sc-boxview .box-score__controls { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sc-boxview .box-score__btn { min-height: 40px; }
+  .sc-boxview table[aria-label^="Score per"] { min-width: 360px; }
+}
+
+/* Short landscape phones: keep both teams side by side while scrolling */
+@media (max-height: 520px) and (min-width: 700px) {
+  .sc-main { grid-template-columns: 1fr 1fr; }
+  .sc-roster { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); max-height: 200px; }
+}
+
+/* Narrow phones: score bar becomes   [score/name] [clock] [score/name] */
+@media (max-width: 560px) {
+  .sc-scorebar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: 6px 8px; gap: 6px; }
+  .sc-scorebar__team,
+  .sc-scorebar__team--away { flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .sc-scorebar__team .sc-scorebar__score { order: -1; }
+  .sc-scorebar__info,
+  .sc-scorebar__team--away .sc-scorebar__info { align-items: center; text-align: center; max-width: 100%; }
+  .sc-scorebar__name { font-size: 0.85rem; max-width: 100%; }
+  .sc-scorebar__chips { justify-content: center; }
+  .sc-scorebar__score { font-size: 2.3rem; min-width: 0; }
+  .sc-scorebar__center { flex-direction: column; gap: 3px; }
+  .sc-scorebar__clock { font-size: 1.9rem; }
+  .sc-scorebar__period, .sc-scorebar__shot { font-size: 0.95rem; padding: 3px 8px; min-width: 2.4em; }
+
+  .sc-toolbar__title { font-size: 0.78rem; }
+  .sc-toolbar__actions { flex-basis: 100%; }
+  .sc-tabs { display: flex; width: 100%; }
+  .sc-tab { flex: 1; padding: 10px 8px; }
+
+  .sc-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sc-player__stats { gap: 6px; flex-wrap: wrap; }
+  .sc-stat__label { font-size: 1.2rem; }
+  .sc-stat__sub { font-size: 0.55rem; letter-spacing: 0.02em; text-align: center; line-height: 1.15; }
+}
+
+/* Very small phones (≤ 360px): one player per row */
+@media (max-width: 360px) {
+  .sc-roster { grid-template-columns: 1fr; }
+  .sc-chip { font-size: 0.62rem; }
+  .sc-stat__label { font-size: 1.05rem; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   PHONES / SMALL TABLETS — FIT ON ONE SCREEN, NO SCROLLING
+   One team at a time (HOME / AWAY switch in the toolbar). The screen is split into
+   score bar → toolbar → roster → stat pad, and every part shrinks to fit the height.
+   These rules come last, so they replace the older "page scrolls" phone layout above.
+   ════════════════════════════════════════════════════════════════════════ */
+.sc-teamswitch { display: none; }
+
+@media (max-width: 820px), (max-height: 520px) {
+  html, body, #root { height: 100vh; height: 100dvh; min-height: 0; }
+  body { overflow: hidden; overscroll-behavior: none; }
+
+  .sc-app {
+    height: 100vh; height: 100dvh; min-height: 0;
+    overflow: hidden;
+    gap: 6px;
+    padding:
+      calc(4px + env(safe-area-inset-top, 0px))
+      calc(6px + env(safe-area-inset-right, 0px))
+      calc(6px + env(safe-area-inset-bottom, 0px))
+      calc(6px + env(safe-area-inset-left, 0px));
+  }
+  .sc-scorebar { position: static; flex: 0 0 auto; }
+  .sc-toolbar { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; }
+  .sc-toolbar__title { display: none; }
+  .sc-toolbar__actions { flex: 1 1 auto; display: flex; gap: 6px; justify-content: space-between; }
+
+  /* HOME / AWAY switch */
+  .sc-teamswitch { display: flex; flex: 1 1 0; gap: 4px; min-width: 0; }
+  .sc-teamswitch__btn {
+    flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 8px;
+    border-radius: 9px; border: 1.5px solid color-mix(in srgb, var(--team) 55%, #334155);
+    background: transparent; color: #e2e8f0; font-weight: 800; font-size: 0.85rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    touch-action: manipulation;
+  }
+  .sc-teamswitch__btn.is-active { background: var(--team); color: #fff; border-color: var(--team); }
+  .sc-tabs { flex: 0 0 auto; width: auto; }
+  .sc-tab { flex: 0 0 auto; padding: 8px 10px; min-height: 40px; }
+
+  /* only the chosen team */
+  .sc-main { grid-template-columns: 1fr; flex: 1 1 0; min-height: 0; gap: 0; }
+  .sc-main.phone-home .sc-team--away,
+  .sc-main.phone-away .sc-team--home { display: none; }
+  .sc-team { flex: 1 1 0; min-height: 0; padding: 6px; display: flex; flex-direction: column; }
+  .sc-team__head { display: none; }
+
+  /* roster on top (compact chips), stat pad fills the rest */
+  .sc-team__body,
+  .sc-team--away .sc-team__body {
+    display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: 6px;
+  }
+  .sc-roster {
+    flex: 0 1 auto; max-height: 34%;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr); gap: 4px;
+    overflow: hidden;
+  }
+  .sc-player { min-height: 38px; padding: 3px 4px; gap: 4px; flex: none; }
+  .sc-player__jersey { width: 26px; flex: 0 0 26px; }
+  .sc-player__name { font-size: 0.72rem; }
+  .sc-player__stats { display: none; }
+
+  .sc-pad { flex: 1 1 0; min-height: 0; gap: 6px; display: flex; flex-direction: column; }
+  .sc-target { flex: 0 0 auto; min-height: 34px; font-size: 0.85rem; }
+  .sc-pad__grid {
+    flex: 1 1 0; min-height: 0;
+    grid-auto-rows: minmax(0, 1fr); gap: 5px;
+  }
+  .sc-stat { min-height: 0; padding: 2px; }
+  .sc-stat__label { font-size: clamp(1rem, 4.6vw, 1.5rem); }
+  .sc-stat__sub { font-size: clamp(0.5rem, 2.2vw, 0.68rem); line-height: 1.1; text-align: center; }
+
+  .sc-toasts { position: fixed; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+
+  /* box score is for reading: it may scroll inside its own area */
+  .sc-boxview { flex: 1 1 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+}
+
+/* very narrow phones: 3 players per row */
+@media (max-width: 380px) {
+  .sc-roster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* short landscape phones: roster on the left, pad on the right */
+@media (max-height: 520px) and (min-width: 600px) {
+  .sc-team__body,
+  .sc-team--away .sc-team__body { flex-direction: row; }
+  .sc-roster { max-height: none; width: 34%; flex: 0 0 34%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sc-pad { flex: 1 1 0; }
+}

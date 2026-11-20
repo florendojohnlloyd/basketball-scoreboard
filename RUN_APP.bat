@@ -3,6 +3,9 @@ echo ========================================
 echo   Starting Basketball Scoreboard
 echo ========================================
 echo.
+echo NEW: Stats Control Panel available!
+echo Click the STATS button in app to open.
+echo.
 
 cd /d "%~dp0"
 

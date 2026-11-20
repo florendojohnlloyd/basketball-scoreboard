@@ -224,7 +224,7 @@ export function createPresetStore(
         // A stored preset must have a name and a config object
         if (!preset || typeof preset.name !== 'string') {
           console.error('[PresetStore] Corrupted preset (missing name):', preset);
-          notifyCorrupted(String((preset as Record<string, unknown>)?.name ?? 'unknown'));
+          notifyCorrupted(String((preset as unknown as Record<string, unknown>)?.name ?? 'unknown'));
           corrupted.push(preset);
           continue;
         }

@@ -148,11 +148,34 @@ export function EditableWidget({ id, rect, editing, onUpdate, onRemove, children
     return Math.max(8, Math.min(px, 400))
   })()
 
-  const handleRemove = useCallback((e: React.SyntheticEvent) => {
-    e.stopPropagation()
-    e.preventDefault()
-    onRemove?.(id)
-  }, [id, onRemove])
+  // ── Fit to box ──
+  // The font comes from the box HEIGHT, so on a TV with a different shape (or a very big
+  // screen) wide text such as the score or the clock could spill out of its box and run
+  // into the next one. After each render the text is measured, and shrunk only when it
+  // would not fit. Re-measured only when the size or the text changes (cheap on slow PCs).
+  const contentRef = useRef<HTMLDivElement>(null)
+  const fitKey = useRef('')
+  useLayoutEffect(() => {
+    const el = contentRef.current
+    if (!el || hidden) return
+    const key = computedFontPx.toFixed(1) + '|' + el.clientWidth + 'x' + el.clientHeight + '|' + (el.textContent ?? '')
+    if (key === fitKey.current) return
+    fitKey.current = key
+    el.style.fontSize = computedFontPx + 'px'
+    el.style.setProperty('--ew-font-px', computedFontPx + 'px')
+    const box = el.getBoundingClientRect()
+    if (!box.width || !box.height || typeof document.createRange !== 'function') return
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const text = range.getBoundingClientRect()
+    if (!text.width || !text.height) return
+    const f = Math.min(1, (box.width * 0.96) / text.width, (box.height * 1.02) / text.height)
+    if (f < 0.995) {
+      const px = Math.max(8, computedFontPx * f)
+      el.style.fontSize = px + 'px'
+      el.style.setProperty('--ew-font-px', px + 'px')
+    }
+  })
 
   const changeFontScale = useCallback((delta: number) => {
     const current = (rect?.fontScale ?? 1)
@@ -229,7 +252,7 @@ export function EditableWidget({ id, rect, editing, onUpdate, onRemove, children
           >{hidden ? '👁 Show' : '×'}</button>
         </div>
       )}
-      <div className="ew__content" style={contentStyle}>
+      <div ref={contentRef} className="ew__content" style={contentStyle}>
         {children}
       </div>
       {editing && !hidden && (

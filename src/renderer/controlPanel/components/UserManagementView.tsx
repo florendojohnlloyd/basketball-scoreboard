@@ -44,18 +44,18 @@ interface StrengthResult {
 }
 
 function getPasswordStrength(p: string): StrengthResult {
-  if (!p) return { score: 0, label: '', color: '#333', error: undefined }
+  if (!p) return { score: 0, label: '', color: '#273449', error: undefined }
   const hasLen = p.length >= 8
   const hasUpper = /[A-Z]/.test(p)
   const hasDigit = /[0-9]/.test(p)
   const hasSpecial = /[^A-Za-z0-9]/.test(p)
 
-  if (!hasLen) return { score: 1, label: 'Too short', color: '#d44', error: 'Password must be at least 8 characters.' }
-  if (!hasUpper) return { score: 2, label: 'Weak', color: '#e07020', error: 'Password must contain at least one uppercase letter.' }
-  if (!hasDigit) return { score: 2, label: 'Weak', color: '#e07020', error: 'Password must contain at least one digit.' }
-  if (!hasSpecial) return { score: 3, label: 'Fair', color: '#c0aa00', error: 'Password must contain at least one special character.' }
-  if (p.length >= 12) return { score: 4, label: 'Strong', color: '#3c8' }
-  return { score: 3, label: 'Good', color: '#6ab' }
+  if (!hasLen) return { score: 1, label: 'Too short', color: '#dc2626', error: 'Password must be at least 8 characters.' }
+  if (!hasUpper) return { score: 2, label: 'Weak', color: '#d97706', error: 'Password must contain at least one uppercase letter.' }
+  if (!hasDigit) return { score: 2, label: 'Weak', color: '#d97706', error: 'Password must contain at least one digit.' }
+  if (!hasSpecial) return { score: 3, label: 'Fair', color: '#f59e0b', error: 'Password must contain at least one special character.' }
+  if (p.length >= 12) return { score: 4, label: 'Strong', color: '#34d399' }
+  return { score: 3, label: 'Good', color: '#94a3b8' }
 }
 
 const ROLES: Role[] = ['Admin', 'Scorekeeper', 'Coach', 'Viewer']

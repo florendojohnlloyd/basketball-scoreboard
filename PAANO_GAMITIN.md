@@ -359,3 +359,33 @@ Makikita ang Settings sa pamamagitan ng **SETTINGS** tab o button.
 ---
 
 *LigaControl — Basketball Scoreboard System | Para sa mga tanong, makipag-ugnayan sa Admin.*
+
+---
+
+## Remote Monitor 2 (Pangalawang Operator sa Ibang PC)
+
+Pwedeng gamitin ng pangalawang operator ang **Monitor 2 (Player Stats)** mula sa ibang PC habang ikaw ang nasa main scoreboard. Iisang laro ang nakikita at ginagalaw ninyong dalawa.
+
+### Sa PC mo (server)
+
+1. Buksan ang app gaya ng dati. Kusang nagsisimula ang Remote Monitor 2 sa port `8082`.
+2. Pumunta sa **Settings → Remote Monitor 2**. Makikita mo doon ang **URL** at ang **PIN**.
+3. Isang beses lang: payagan ang port sa Windows Firewall. Buksan ang PowerShell bilang Administrator at i-run:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Scoreboard Remote Monitor 2" -Direction Inbound -Protocol TCP -LocalPort 8082 -Action Allow
+   ```
+
+### Sa kabilang PC
+
+1. Dapat nasa iisang network kayo (LAN cable o parehong Wi-Fi).
+2. Buksan ang Chrome o Edge at i-type ang URL na nakita sa Settings, halimbawa `http://192.168.50.1:8082`.
+3. I-type ang PIN, tapos **Connect**. Lalabas ang Monitor 2.
+4. Pindutin ang **F11** para fullscreen.
+
+### Mga dapat tandaan
+
+- Walang kailangang i-install sa kabilang PC, browser lang.
+- Kapag naputol ang koneksyon, kusang babalik ito kapag bumalik ang network.
+- Ang pag-export ng Box Score sa PDF o Excel ay sa server PC lang ginagawa.
+- Para palitan ang PIN o i-off ang feature, gamitin ang **Settings → Remote Monitor 2**.

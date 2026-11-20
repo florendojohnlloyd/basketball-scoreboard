@@ -14,7 +14,7 @@ interface PlayerListProps {
 const SILHOUETTE_SVG_DATA =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="#4a6080">
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="#475569">
       <circle cx="20" cy="13" r="7"/>
       <path d="M4 38c0-8.8 7.2-16 16-16s16 7.2 16 16"/>
     </svg>`

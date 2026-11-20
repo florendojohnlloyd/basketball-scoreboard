@@ -2,8 +2,12 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+// Modern design layer — must load after App.css (imported by App) so it wins
+import './modern.css'
 // Initialize audio engine so it subscribes to buzzer IPC events
 import './audio/audioEngine'
+// Apply the saved Color Layout (Settings → Color Layout) before the first render
+import './colorLayout'
 
 // Restore player name size CSS variable from localStorage
 const savedPlayerSize = localStorage.getItem('player-name-size') || '10'

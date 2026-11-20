@@ -5,13 +5,16 @@
 import { describe, it, expect } from 'vitest'
 import { gameReducer, createGameStore } from '../gameStore'
 import { DEFAULT_GAME_STATE } from '../../shared/types'
-import type { GameState, CommandType } from '../../shared/types'
+import { volleyballSetWinner } from '../../shared/types'
+import type { GameState } from '../../shared/types'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+/** Default state with EMPTY rosters (the app now seeds a starting five; these tests add their own players) */
 function fresh(): GameState {
-  return DEFAULT_GAME_STATE()
+  const s = DEFAULT_GAME_STATE()
+  return { ...s, home: { ...s.home, players: [] }, away: { ...s.away, players: [] } }
 }
 
 // ---------------------------------------------------------------------------
@@ -166,9 +169,10 @@ describe('CLOCK_TICK', () => {
   })
 
   it('clamps game clock at 0 and stops it', () => {
-    let s = gameReducer(fresh(), { type: 'SET_GAME_CLOCK', seconds: 0 })
+    // (START at 00:00 re-arms the full period, so run down from 1s instead)
+    let s = gameReducer(fresh(), { type: 'SET_GAME_CLOCK', seconds: 1 })
     s = gameReducer(s, { type: 'START_GAME_CLOCK' })
-    s = gameReducer(s, { type: 'CLOCK_TICK', deltaMs: 500 })
+    s = gameReducer(s, { type: 'CLOCK_TICK', deltaMs: 1500 })
     expect(s.gameClock.displayMs).toBe(0)
     expect(s.gameClock.running).toBe(false)
   })
@@ -272,8 +276,15 @@ describe('Timeout commands', () => {
   })
 
   it('USE_TIMEOUT and RESTORE_TIMEOUT work for twenty-second kind', () => {
-    let s = gameReducer(fresh(), { type: 'USE_TIMEOUT', team: 'home', kind: 'twenty' })
-    expect(s.home.timeouts.twentyRemaining).toBe(0) // NBA_RULES has 1 twenty-sec timeout
+    // Default rules are FIBA (no 20-second timeouts) — use a config that has one
+    const base = fresh()
+    let s: GameState = {
+      ...base,
+      gameConfig: { ...base.gameConfig, twentySecTimeoutsPerTeam: 1 },
+      home: { ...base.home, timeouts: { ...base.home.timeouts, twentyRemaining: 1 } },
+    }
+    s = gameReducer(s, { type: 'USE_TIMEOUT', team: 'home', kind: 'twenty' })
+    expect(s.home.timeouts.twentyRemaining).toBe(0)
     s = gameReducer(s, { type: 'RESTORE_TIMEOUT', team: 'home', kind: 'twenty' })
     expect(s.home.timeouts.twentyRemaining).toBe(1)
   })
@@ -345,7 +356,7 @@ describe('SET_TEAM_CONFIG', () => {
       config: { name: 'Lakers' },
     })
     expect(s.home.config.name).toBe('Lakers')
-    expect(s.home.config.color).toBe('#1D428A') // unchanged
+    expect(s.home.config.color).toBe('#3B82F6') // unchanged
   })
 
   it('merges partial config into away team', () => {
@@ -373,6 +384,8 @@ describe('LOAD_PRESET', () => {
       bonusThreshold: 4,
       fullTimeoutsPerTeam: 5,
       twentySecTimeoutsPerTeam: 0,
+      foulOutLimit: 5,
+      timeoutDurationSeconds: 60,
     }
     const s = gameReducer(fresh(), { type: 'LOAD_PRESET', preset })
     expect(s.gameConfig).toEqual(preset)
@@ -387,6 +400,8 @@ describe('LOAD_PRESET', () => {
       bonusThreshold: 4,
       fullTimeoutsPerTeam: 5,
       twentySecTimeoutsPerTeam: 0,
+      foulOutLimit: 5,
+      timeoutDurationSeconds: 60,
     }
     const s = gameReducer(fresh(), { type: 'LOAD_PRESET', preset })
     expect(s.gameClock.configuredDurationMs).toBe(10 * 60 * 1000)
@@ -407,6 +422,8 @@ describe('LOAD_PRESET', () => {
       bonusThreshold: 5,
       fullTimeoutsPerTeam: 7,
       twentySecTimeoutsPerTeam: 1,
+      foulOutLimit: 6,
+      timeoutDurationSeconds: 60,
     }
     s = gameReducer(s, { type: 'LOAD_PRESET', preset })
     expect(s.home.config.name).toBe('Warriors')
@@ -536,14 +553,14 @@ describe('createGameStore', () => {
   })
 
   it('dispatch updates and returns new state', () => {
-    const store = createGameStore()
+    const store = createGameStore(fresh())
     const next = store.dispatch({ type: 'ADD_SCORE', team: 'home', points: 2 })
     expect(next.home.score).toBe(2)
     expect(store.getState().home.score).toBe(2)
   })
 
   it('getState returns the current state after multiple dispatches', () => {
-    const store = createGameStore()
+    const store = createGameStore(fresh())
     store.dispatch({ type: 'ADD_SCORE', team: 'home', points: 1 })
     store.dispatch({ type: 'ADD_SCORE', team: 'home', points: 1 })
     expect(store.getState().home.score).toBe(2)
@@ -569,7 +586,7 @@ function freshWithPlayer(overrides?: Partial<import('../../shared/types').Player
     fouls: 0, points: 0, rebounds: 0, assists: 0,
     active: true, fouledOut: false,
     steals: 0, blocks: 0, fga: 0, fgm: 0,
-    minutesPlayed: 0, substitutions: [],
+    minutesPlayed: 0, substitutions: [], photoPath: null,
     ...overrides,
   }
   return gameReducer(s, { type: 'ADD_PLAYER', team: 'home', player })
@@ -618,7 +635,7 @@ describe('SUBTRACT_PLAYER_STAT — FGM decrement also decrements FGA', () => {
   it('decrementing FGM also decrements FGA', () => {
     // Start with fgm=2, fga=3 (missed one)
     let s = freshWithPlayer({ fgm: 2, fga: 3 })
-    s = gameReducer(s, { type: 'ADD_PLAYER', team: 'home', player: { id: 'dummy', number: '', name: '', fouls: 0, points: 0, rebounds: 0, assists: 0, active: true, fouledOut: false, steals: 0, blocks: 0, fga: 0, fgm: 0, minutesPlayed: 0, substitutions: [] } })
+    s = gameReducer(s, { type: 'ADD_PLAYER', team: 'home', player: { id: 'dummy', number: '', name: '', fouls: 0, points: 0, rebounds: 0, assists: 0, active: true, fouledOut: false, steals: 0, blocks: 0, fga: 0, fgm: 0, minutesPlayed: 0, substitutions: [], photoPath: null } })
     // Use a fresh state with pre-set fgm/fga
     const base = fresh()
     const player: import('../../shared/types').Player = {
@@ -626,7 +643,7 @@ describe('SUBTRACT_PLAYER_STAT — FGM decrement also decrements FGA', () => {
       fouls: 0, points: 0, rebounds: 0, assists: 0,
       active: true, fouledOut: false,
       steals: 0, blocks: 0, fga: 3, fgm: 2,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     const stateWithPlayer = gameReducer(base, { type: 'ADD_PLAYER', team: 'home', player })
     const result = gameReducer(stateWithPlayer, { type: 'SUBTRACT_PLAYER_STAT', team: 'home', playerId: 'p1', stat: 'fgm' })
@@ -641,7 +658,7 @@ describe('SUBTRACT_PLAYER_STAT — FGM decrement also decrements FGA', () => {
       fouls: 0, points: 0, rebounds: 0, assists: 0,
       active: true, fouledOut: false,
       steals: 0, blocks: 0, fga: 1, fgm: 1,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     const s0 = gameReducer(base, { type: 'ADD_PLAYER', team: 'home', player })
     const s1 = gameReducer(s0, { type: 'SUBTRACT_PLAYER_STAT', team: 'home', playerId: 'p1', stat: 'fgm' })
@@ -658,7 +675,7 @@ describe('SUBTRACT_PLAYER_STAT — FGM decrement also decrements FGA', () => {
       fouls: 0, points: 0, rebounds: 0, assists: 0,
       active: true, fouledOut: false,
       steals: 0, blocks: 0, fga: 0, fgm: 0,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     let s = gameReducer(base, { type: 'ADD_PLAYER', team: 'home', player })
     // Do 3 FGM increments (each also increments FGA), then 1 FGA increment, then 2 FGM decrements
@@ -710,7 +727,7 @@ describe('NEW_GAME resets extended player stats', () => {
       fouls: 2, points: 5, rebounds: 3, assists: 1,
       active: true, fouledOut: false,
       steals: 3, blocks: 2, fga: 5, fgm: 3,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     let s = gameReducer(base, { type: 'ADD_PLAYER', team: 'home', player })
     s = gameReducer(s, { type: 'NEW_GAME', clearTeams: false })
@@ -732,7 +749,7 @@ describe('TOGGLE_PLAYER_ACTIVE records SubstitutionEntry', () => {
       fouls: 0, points: 0, rebounds: 0, assists: 0,
       active: true, fouledOut: false,
       steals: 0, blocks: 0, fga: 0, fgm: 0,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     let s = gameReducer(base, { type: 'ADD_PLAYER', team: 'home', player })
     s = gameReducer(s, { type: 'TOGGLE_PLAYER_ACTIVE', team: 'home', playerId: 'p1' })
@@ -751,7 +768,7 @@ describe('TOGGLE_PLAYER_ACTIVE records SubstitutionEntry', () => {
       fouls: 0, points: 0, rebounds: 0, assists: 0,
       active: true, fouledOut: false,
       steals: 0, blocks: 0, fga: 0, fgm: 0,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     let s = gameReducer(base, { type: 'ADD_PLAYER', team: 'home', player })
     s = gameReducer(s, { type: 'TOGGLE_PLAYER_ACTIVE', team: 'home', playerId: 'p1' })
@@ -764,15 +781,15 @@ describe('TOGGLE_PLAYER_ACTIVE records SubstitutionEntry', () => {
   })
 })
 
-describe('Undo only applies to score changes (ADD_PLAYER_POINTS)', () => {
+describe('Undo covers score & foul corrections, not per-player stats', () => {
   it('undo reverts ADD_PLAYER_POINTS', () => {
-    const store = createGameStore()
+    const store = createGameStore(fresh())
     const player: import('../../shared/types').Player = {
       id: 'p1', number: '10', name: 'Alice',
       fouls: 0, points: 0, rebounds: 0, assists: 0,
       active: true, fouledOut: false,
       steals: 0, blocks: 0, fga: 0, fgm: 0,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     store.dispatch({ type: 'ADD_PLAYER', team: 'home', player })
     store.dispatch({ type: 'ADD_PLAYER_POINTS', team: 'home', playerId: 'p1', points: 2 })
@@ -784,13 +801,13 @@ describe('Undo only applies to score changes (ADD_PLAYER_POINTS)', () => {
   })
 
   it('ADD_PLAYER_STAT is NOT undoable', () => {
-    const store = createGameStore()
+    const store = createGameStore(fresh())
     const player: import('../../shared/types').Player = {
       id: 'p1', number: '10', name: 'Alice',
       fouls: 0, points: 0, rebounds: 0, assists: 0,
       active: true, fouledOut: false,
       steals: 0, blocks: 0, fga: 0, fgm: 0,
-      minutesPlayed: 0, substitutions: [],
+      minutesPlayed: 0, substitutions: [], photoPath: null,
     }
     store.dispatch({ type: 'ADD_PLAYER', team: 'home', player })
     store.dispatch({ type: 'ADD_PLAYER_STAT', team: 'home', playerId: 'p1', stat: 'steals' })
@@ -801,12 +818,174 @@ describe('Undo only applies to score changes (ADD_PLAYER_POINTS)', () => {
     expect(store.getState().home.players[0].steals).toBe(1)
   })
 
-  it('ADD_FOUL is NOT undoable', () => {
-    const store = createGameStore()
+  it('ADD_FOUL is undoable (team foul called by mistake)', () => {
+    const store = createGameStore(fresh())
     store.dispatch({ type: 'ADD_FOUL', team: 'home' })
     expect(store.getState().home.fouls).toBe(1)
-    expect(store.canUndo()).toBe(false)
+    expect(store.canUndo()).toBe(true)
     store.dispatch({ type: 'UNDO' })
-    expect(store.getState().home.fouls).toBe(1)
+    expect(store.getState().home.fouls).toBe(0)
+  })
+})
+
+describe('UNDO_TIMEOUT', () => {
+  it('gives the timeout back, lowers the used count and ends its countdown', () => {
+    let s = DEFAULT_GAME_STATE()
+    const max = s.gameConfig.fullTimeoutsPerTeam
+    s = gameReducer(s, { type: 'USE_TIMEOUT', team: 'home', kind: 'full' })
+    s = gameReducer(s, { type: 'START_TIMEOUT', team: 'home' })
+    expect(s.home.timeouts.fullRemaining).toBe(max - 1)
+    expect(s.home.timeouts.firstHalfUsed).toBe(1)
+    s = gameReducer(s, { type: 'UNDO_TIMEOUT', team: 'home' })
+    expect(s.home.timeouts.fullRemaining).toBe(max)
+    expect(s.home.timeouts.firstHalfUsed).toBe(0)
+    expect(s.timeout).toBeNull()
+    expect(s.events.at(-1)?.type).toBe('TIMEOUT_UNDO')
+  })
+  it('does nothing when no timeout was used', () => {
+    const s = DEFAULT_GAME_STATE()
+    expect(gameReducer(s, { type: 'UNDO_TIMEOUT', team: 'away' })).toBe(s)
+  })
+  it("keeps the other team's countdown running", () => {
+    let s = DEFAULT_GAME_STATE()
+    s = gameReducer(s, { type: 'USE_TIMEOUT', team: 'home', kind: 'full' })
+    s = gameReducer(s, { type: 'USE_TIMEOUT', team: 'away', kind: 'full' })
+    s = gameReducer(s, { type: 'START_TIMEOUT', team: 'away' })
+    s = gameReducer(s, { type: 'UNDO_TIMEOUT', team: 'home' })
+    expect(s.timeout?.team).toBe('away')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Player fouls carry across periods; only TEAM fouls reset
+// ---------------------------------------------------------------------------
+describe('ADVANCE_PERIOD keeps player fouls', () => {
+  it('resets team fouls but keeps personal fouls and foul-outs', () => {
+    let s = freshWithPlayer({ fouls: 4 })
+    s = gameReducer(s, { type: 'ADD_PLAYER_FOUL', team: 'home', playerId: 'p1' })
+    expect(s.home.players[0].fouledOut).toBe(true)
+    s = gameReducer(s, { type: 'ADVANCE_PERIOD' })
+    expect(s.home.fouls).toBe(0)
+    expect(s.home.players[0].fouls).toBe(5)
+    expect(s.home.players[0].fouledOut).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Technical / unsportsmanlike fouls (FIBA disqualification)
+// ---------------------------------------------------------------------------
+describe('ADD_PLAYER_FOUL kinds', () => {
+  it('a technical counts as a personal and a team foul', () => {
+    const s = gameReducer(freshWithPlayer(), { type: 'ADD_PLAYER_FOUL', team: 'home', playerId: 'p1', kind: 'technical' })
+    expect(s.home.players[0].fouls).toBe(1)
+    expect(s.home.fouls).toBe(1)
+    expect(s.home.players[0].foulKinds).toEqual(['technical'])
+    expect(s.home.players[0].fouledOut).toBe(false)
+  })
+
+  it.each([
+    ['technical', 'technical'],
+    ['unsportsmanlike', 'unsportsmanlike'],
+    ['technical', 'unsportsmanlike'],
+  ] as const)('%s + %s disqualifies the player', (a, b) => {
+    let s = gameReducer(freshWithPlayer(), { type: 'ADD_PLAYER_FOUL', team: 'home', playerId: 'p1', kind: a })
+    s = gameReducer(s, { type: 'ADD_PLAYER_FOUL', team: 'home', playerId: 'p1', kind: b })
+    const p = s.home.players[0]
+    expect(p.disqualified).toBe(true)
+    expect(p.fouledOut).toBe(true)
+    expect(p.active).toBe(false)
+    expect(s.events.some(e => e.type === 'PLAYER_FOUL_OUT' && e.description.includes('DISQUALIFIED'))).toBe(true)
+  })
+
+  it('−FOUL removes the last foul and lifts the disqualification', () => {
+    let s = gameReducer(freshWithPlayer(), { type: 'ADD_PLAYER_FOUL', team: 'home', playerId: 'p1', kind: 'technical' })
+    s = gameReducer(s, { type: 'ADD_PLAYER_FOUL', team: 'home', playerId: 'p1', kind: 'technical' })
+    s = gameReducer(s, { type: 'SUBTRACT_PLAYER_FOUL', team: 'home', playerId: 'p1' })
+    const p = s.home.players[0]
+    expect(p.fouls).toBe(1)
+    expect(p.foulKinds).toEqual(['technical'])
+    expect(p.disqualified).toBe(false)
+    expect(p.fouledOut).toBe(false)
+  })
+
+  it('older players without foulKinds count earlier fouls as personal', () => {
+    const s = gameReducer(freshWithPlayer({ fouls: 2 }), { type: 'ADD_PLAYER_FOUL', team: 'home', playerId: 'p1', kind: 'technical' })
+    expect(s.home.players[0].foulKinds).toEqual(['personal', 'personal', 'technical'])
+    expect(s.home.players[0].disqualified).toBe(false)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Volleyball sets: winner by points IN the set, not the match total
+// ---------------------------------------------------------------------------
+describe('ADVANCE_SET', () => {
+  function vbWithPlayers(): GameState {
+    let s = gameReducer(fresh(), { type: 'NEW_VOLLEYBALL_GAME', clearTeams: false })
+    const mk = (id: string) => ({
+      id, number: '1', name: id, fouls: 0, points: 0, rebounds: 0, assists: 0, active: true, fouledOut: false,
+      steals: 0, blocks: 0, fga: 0, fgm: 0, minutesPlayed: 0, substitutions: [], photoPath: null,
+    })
+    s = gameReducer(s, { type: 'ADD_PLAYER', team: 'home', player: mk('h1') })
+    s = gameReducer(s, { type: 'ADD_PLAYER', team: 'away', player: mk('a1') })
+    return s
+  }
+  function playSet(s: GameState, home: number, away: number): GameState {
+    for (let i = 0; i < home; i++) s = gameReducer(s, { type: 'ADD_PLAYER_POINTS', team: 'home', playerId: 'h1', points: 1 })
+    for (let i = 0; i < away; i++) s = gameReducer(s, { type: 'ADD_PLAYER_POINTS', team: 'away', playerId: 'a1', points: 1 })
+    return gameReducer(s, { type: 'ADVANCE_SET' })
+  }
+
+  it('gives the set to the team that won it even when behind on total points', () => {
+    let s = playSet(vbWithPlayers(), 25, 10) // home leads the match total 25-10
+    s = playSet(s, 23, 25)                   // away wins set 2; totals would be home 48 - away 35
+    expect(s.volleyball!.setsWon).toEqual({ home: 1, away: 1 })
+    expect(s.volleyball!.setScores).toEqual([
+      { set: 1, homeScore: 25, awayScore: 10 },
+      { set: 2, homeScore: 23, awayScore: 25 },
+    ])
+  })
+
+  it('starts each set at 0-0 on the scoreboard', () => {
+    const s = playSet(vbWithPlayers(), 25, 20)
+    expect(s.home.score).toBe(0)
+    expect(s.away.score).toBe(0)
+    expect(s.volleyball!.currentSet).toBe(2)
+  })
+
+  it('ends the match at 3 sets and keeps the final set score on screen', () => {
+    let s = vbWithPlayers()
+    s = playSet(s, 25, 20)
+    s = playSet(s, 25, 20)
+    s = playSet(s, 25, 23)
+    expect(s.gamePhase).toBe('post-game')
+    expect(s.volleyball!.setsWon).toEqual({ home: 3, away: 0 })
+    expect(s.volleyball!.currentSet).toBe(3)
+    expect(s.home.score).toBe(25)
+    // a further NEXT SET does nothing once the match is decided
+    expect(gameReducer(s, { type: 'ADVANCE_SET' })).toBe(s)
+  })
+
+  it('counts the 5th set for its winner', () => {
+    let s = vbWithPlayers()
+    s = playSet(s, 25, 20)
+    s = playSet(s, 20, 25)
+    s = playSet(s, 25, 20)
+    s = playSet(s, 20, 25)
+    s = playSet(s, 13, 15)
+    expect(s.volleyball!.setsWon).toEqual({ home: 2, away: 3 })
+    expect(s.gamePhase).toBe('post-game')
+  })
+})
+
+describe('volleyballSetWinner (25 / 15, win by 2)', () => {
+  it.each([
+    [{ home: 25, away: 23 }, 1, 'home'],
+    [{ home: 25, away: 24 }, 1, null],
+    [{ home: 26, away: 28 }, 2, 'away'],
+    [{ home: 15, away: 13 }, 5, 'home'],
+    [{ home: 15, away: 13 }, 4, null],
+    [{ home: 24, away: 10 }, 1, null],
+  ] as const)('%o in set %i → %s', (pts, set, want) => {
+    expect(volleyballSetWinner(pts, set)).toBe(want)
   })
 })

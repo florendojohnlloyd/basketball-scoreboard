@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { useControlPanelStore } from '../store'
-import type { Leaderboards, LeaderboardEntry, LeaderboardCategory } from '../../../main/analytics'
+import type { Leaderboards, LeaderboardEntry, LeaderboardCategory } from '@shared/reportTypes'
 import './LeaderboardsView.css'
 
 // ---------------------------------------------------------------------------

@@ -16,7 +16,8 @@ declare module '*.mp4' {
  */
 interface ElectronIpcRenderer {
   send(channel: string, ...args: unknown[]): void
-  on(channel: string, listener: (...args: unknown[]) => void): void
+  /** Subscribes to a channel; returns a function that removes the listener (see preload). */
+  on(channel: string, listener: (...args: unknown[]) => void): () => void
   invoke(channel: string, ...args: unknown[]): Promise<unknown>
   removeAllListeners(channel: string): void
   removeListener?(channel: string, listener: (...args: unknown[]) => void): void

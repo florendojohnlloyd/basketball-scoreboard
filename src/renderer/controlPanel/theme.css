@@ -1,56 +1,48 @@
 /* ============================================================
-   LigaControl — Control Panel Theme (Dark Amber-LED)
-   
-   Based on hardware scoreboard controller reference:
-   - Background: Deep charcoal/black with metallic texture
-   - LED displays: Amber/Yellow (#ffcc00) with glow
-   - Score buttons: Solid green (#2d9420)
-   - +1 button: Amber/orange (#b06010)
-   - Control buttons: Dark grey metallic (#1e2836)
-   - Labels: Amber/gold (#f0a020)
-   - Borders: Subtle orange accent (#cc6600)
-   - Switch: Red (#c03010)
-   - Text: Light (#d0dce8)
+   LigaControl — Control Panel theme
+   Every value points at the shared design tokens (../shared/tokens.css),
+   so the whole app uses one palette: slate + amber accent + team blue/red.
    ============================================================ */
+@import '../shared/tokens.css';
 
 :root {
   /* ── Backgrounds ── */
-  --cp-bg:         #0c0f14;
-  --cp-bg2:        #141820;
-  --cp-panel:      #1a2030;
-  --cp-led-bg:     #060a10;
+  --cp-bg: var(--c-bg);
+  --cp-bg2: var(--c-surface);
+  --cp-panel: var(--c-surface-2);
+  --cp-led-bg: var(--c-inset);
 
   /* ── LED colors ── */
-  --led-amber:     #ffcc00;
-  --led-green:     #22ff55;
-  --led-red:       #ff3030;
-  --led-glow:      rgba(255, 204, 0, 0.4);
-  --led-glow-g:    rgba(34, 255, 85, 0.3);
+  --led-amber: var(--c-accent-hi);
+  --led-green: var(--c-success-hi);
+  --led-red: var(--c-danger);
+  --led-glow:      rgba(252, 211, 77, 0.4);
+  --led-glow-g:    rgba(110, 231, 183, 0.3);
 
   /* ── Buttons ── */
-  --btn-green:     #2d9420;
-  --btn-green-dk:  #1c6e14;
-  --btn-amber:     #b06010;
-  --btn-amber-dk:  #7c460a;
-  --btn-ctrl:      #1e2836;
-  --btn-ctrl-bdr:  #2a3848;
-  --btn-switch:    #c03010;
-  --btn-horn:      #3a2810;
+  --btn-green: var(--c-success);
+  --btn-green-dk: var(--c-success-lo);
+  --btn-amber: var(--c-accent-lo);
+  --btn-amber-dk:  #92400e;
+  --btn-ctrl: var(--c-surface-3);
+  --btn-ctrl-bdr: var(--c-border-strong);
+  --btn-switch: var(--c-danger-lo);
+  --btn-horn: var(--c-surface-3);
 
   /* ── Accent ── */
-  --accent-orange: #cc6600;
-  --accent-gold:   #f0a020;
-  --accent-cyan:   #17a2b8;
+  --accent-orange: var(--c-accent-lo);
+  --accent-gold: var(--c-accent);
+  --accent-cyan: var(--c-home);
 
   /* ── Text ── */
-  --text-primary:  #d0dce8;
-  --text-muted:    #5a7090;
-  --text-label:    #f0a020;
+  --text-primary: var(--c-text-2);
+  --text-muted: var(--c-faint);
+  --text-label: var(--c-accent);
 
   /* ── Borders ── */
-  --border:        #22293a;
-  --border-orange: rgba(204, 102, 0, 0.4);
-  --border-led:    #2a3040;
+  --border: var(--c-border);
+  --border-orange: rgba(217, 119, 6, 0.4);
+  --border-led: var(--c-border-strong);
 
   /* ── Spacing ── */
   --touch-min:     64px;
@@ -66,5 +58,5 @@
 
   /* ── Font ── */
   --font-led:      'Cursed Timer ULiL', 'Courier New', monospace;
-  --font-ui:       'Segoe UI', system-ui, sans-serif;
+  --font-ui:       'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
 }

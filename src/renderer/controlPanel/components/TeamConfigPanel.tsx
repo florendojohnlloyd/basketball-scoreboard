@@ -123,7 +123,7 @@ function TeamConfigPanel({ team }: TeamConfigPanelProps): React.ReactElement {
 
   // ---- Handlers: logo file input ----
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>): void {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = e.target.files?.[0]
     if (!file) return
 
@@ -153,7 +153,7 @@ function TeamConfigPanel({ team }: TeamConfigPanelProps): React.ReactElement {
     }
   }
 
-  async function handlePlayerImgChange(e: React.ChangeEvent<HTMLInputElement>): void {
+  async function handlePlayerImgChange(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = e.target.files?.[0]
     if (!file) return
     const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
@@ -266,18 +266,18 @@ function TeamConfigPanel({ team }: TeamConfigPanelProps): React.ReactElement {
           aria-invalid={logoError ? 'true' : undefined}
         />
         {teamConfig.logoPath && !logoError && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, background: '#0a0a10', padding: 6, borderRadius: 6, border: '1px solid #2a2a3e' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, background: '#07090e', padding: 6, borderRadius: 6, border: '1px solid #1e293b' }}>
             <img
               src={getImageUrl(teamConfig.logoPath)}
               alt="Logo preview"
-              style={{ width: 36, height: 36, objectFit: 'contain', background: '#181824', borderRadius: 4, padding: 2 }}
+              style={{ width: 36, height: 36, objectFit: 'contain', background: '#111723', borderRadius: 4, padding: 2 }}
             />
-            <span style={{ fontSize: '0.78rem', color: '#7aaed4', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '0.78rem', color: '#94a3b8', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               ✓ Logo loaded
             </span>
             <button
               type="button"
-              style={{ background: '#3a1414', border: '1px solid #5a2020', color: '#ff6b6b', borderRadius: 4, fontSize: '0.7rem', padding: '2px 6px', cursor: 'pointer' }}
+              style={{ background: '#171f2d', border: '1px solid #7f1d1d', color: '#f87171', borderRadius: 4, fontSize: '0.7rem', padding: '2px 6px', cursor: 'pointer' }}
               onClick={() => sendCommand({ type: 'SET_TEAM_CONFIG', team, config: { logoPath: null } })}
             >
               Remove
@@ -315,18 +315,18 @@ function TeamConfigPanel({ team }: TeamConfigPanelProps): React.ReactElement {
           aria-invalid={playerImgError ? 'true' : undefined}
         />
         {teamConfig.playerImagePath && !playerImgError && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, background: '#0a0a10', padding: 6, borderRadius: 6, border: '1px solid #2a2a3e' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, background: '#07090e', padding: 6, borderRadius: 6, border: '1px solid #1e293b' }}>
             <img
               src={getImageUrl(teamConfig.playerImagePath)}
               alt="Cutout preview"
-              style={{ width: 36, height: 36, objectFit: 'contain', background: '#181824', borderRadius: 4, padding: 2 }}
+              style={{ width: 36, height: 36, objectFit: 'contain', background: '#111723', borderRadius: 4, padding: 2 }}
             />
-            <span style={{ fontSize: '0.78rem', color: '#6fcf97', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '0.78rem', color: '#34d399', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               ✓ Cutout loaded
             </span>
             <button
               type="button"
-              style={{ background: '#3a1414', border: '1px solid #5a2020', color: '#ff6b6b', borderRadius: 4, fontSize: '0.7rem', padding: '2px 6px', cursor: 'pointer' }}
+              style={{ background: '#171f2d', border: '1px solid #7f1d1d', color: '#f87171', borderRadius: 4, fontSize: '0.7rem', padding: '2px 6px', cursor: 'pointer' }}
               onClick={() => sendCommand({ type: 'SET_TEAM_CONFIG', team, config: { playerImagePath: null } })}
             >
               Remove

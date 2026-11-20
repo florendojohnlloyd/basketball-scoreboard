@@ -26,7 +26,8 @@ let _appGetPath: ((name: string) => string) | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const electron = require('electron');
-  _appGetPath = (name: string) => (electron.app as Electron.App).getPath(name);
+  _appGetPath = (name: string) =>
+    (electron.app as Electron.App).getPath(name as Parameters<Electron.App['getPath']>[0]);
 } catch {
   _appGetPath = null;
 }

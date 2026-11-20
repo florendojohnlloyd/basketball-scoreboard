@@ -111,7 +111,7 @@ describe('ApiKeyStore.createKey', () => {
 
   it('allows a new key after revoking one at the cap', () => {
     const store = makeStore();
-    const created = [];
+    const created: Array<{ id: string }> = [];
     for (let i = 0; i < MAX_ACTIVE_API_KEYS; i++) {
       created.push(store.createKey(`key-${i}`).key);
     }
