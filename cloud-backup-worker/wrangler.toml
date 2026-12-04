@@ -1,0 +1,18 @@
+name = "ligacontrol-backup"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Replace database_id with the id printed by `wrangler d1 create ligacontrol-backup`.
+[[d1_databases]]
+binding = "DB"
+database_name = "ligacontrol-backup"
+database_id = "bda3966d-e2ec-4da3-9bb1-1250484882bd"
+
+[vars]
+DAILY_REGISTER_CAP = "500"
+MAX_INSTALL_BYTES = "157286400"
+
+# Secrets (never put them here). Each must be >= 32 chars; generate with `openssl rand -hex 32`:
+#   wrangler secret put ADMIN_TOKEN     (admin portal bearer token)
+#   wrangler secret put RC_ENC_KEY      (encrypts recovery codes at rest; HKDF-derived AES-GCM key)
+#   wrangler secret put HASH_PEPPER     (HMAC key for recovery/hardware hashes; must differ from RC_ENC_KEY)

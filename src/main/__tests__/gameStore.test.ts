@@ -800,7 +800,7 @@ describe('Undo covers score & foul corrections, not per-player stats', () => {
     expect(store.getState().home.score).toBe(0)
   })
 
-  it('ADD_PLAYER_STAT is NOT undoable', () => {
+  it('ADD_PLAYER_STAT is undoable (scoped to that player)', () => {
     const store = createGameStore(fresh())
     const player: import('../../shared/types').Player = {
       id: 'p1', number: '10', name: 'Alice',
@@ -812,10 +812,10 @@ describe('Undo covers score & foul corrections, not per-player stats', () => {
     store.dispatch({ type: 'ADD_PLAYER', team: 'home', player })
     store.dispatch({ type: 'ADD_PLAYER_STAT', team: 'home', playerId: 'p1', stat: 'steals' })
     expect(store.getState().home.players[0].steals).toBe(1)
-    expect(store.canUndo()).toBe(false)
+    // Per-player stats are now undoable (scoped undo restores just that player)
+    expect(store.canUndo()).toBe(true)
     store.dispatch({ type: 'UNDO' })
-    // Steals should remain unchanged — not undoable
-    expect(store.getState().home.players[0].steals).toBe(1)
+    expect(store.getState().home.players[0].steals).toBe(0)
   })
 
   it('ADD_FOUL is undoable (team foul called by mistake)', () => {

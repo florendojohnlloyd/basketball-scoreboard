@@ -10,7 +10,18 @@ export function RelayBuzzerSettings(): React.ReactElement {
   const [state, setState] = useState<RelayBuzzerState>(() => relayBuzzerService.getState())
   const [vercelCopied, setVercelCopied] = useState(false)
 
-  const VERCEL_CONSOLE_URL = 'https://relay-web-console.vercel.app'
+  const VERCEL_BASE_URL = 'https://relay-web-console.vercel.app'
+  // Console URL carries the per-install secret key (?key=...), served by the local bridge on loopback
+  const [bridgeKey, setBridgeKey] = useState<string>('')
+  useEffect(() => {
+    let cancelled = false
+    fetch('http://127.0.0.1:8765/api/console-key')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (!cancelled && j?.key) setBridgeKey(String(j.key)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+  const VERCEL_CONSOLE_URL = bridgeKey ? `${VERCEL_BASE_URL}/?key=${bridgeKey}` : VERCEL_BASE_URL
 
   useEffect(() => {
     const unsubscribe = relayBuzzerService.subscribe((s) => setState(s))

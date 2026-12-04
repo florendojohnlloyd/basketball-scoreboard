@@ -242,10 +242,33 @@ export function createAuditStore(
   getControlPanelWindow?: () => BrowserWindow | null,
 ): AuditStore {
 
+  // Audit history will NOT survive a restart in the memory fallback — make that visible.
+  let warnedFallback = false;
+  function memoryFallback(reason: string): AuditStore {
+    if (!warnedFallback) {
+      warnedFallback = true;
+      console.error(`[AuditStore] Using IN-MEMORY audit log (history will be lost on exit): ${reason}`);
+      const payload = {
+        type: 'AUDIT_DB_FALLBACK_MEMORY',
+        message: 'Audit log database is unavailable. Audit entries are kept in memory only and will be lost when the app closes.',
+      };
+      const send = (): void => {
+        try {
+          const win = getControlPanelWindow?.();
+          if (win && !win.isDestroyed()) win.webContents.send(SCOREBOARD_EVENT, payload);
+        } catch { /* best effort */ }
+      };
+      send();
+      // The Control Panel window usually does not exist yet at startup: retry once.
+      const t = setTimeout(send, 5000);
+      (t as { unref?: () => void }).unref?.();
+    }
+    return createInMemoryAuditStore();
+  }
+
   // If better-sqlite3 failed to load, return an in-memory store fallback
   if (!Database) {
-    console.warn('[LigaControl] AuditStore: better-sqlite3 not available — using in-memory store');
-    return createInMemoryAuditStore();
+    return memoryFallback('better-sqlite3 not available');
   }
 
   // ── Resolve DB path ──
@@ -283,8 +306,7 @@ export function createAuditStore(
     db = new Database(resolvedPath);
   } catch (err: any) {
     if (err?.code === 'ERR_DLOPEN_FAILED' || (err?.message && String(err.message).includes('NODE_MODULE_VERSION'))) {
-      console.warn('[AuditStore] SQLite native addon ABI mismatch — using in-memory store');
-      return createInMemoryAuditStore();
+      return memoryFallback('SQLite native addon ABI mismatch');
     }
     console.error('[AuditStore] Failed to open audit.db, resetting:', err);
     const backupPath = `${resolvedPath}.bak.${Date.now()}`;
@@ -297,8 +319,7 @@ export function createAuditStore(
       db = new Database(resolvedPath);
       sendEvent({ type: 'AUDIT_DB_RESET', message: 'audit.db was unreadable and has been reset.' });
     } catch (retryErr) {
-      console.warn('[AuditStore] SQLite native addon failed to instantiate, falling back to in-memory store:', retryErr);
-      return createInMemoryAuditStore();
+      return memoryFallback(`SQLite failed to instantiate: ${(retryErr as Error)?.message ?? retryErr}`);
     }
   }
 

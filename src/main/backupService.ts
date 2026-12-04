@@ -5,8 +5,9 @@
  * Automatic scheduling uses node-cron with a configurable expression.
  */
 
-import { join, relative } from 'path';
-import { existsSync, readdirSync, unlinkSync, mkdirSync, cpSync, rmSync } from 'fs';
+import { join, relative, resolve as resolvePath, sep } from 'path';
+import { atomicWriteFileSync } from './atomicFile';
+import { existsSync, readdirSync, unlinkSync, mkdirSync, cpSync, rmSync, readFileSync } from 'fs';
 import { createWriteStream } from 'fs';
 import type { BrowserWindow } from 'electron';
 import type { BackupManifest, BackupScheduleConfig } from '../shared/types';
@@ -16,11 +17,27 @@ import { SCOREBOARD_EVENT } from '../shared/types';
 import nodeCron from 'node-cron';
 
 // Lazy-load dependencies to avoid crashes if native modules unavailable
+// archiver v8 is an ES module. Newer Node can require() it, but Electron 30's Node 20
+// throws ERR_REQUIRE_ESM, so the app falls back to a dynamic import() (loadArchiver).
 let archiver: any = null;
 try {
   archiver = require('archiver');
 } catch {
   archiver = null;
+}
+
+async function loadArchiver(): Promise<any> {
+  if (archiver) return archiver;
+  try {
+    // Kept as a real import() at runtime (not turned into require by the bundler)
+    const dynamicImport = new Function('m', 'return import(m)') as (m: string) => Promise<any>;
+    const mod = await dynamicImport('archiver');
+    archiver = mod?.ZipArchive ? mod : (mod?.default ?? null);
+  } catch (err) {
+    console.error('[BackupService] Could not load archiver:', (err as Error).message);
+    archiver = null;
+  }
+  return archiver;
 }
 
 let unzipper: any = null;
@@ -49,13 +66,106 @@ export interface BackupService {
    * then relaunches the app. On extraction failure, rolls back to
    * a temporary copy of original files.
    */
-  restoreFromArchive(archivePath: string): Promise<{ restored: boolean; error?: string }>;
+  restoreFromArchive(
+    archivePath: string,
+    options?: RestoreOptions,
+  ): Promise<{ restored: boolean; error?: string }>;
 
   /** Register a cron job for auto-backup with the configured schedule. */
   scheduleAutoBackup(config: BackupScheduleConfig): void;
 
   /** Stop any running cron job. */
   cancelAutoBackup(): void;
+}
+
+export interface RestoreOptions {
+  /** Skip the "overwrite current data?" confirmation (caller already asked the user). */
+  skipConfirm?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// What a backup contains (paths relative to userData)
+// ---------------------------------------------------------------------------
+
+/** Directories included in every backup. `presets` is the legacy dir (presets now live in presets.json). */
+export const BACKUP_DIRS: readonly string[] = ['ligas', 'gameLogs', 'presets', 'photos', 'tournaments', 'Local Storage'];
+/** Individual files included in every backup (electron-store files are `<name>.json`). */
+export const BACKUP_FILES: readonly string[] = [
+  'users.json',
+  'audit.db',
+  'presets.json',
+  'api-keys.json',
+  'remote-monitor2.json',
+  'relay-bridge-key.json',
+  'data/autosave_current.json',
+];
+/** Never backed up: Chromium caches, and machine-bound encrypted files (useless on another PC). */
+export const BACKUP_EXCLUDED: readonly string[] = [
+  'Cache', 'Code Cache', 'GPUCache', 'DawnCache', 'blob_storage', 'Network', 'Session Storage',
+  'sync.db', 'social-tokens.enc',
+];
+
+/** Staging folder for entries that cannot be overwritten while the app runs. */
+export const PENDING_RESTORE_DIR = '_pending_restore';
+
+/** True when a (relative) archive entry belongs to the known backup whitelist. Anything else is never extracted. */
+export function isWhitelistedRestoreEntry(rel: string): boolean {
+  const n = rel.split('\\').join('/');
+  if (BACKUP_FILES.includes(n)) return true;
+  return BACKUP_DIRS.some(d => n.startsWith(d + '/') && n.length > d.length + 1);
+}
+
+/** Entries that are unsafe to overwrite on a running app (open LevelDB / SQLite handles). */
+export function isDeferredRestoreEntry(rel: string): boolean {
+  const n = rel.replace(/[\\]/g, '/');
+  return n === 'audit.db' || n.startsWith('Local Storage/');
+}
+
+/**
+ * Collect every file of a userData dir that belongs in a backup (relative, forward-slash paths).
+ * Skips LevelDB LOCK files (held open by Chromium).
+ */
+export function collectBackupFilesFor(userDataPath: string): string[] {
+  const files: string[] = [];
+  for (const dir of BACKUP_DIRS) {
+    const absDir = join(userDataPath, dir);
+    if (existsSync(absDir)) {
+      for (const f of collectFiles(absDir, userDataPath)) {
+        if (/(^|[\\/])LOCK$/.test(f)) continue;
+        files.push(f);
+      }
+    }
+  }
+  for (const file of BACKUP_FILES) {
+    if (existsSync(join(userDataPath, file))) files.push(file);
+  }
+  return files;
+}
+
+/**
+ * Apply a restore staged by restoreFromArchive(). Must run early at startup, before
+ * Chromium/SQLite open Local Storage and audit.db. Returns true if something was applied.
+ */
+export function applyPendingRestore(userDataPath: string): boolean {
+  const pending = join(userDataPath, PENDING_RESTORE_DIR);
+  if (!existsSync(pending)) return false;
+  let applied = false;
+  try {
+    const files = collectFiles(pending, pending);
+    if (files.some(f => f.startsWith('Local Storage/'))) {
+      rmSync(join(userDataPath, 'Local Storage'), { recursive: true, force: true });
+    }
+    for (const rel of files) {
+      const target = join(userDataPath, rel);
+      mkdirSync(join(target, '..'), { recursive: true });
+      cpSync(join(pending, rel), target, { force: true });
+      applied = true;
+    }
+  } catch (err) {
+    console.warn('[BackupService] applyPendingRestore failed:', (err as Error).message);
+  }
+  try { rmSync(pending, { recursive: true, force: true }); } catch { /* ignore */ }
+  return applied;
 }
 
 // ---------------------------------------------------------------------------
@@ -135,39 +245,12 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
     }
   }
 
-  // ── Directories to back up (relative to userDataPath) ──
-  const BACKUP_DIRS = ['ligas', 'gameLogs', 'presets', 'photos'];
-  const BACKUP_FILES = ['users.json', 'audit.db'];
-
-  /**
-   * Collect all files that exist in the userData directory for backup.
-   * Returns paths relative to userDataPath.
-   */
   function collectBackupFiles(): string[] {
-    const files: string[] = [];
-
-    // Collect files from directories
-    for (const dir of BACKUP_DIRS) {
-      const absDir = join(userDataPath, dir);
-      if (existsSync(absDir)) {
-        const dirFiles = collectFiles(absDir, userDataPath);
-        files.push(...dirFiles);
-      }
-    }
-
-    // Collect individual files
-    for (const file of BACKUP_FILES) {
-      const absFile = join(userDataPath, file);
-      if (existsSync(absFile)) {
-        files.push(file);
-      }
-    }
-
-    return files;
+    return collectBackupFilesFor(userDataPath);
   }
 
   async function createBackup(destinationPath: string): Promise<void> {
-    if (!archiver) {
+    if (!(await loadArchiver())) {
       throw new Error('archiver library is not available');
     }
 
@@ -177,7 +260,13 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
       throw new Error(`Destination directory does not exist: ${destDir}`);
     }
 
-    const files = collectBackupFiles();
+    // Local Storage is open in Chromium: read it into memory (skip anything locked)
+    // so a locked file can't fail the whole archive.
+    const buffers = new Map<string, Buffer>();
+    const files = collectBackupFiles().filter(f => {
+      if (!f.startsWith('Local Storage/')) return true;
+      try { buffers.set(f, readFileSync(join(userDataPath, f))); return true; } catch { return false; }
+    });
 
     // Build manifest
     const manifest: BackupManifest = {
@@ -247,6 +336,11 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
 
       // Add all collected files
       for (const filePath of files) {
+        const buf = buffers.get(filePath);
+        if (buf) {
+          archive.append(buf, { name: filePath });
+          continue;
+        }
         const absPath = join(userDataPath, filePath);
         if (existsSync(absPath)) {
           archive.file(absPath, { name: filePath });
@@ -305,7 +399,10 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
     }
   }
 
-  async function restoreFromArchive(archivePath: string): Promise<{ restored: boolean; error?: string }> {
+  async function restoreFromArchive(
+    archivePath: string,
+    options: RestoreOptions = {},
+  ): Promise<{ restored: boolean; error?: string }> {
     if (!unzipper) {
       throw new Error('unzipper library is not available');
     }
@@ -318,7 +415,7 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
 
     // Step 2: Show confirmation dialog
     const win = getControlPanelWindow?.();
-    if (dialogModule && win) {
+    if (!options.skipConfirm && dialogModule && win) {
       const confirmResult = await dialogModule.showMessageBox(win, {
         type: 'warning',
         title: 'Restore Backup',
@@ -338,24 +435,54 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
       }
     }
 
-    // Step 3: Create a temporary backup of current userData for rollback
+    // Step 3: Temporary copy of the backup-managed entries for rollback. Only these are
+    // touched by a restore; copying all of userData would hit locked Chromium files.
+    const managed = [...BACKUP_DIRS, ...BACKUP_FILES].filter(e => !isDeferredRestoreEntry(e) && e !== 'Local Storage');
     const tempBackupDir = join(userDataPath, '..', `_restore_rollback_${Date.now()}`);
+    const pendingDir = join(userDataPath, PENDING_RESTORE_DIR);
     try {
-      cpSync(userDataPath, tempBackupDir, { recursive: true });
+      mkdirSync(tempBackupDir, { recursive: true });
+      for (const entry of managed) {
+        const src = join(userDataPath, entry);
+        if (existsSync(src)) {
+          const dst = join(tempBackupDir, entry);
+          mkdirSync(join(dst, '..'), { recursive: true });
+          cpSync(src, dst, { recursive: true });
+        }
+      }
     } catch (err) {
+      try { rmSync(tempBackupDir, { recursive: true, force: true }); } catch { /* ignore */ }
       throw new Error(`Failed to create temporary rollback copy: ${(err as Error).message}`);
     }
 
     // Step 4: Extract archive contents to userData
+    let deferred = false;
     try {
       const { Open } = unzipper;
       const directory = await Open.file(archivePath);
 
+      // Zip-slip guard: every entry must resolve inside userData, else reject the whole archive.
+      const root = resolvePath(userDataPath) + sep;
       for (const entry of directory.files) {
-        // Skip directories
-        if (entry.type === 'Directory') continue;
+        const resolved = resolvePath(userDataPath, entry.path);
+        if (!(resolved + sep).startsWith(root)) {
+          throw new Error(`Archive rejected: unsafe path "${entry.path}"`);
+        }
+      }
 
-        const targetPath = join(userDataPath, entry.path);
+      rmSync(pendingDir, { recursive: true, force: true });
+      for (const entry of directory.files) {
+        // Skip directories and the manifest
+        if (entry.type === 'Directory') continue;
+        if (entry.path === 'manifest.json') continue;
+        // Whitelist: only known backup files/dirs are written; anything else in the archive is skipped.
+        if (!isWhitelistedRestoreEntry(entry.path)) continue;
+
+        // Local Storage / audit.db are held open by the running app: stage them and let
+        // applyPendingRestore() put them in place on the next launch, before they are opened.
+        const isDeferred = isDeferredRestoreEntry(entry.path);
+        if (isDeferred) deferred = true;
+        const targetPath = join(isDeferred ? pendingDir : userDataPath, entry.path);
         const targetDir = join(targetPath, '..');
 
         // Ensure target directory exists
@@ -365,15 +492,20 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
 
         // Extract file
         const content = await entry.buffer();
-        require('fs').writeFileSync(targetPath, content);
+        atomicWriteFileSync(targetPath, content, false);
       }
     } catch (err) {
-      // Step 4b: Extraction failed — rollback from temporary copy
+      // Step 4b: Extraction failed — rollback the managed entries from the temporary copy
       try {
-        // Remove the partially-extracted userData
-        rmSync(userDataPath, { recursive: true, force: true });
-        // Restore the original files
-        cpSync(tempBackupDir, userDataPath, { recursive: true });
+        rmSync(pendingDir, { recursive: true, force: true });
+        for (const entry of managed) {
+          const bak = join(tempBackupDir, entry);
+          const dst = join(userDataPath, entry);
+          if (existsSync(bak)) {
+            rmSync(dst, { recursive: true, force: true });
+            cpSync(bak, dst, { recursive: true });
+          }
+        }
       } catch (rollbackErr) {
         // Rollback also failed — show error about both
         const errorMsg = `Extraction failed: ${(err as Error).message}. Rollback also failed: ${(rollbackErr as Error).message}`;
@@ -403,7 +535,18 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
     // Step 5: Clean up the temporary rollback directory
     try { rmSync(tempBackupDir, { recursive: true, force: true }); } catch { /* ignore */ }
 
-    // Step 6: Relaunch the app
+    // Step 6: Tell the user, then relaunch (the staged entries are applied during startup)
+    if (deferred && dialogModule && win && !options.skipConfirm) {
+      try {
+        await dialogModule.showMessageBox(win, {
+          type: 'info',
+          title: 'Restore Complete',
+          message: 'Backup restored',
+          detail: 'The application will now restart to finish restoring settings and the audit log.',
+          buttons: ['OK'],
+        });
+      } catch { /* ignore */ }
+    }
     if (appModule) {
       appModule.relaunch();
       appModule.exit(0);

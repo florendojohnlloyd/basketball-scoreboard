@@ -8,6 +8,7 @@
 import { app } from 'electron';
 import { join } from 'path';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync, unlinkSync } from 'fs';
+import { atomicWriteFileSync, readJsonWithBackup } from './atomicFile';
 import type { Liga, LigaTeam, LigaPlayer, GameLogRecord, ScheduledGame, Venue, StaffMember } from '../shared/types';
 
 // ---------------------------------------------------------------------------
@@ -82,19 +83,12 @@ export interface LigaStore {
 export function createLigaStore(): LigaStore {
 
   function readLigaFile(filePath: string): Liga | null {
-    try {
-      const raw = readFileSync(filePath, 'utf-8');
-      const parsed = JSON.parse(raw) as Liga;
-      // Basic validation
-      if (!parsed.id || !parsed.name || !Array.isArray(parsed.teams)) return null;
-      return parsed;
-    } catch {
-      return null;
-    }
+    // Falls back to filePath.bak when the main file is missing/corrupt.
+    return readJsonWithBackup<Liga>(filePath, (p) => !!(p && p.id && p.name && Array.isArray(p.teams)));
   }
 
   function writeLigaFile(liga: Liga): void {
-    writeFileSync(ligaPath(liga.id), JSON.stringify(liga, null, 2), 'utf-8');
+    atomicWriteFileSync(ligaPath(liga.id), JSON.stringify(liga, null, 2));
   }
 
   return {
@@ -210,7 +204,7 @@ export function createLigaStore(): LigaStore {
     saveGameLog(record: GameLogRecord): void {
       const dir = gameLogsDir(record.ligaId);
       const filePath = join(dir, `${record.id}.json`);
-      writeFileSync(filePath, JSON.stringify(record, null, 2), 'utf-8');
+      atomicWriteFileSync(filePath, JSON.stringify(record, null, 2));
     },
 
     listGameLogs(ligaId: string) {

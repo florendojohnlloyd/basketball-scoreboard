@@ -1,6 +1,6 @@
 {
   "name": "liga-control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "LigaControl — Basketball Scoreboard System",
   "main": "out/main/index.js",
   "scripts": {
@@ -42,7 +42,8 @@
       "!**/__tests__/**",
       "!**/*.md",
       "!.kiro/**",
-      "!e2e/**"
+      "!e2e/**",
+      "!cloud-backup-worker/**"
     ],
     "extraResources": [
       {

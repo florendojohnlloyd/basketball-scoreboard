@@ -1,0 +1,18 @@
+{
+  "name": "ligacontrol-backup-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LigaControl cloud backup Worker (Cloudflare Workers + D1 (free plan, no R2))",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "schema:local": "wrangler d1 execute ligacontrol-backup --local --file=schema.sql",
+    "schema:remote": "wrangler d1 execute ligacontrol-backup --remote --file=schema.sql",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^1.6.0",
+    "wrangler": "^3"
+  }
+}

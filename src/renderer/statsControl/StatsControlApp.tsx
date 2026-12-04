@@ -346,7 +346,7 @@ export function StatsControlApp(): React.ReactElement {
         <div className="sc-scorebar__center">
           <span className="sc-scorebar__period">{period.isOvertime ? `OT${period.overtimeNumber}` : `Q${period.current}`}</span>
           <span className={`sc-scorebar__clock${gameClock.running ? ' is-running' : ''}`}>{formatClockPrecise(smoothGameMs)}</span>
-          <span className={`sc-scorebar__shot${shotLow ? ' is-low' : ''}${!isShotEnabled ? ' is-off' : ''}`} title="Shot clock">
+          <span className={`sc-scorebar__shot${shotLow ? ' is-low' : ''}${!isShotEnabled ? ' is-off' : ''}`} title={!isShotEnabled && gameState.shotClockAuto === 'off' ? 'Shot clock off automatically: game clock ≤ shot clock' : 'Shot clock'}>
             {isShotEnabled ? String(shotSec).padStart(2, '0') : '--'}
           </span>
         </div>

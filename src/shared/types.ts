@@ -114,6 +114,8 @@ export interface TimeoutState {
   firstHalfUsed: number;    // timeouts used in Q1-Q2 (max 2)
   secondHalfUsed: number;   // timeouts used in Q3-Q4 (max 3)
   overtimeUsed: number;     // timeouts used in OT (max 1)
+  /** Full timeouts taken inside the last 2 minutes of the last regulation period (max 2, FIBA). Missing in old saves = 0. */
+  lastTwoMinUsed?: number;
 }
 
 export interface Player {
@@ -644,6 +646,57 @@ export interface BackupScheduleConfig {
   destinationFolder: string;
 }
 
+/** One backup archive found in the backup folder. */
+export interface BackupListEntry {
+  path: string;
+  name: string;
+  /** File modification time, ISO 8601. */
+  modifiedAt: string;
+  sizeBytes: number;
+  /** 'auto' = created by the automatic backup (scoreboard_auto_*.zip). */
+  kind: 'auto' | 'manual';
+  /** Where the file lives, e.g. 'OneDrive', 'USB BACKUP (E:)', 'Drive D:' (all-locations list). */
+  location?: string;
+}
+
+/** One place automatic backups are copied to (primary folder, backup USB, second fixed drive). */
+export interface BackupTargetInfo {
+  id: string;
+  kind: 'primary' | 'usb' | 'fixed';
+  label: string;
+  folder: string | null;
+  /** Primary and fixed drives: true when present; USB: true when plugged in now. */
+  connected: boolean;
+  lastCopyAt: string | null;
+  lastResult: 'success' | 'failed' | null;
+  lastError: string | null;
+}
+
+/** Snapshot of the automatic-backup state, shown in Settings and the StatusBar. */
+export interface BackupStatusInfo {
+  folder: string;
+  /** True when the folder is inside a OneDrive folder (synced off-PC). */
+  isCloud: boolean;
+  source: 'override' | 'onedrive' | 'documents';
+  /** A OneDrive folder exists but nobody is signed in to OneDrive (nothing uploads) */
+  oneDriveSignedOut?: boolean;
+  folderOverride: string | null;
+  autoEnabled: boolean;
+  lastSuccessAt: string | null;
+  lastSuccessPath: string | null;
+  lastAttemptAt: string | null;
+  lastResult: 'success' | 'failed' | null;
+  lastError: string | null;
+  backups: BackupListEntry[];
+  /** Backups from every location (primary, D:, USBs), newest first, each with a location label. */
+  allBackups?: BackupListEntry[];
+  targets?: BackupTargetInfo[];
+  /** Drive discovery works (Windows and the query succeeded) */
+  drivesSupported?: boolean;
+  /** A marked backup USB is plugged in right now */
+  usbBackupConnected?: boolean;
+}
+
 // ---------------------------------------------------------------------------
 // Offline Sync (Requirement 30)
 // ---------------------------------------------------------------------------
@@ -1059,3 +1112,24 @@ export type SocialShareQuery =
   | { type: 'SHARE_OAUTH_INITIATE'; platform: SocialPlatform }
   | { type: 'SHARE_TOKEN_STATUS'; platform: SocialPlatform }
   | { type: 'SHARE_TOKEN_REVOKE'; platform: SocialPlatform };
+
+// ---------------------------------------------------------------------------
+// Cloud backup (phase 2)
+// ---------------------------------------------------------------------------
+
+export interface CloudBackupStatus {
+  /** Endpoint configured (otherwise everything below is inert) */
+  enabled: boolean;
+  registered: boolean;
+  pending: number;
+  lastUploadAt: string | null;
+  lastUploadName: string | null;
+  lastResult: 'success' | 'failed' | null;
+  lastError: string | null;
+  /** Last attempt could not reach the server (venue offline) - informational, not an error */
+  offline: boolean;
+  nextAttemptAt: string | null;
+  hasHardwareId: boolean;
+  /** True when local secrets are stored unencrypted because OS safeStorage is unavailable. */
+  secretsPlaintext?: boolean;
+}

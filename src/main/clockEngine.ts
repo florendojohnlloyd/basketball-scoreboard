@@ -8,6 +8,8 @@
 import type { ClockEngine, CommandType } from '../shared/types'
 
 const TICK_INTERVAL_MS = 100
+/** Max delta per tick; a sleep/freeze must not eat seconds of game time. */
+export const MAX_TICK_DELTA_MS = 250
 
 export interface ExtendedClockEngine extends ClockEngine {
   startTimeoutClock(): void;
@@ -28,7 +30,7 @@ export function createClockEngine(
     lastTickTime = Date.now()
     timer = setInterval(() => {
       const now = Date.now()
-      const actualElapsed = now - lastTickTime
+      const actualElapsed = Math.min(Math.max(0, now - lastTickTime), MAX_TICK_DELTA_MS)
       lastTickTime = now
       dispatch({ type: 'CLOCK_TICK', deltaMs: actualElapsed })
     }, TICK_INTERVAL_MS)
@@ -56,7 +58,7 @@ export function createClockEngine(
     let lastTick = Date.now()
     timeoutTimer = setInterval(() => {
       const now = Date.now()
-      const elapsed = now - lastTick
+      const elapsed = Math.min(Math.max(0, now - lastTick), MAX_TICK_DELTA_MS)
       lastTick = now
       dispatch({ type: 'TIMEOUT_TICK', deltaMs: elapsed })
     }, TICK_INTERVAL_MS)

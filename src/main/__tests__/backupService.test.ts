@@ -34,7 +34,7 @@ vi.mock('node-cron', () => {
   return { default: { schedule }, schedule };
 });
 
-import { createBackupService, BackupService } from '../backupService';
+import { createBackupService, BackupService, isWhitelistedRestoreEntry } from '../backupService';
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -550,6 +550,41 @@ describe('restoreFromArchive', () => {
     expect(result.restored).toBe(true);
     // File should be back
     expect(existsSync(join(restoreUserDataDir, 'ligas', 'special.json'))).toBe(true);
+  });
+
+  it('only extracts whitelisted entries; skips everything else', async () => {
+    const mod: any = await import('archiver');
+    const A = mod.ZipArchive ? mod : mod.default;
+    const dest = join(restoreOutputDir, 'whitelist-test.zip');
+    await new Promise<void>((resolve, reject) => {
+      const out = require('fs').createWriteStream(dest);
+      const ar = new A.ZipArchive({ zlib: { level: 1 } });
+      out.on('close', () => resolve());
+      ar.on('error', reject);
+      ar.pipe(out);
+      ar.append(JSON.stringify({ createdAt: new Date().toISOString(), appVersion: 't', files: ['ligas/wl-ok.json', 'users.json'] }), { name: 'manifest.json' });
+      ar.append('{}', { name: 'ligas/wl-ok.json' });
+      ar.append('{}', { name: 'users.json' });
+      ar.append('evil', { name: 'evil.exe' });
+      ar.append('evil', { name: 'node_modules/pkg/index.js' });
+      ar.append('evil', { name: 'ligasX/nope.json' });
+      ar.finalize();
+    });
+    const res = await restoreService.restoreFromArchive(dest);
+    expect(res.restored).toBe(true);
+    expect(existsSync(join(restoreUserDataDir, 'ligas', 'wl-ok.json'))).toBe(true);
+    expect(existsSync(join(restoreUserDataDir, 'evil.exe'))).toBe(false);
+    expect(existsSync(join(restoreUserDataDir, 'node_modules'))).toBe(false);
+    expect(existsSync(join(restoreUserDataDir, 'ligasX'))).toBe(false);
+  });
+
+  it('isWhitelistedRestoreEntry matches the backup whitelist only', () => {
+    expect(isWhitelistedRestoreEntry('ligas/a.json')).toBe(true);
+    expect(isWhitelistedRestoreEntry('data/autosave_current.json')).toBe(true);
+    expect(isWhitelistedRestoreEntry('Local Storage/leveldb/000003.log')).toBe(true);
+    expect(isWhitelistedRestoreEntry('ligas')).toBe(false);
+    expect(isWhitelistedRestoreEntry('cloud-backup.json')).toBe(false);
+    expect(isWhitelistedRestoreEntry('data/other.json')).toBe(false);
   });
 
   it('calls app.relaunch() and app.exit(0) after successful restore', async () => {

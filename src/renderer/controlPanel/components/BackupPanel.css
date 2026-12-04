@@ -229,3 +229,27 @@
   outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }
+
+.backup-panel__list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/* ── Cloud backup section ── */
+.cloud-backup__code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  color: #e2e8f0;
+}
+.cloud-backup__print { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  .cloud-backup__print, .cloud-backup__print * { visibility: visible; color: #000; }
+  .cloud-backup__print { display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 2rem; background: #fff; }
+  .cloud-backup__print-code { font-family: ui-monospace, Consolas, monospace; font-size: 2rem; letter-spacing: 0.1em; }
+}

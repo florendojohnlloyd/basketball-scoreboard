@@ -11,7 +11,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { SCOREBOARD_QUERY, SCOREBOARD_EVENT } from '@shared/types'
-import type { BackupScheduleConfig } from '@shared/types'
+import type { BackupScheduleConfig, BackupStatusInfo } from '@shared/types'
+import CloudBackupSection from './CloudBackupSection'
 import './BackupPanel.css'
 
 // ---------------------------------------------------------------------------
@@ -49,6 +50,48 @@ function BackupPanel(): React.ReactElement {
   const [scheduleStatus, setScheduleStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [scheduleError, setScheduleError] = useState<string | null>(null)
 
+  // ── Automatic off-PC backup state ──
+  const [info, setInfo] = useState<BackupStatusInfo | null>(null)
+
+  const refreshInfo = useCallback(async (): Promise<void> => {
+    try {
+      const res = await window.electron.ipcRenderer.invoke(SCOREBOARD_QUERY, { type: 'BACKUP_STATUS_GET' }) as
+        { success?: boolean; status?: BackupStatusInfo }
+      if (res?.success && res.status) setInfo(res.status)
+    } catch { /* ignore */ }
+  }, [])
+
+  useEffect(() => { void refreshInfo() }, [refreshInfo])
+
+  async function updateAutoSettings(patch: { autoEnabled?: boolean; folderOverride?: string | null }): Promise<void> {
+    const res = await window.electron.ipcRenderer.invoke(SCOREBOARD_QUERY, { type: 'BACKUP_AUTO_SETTINGS_SET', ...patch }) as
+      { success?: boolean; status?: BackupStatusInfo }
+    if (res?.success && res.status) setInfo(res.status)
+  }
+
+  async function handlePickFolder(): Promise<void> {
+    const res = await window.electron.ipcRenderer.invoke(SCOREBOARD_QUERY, { type: 'BACKUP_PICK_FOLDER' }) as
+      { success?: boolean; folder?: string }
+    if (res?.success && res.folder) await updateAutoSettings({ folderOverride: res.folder })
+  }
+
+  async function handleRestoreFrom(archivePath: string): Promise<void> {
+    setRestoreInProgress(true)
+    setRestoreError(null)
+    try {
+      const result = await window.electron.ipcRenderer.invoke(SCOREBOARD_QUERY, {
+        type: 'BACKUP_RESTORE_FROM', archivePath,
+      }) as { success: boolean; cancelled?: boolean; error?: string }
+      if (!result.success) {
+        setRestoreInProgress(false)
+        if (!result.cancelled) setRestoreError(result.error ?? 'Restore failed')
+      }
+    } catch (err) {
+      setRestoreInProgress(false)
+      setRestoreError((err as Error).message ?? 'Restore failed')
+    }
+  }
+
   // ── Restore state ──
   const [restoreInProgress, setRestoreInProgress] = useState(false)
   const [restoreError, setRestoreError] = useState<string | null>(null)
@@ -85,7 +128,10 @@ function BackupPanel(): React.ReactElement {
   const handleEvent = useCallback((raw: unknown): void => {
     const event = raw as { type: string; [k: string]: unknown }
 
+    if (event.type === 'BACKUP_TARGETS_CHANGED') void refreshInfo()
+
     if (event.type === 'BACKUP_COMPLETE') {
+      void refreshInfo()
       const success = event.success as boolean
       const path = (event.path as string | undefined) ?? null
       const error = (event.error as string | undefined) ?? null
@@ -114,7 +160,7 @@ function BackupPanel(): React.ReactElement {
       setRestoreInProgress(false)
       setRestoreError((event.error as string) ?? 'Restore failed')
     }
-  }, [])
+  }, [refreshInfo])
 
   useEffect(() => {
     window.electron.ipcRenderer.on(SCOREBOARD_EVENT, handleEvent)
@@ -264,6 +310,98 @@ function BackupPanel(): React.ReactElement {
 
   return (
     <div className="backup-panel">
+
+      {/* ── Automatic off-PC backup ── */}
+      <fieldset className="backup-panel__fieldset">
+        <legend>Automatic Backup (off-PC)</legend>
+        {info && (
+          <>
+            <div className={`backup-panel__notice backup-panel__notice--${info.isCloud ? 'success' : 'error'}`}>
+              <span className="backup-panel__notice-icon">{info.isCloud ? '☁' : '⚠'}</span>
+              <span>
+                {info.isCloud
+                  ? 'Saved to OneDrive — copied to the cloud automatically.'
+                  : info.oneDriveSignedOut
+                    ? 'OneDrive is not signed in, so these backups stay on this PC only (lost if the PC is reformatted or breaks). Open OneDrive from the Start menu and sign in — the backups already here will upload by themselves.'
+                    : 'Saved on this PC only. If the PC breaks, these backups are lost. Install/sign in to OneDrive or pick a cloud/USB folder.'}
+                <br />
+                <small className="backup-panel__filepath" title={info.folder}>{info.folder}</small>
+              </span>
+            </div>
+            <div className="backup-panel__row backup-panel__row--wrap">
+              <label className="backup-panel__label" htmlFor="auto-backup-enabled">
+                <input
+                  id="auto-backup-enabled"
+                  type="checkbox"
+                  checked={info.autoEnabled}
+                  onChange={e => { void updateAutoSettings({ autoEnabled: e.target.checked }) }}
+                />
+                {' '}Automatic backup after each game and on close
+              </label>
+            </div>
+            <div className="backup-panel__row">
+              <button className="backup-panel__btn backup-panel__btn--secondary" onClick={() => { void handlePickFolder() }}>
+                📁 Change folder…
+              </button>
+              {info.folderOverride && (
+                <button className="backup-panel__btn backup-panel__btn--secondary" onClick={() => { void updateAutoSettings({ folderOverride: null }) }}>
+                  Use automatic folder
+                </button>
+              )}
+            </div>
+            <small className="backup-panel__hint">
+              {info.lastResult === 'failed'
+                ? `Last automatic backup failed: ${info.lastError ?? 'unknown error'}`
+                : info.lastSuccessAt
+                  ? `Last successful automatic backup: ${new Date(info.lastSuccessAt).toLocaleString()}`
+                  : 'No automatic backup yet.'}
+            </small>
+            {info.targets && info.targets.length > 0 && (
+              <ul className="backup-panel__list" aria-label="Backup copies">
+                {info.targets.map(t => (
+                  <li key={t.id} className="backup-panel__row backup-panel__row--wrap">
+                    <span className="backup-panel__filepath" title={t.folder ?? ''}>
+                      {t.kind === 'primary' ? '☁' : '💾'} {t.label}
+                      {t.kind === 'usb' && !t.connected ? ' — not connected' : ''}
+                      {' — '}
+                      {t.lastResult === 'failed'
+                        ? `failed: ${t.lastError ?? 'unknown error'}`
+                        : t.lastCopyAt
+                          ? `${t.lastResult === 'success' ? 'copied' : 'last attempt'} ${new Date(t.lastCopyAt).toLocaleString()}`
+                          : 'no copy yet'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {info.drivesSupported && !info.usbBackupConnected && (
+              <small className="backup-panel__hint">
+                No backup USB connected. Plug in a USB drive and answer Yes when asked — it will then get a copy of every backup automatically.
+              </small>
+            )}
+            {(info.allBackups ?? info.backups).length > 0 && (
+              <ul className="backup-panel__list" aria-label="Backups in all locations">
+                {(info.allBackups ?? info.backups).map(b => (
+                  <li key={b.location + '|' + b.path} className="backup-panel__row backup-panel__row--wrap">
+                    <span className="backup-panel__filepath" title={b.path}>
+                      {b.location ? `[${b.location}] ` : ''}{b.name} — {new Date(b.modifiedAt).toLocaleString()} ({(b.sizeBytes / 1024 / 1024).toFixed(1)} MB)
+                    </span>
+                    <button
+                      className="backup-panel__btn backup-panel__btn--secondary"
+                      disabled={restoreInProgress || status.inProgress}
+                      onClick={() => { void handleRestoreFrom(b.path) }}
+                    >
+                      Restore
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </fieldset>
+
+      <CloudBackupSection />
 
       {/* ── Manual Backup / Restore ── */}
       <fieldset className="backup-panel__fieldset">

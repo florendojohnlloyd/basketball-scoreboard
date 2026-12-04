@@ -353,7 +353,7 @@ export function createMobileViewerServer(
         settled = true;
         // Only attach the WebSocket server once the port is successfully bound,
         // so a failed listen never leaves a ws handler on a broken http server.
-        wss = new WebSocketServer({ server, path: '/ws' });
+        wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
         running = true;
         currentPort = port;
         resolve();

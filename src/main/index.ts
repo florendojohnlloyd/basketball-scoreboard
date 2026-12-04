@@ -13,7 +13,7 @@
  *  9. AutoUpdater (checks for updates from GitHub)
  */
 
-import { app, protocol, net, dialog, Menu, ipcMain } from 'electron';
+import { app, powerMonitor, protocol, net, dialog, Menu, ipcMain, safeStorage } from 'electron';
 import { createVolleyLinkServer, registerVolleyLinkIpc, type VolleyLinkServer } from './volleyLinkServer';
 import { randomUUID } from 'crypto';
 import { createGameStore } from './gameStore';
@@ -25,7 +25,11 @@ import { createAutosaveStore } from './autosaveStore';
 import { createIpcRouter } from './ipcRouter';
 import { createAuditStore } from './auditStore';
 import { createRoleStore } from './roleStore';
-import { createBackupService } from './backupService';
+import { createBackupService, applyPendingRestore } from './backupService';
+import { createAutoBackupManager, offerFreshInstallRestore, type AutoBackupManager } from './autoBackup';
+import { createDriveLister } from './usbBackup';
+import { createCloudBackup, type CloudBackupManager } from './cloudBackup';
+import { CLOUD_BACKUP_ENDPOINT } from '../shared/cloudConfig';
 import { createOverlayServer } from './overlayServer';
 import { createBracketEngine } from './bracketEngine';
 import { createOfflineSyncService } from './offlineSyncService';
@@ -51,6 +55,13 @@ let autosaveInstance:      ReturnType<typeof createAutosaveStore> | null = null;
 let offlineSyncInstance:   ReturnType<typeof createOfflineSyncService> | null = null;
 let socialShareInstance:   ReturnType<typeof createSocialShareService> | null = null;
 let remoteStatsInstance: RemoteStatsServer | undefined;
+let autoBackupInstance: AutoBackupManager | undefined;
+let cloudBackupInstance: CloudBackupManager | undefined;
+// One shared drive lister (cached 15 s) for the startup restore check and the manager
+const driveLister = createDriveLister();
+
+// A restore stages Local Storage / audit.db; put them in place before Chromium/SQLite open them.
+try { applyPendingRestore(app.getPath('userData')); } catch (err) { console.warn('[LigaControl] pending restore failed:', (err as Error).message); }
 
 // Custom URL scheme used for the OAuth authorization-code callback (Requirement 35).
 const OAUTH_SCHEME = 'ligacontrol';
@@ -107,6 +118,14 @@ function bootstrap(): void {
     };
     initialState = { ...currentState, home: patchTeam(currentState.home), away: patchTeam(currentState.away) };
   }
+  // Clock engine is not running after a restart: never restore a "running" clock.
+  if (initialState) {
+    initialState = {
+      ...initialState,
+      gameClock: { ...initialState.gameClock, running: false },
+      shotClock: { ...initialState.shotClock, running: false },
+    };
+  }
   const gameStore = createGameStore(initialState);
 
   // 2. ClockEngine
@@ -123,12 +142,35 @@ function bootstrap(): void {
     if (cmd.type === 'TIMEOUT_TICK' && prev.timeout?.running && next.timeout && !next.timeout.running) {
       // Stop the timeout timer
       clockEngineRef?.stopTimeoutClock();
+      // Timeout-end buzzer (ipcRouter only sees renderer-sent commands, not engine ticks)
+      try {
+        const evt = { type: 'BUZZER_TIMEOUT_END' };
+        const cpWin = windowManager.getControlPanelWindow();
+        const statsWin = windowManager.getStatsControlWindow();
+        if (cpWin && !cpWin.isDestroyed()) cpWin.webContents.send(SCOREBOARD_EVENT, evt);
+        if (statsWin && !statsWin.isDestroyed()) statsWin.webContents.send(SCOREBOARD_EVENT, evt);
+        if (remoteStatsServerInstance?.isRunning()) remoteStatsServerInstance.broadcastEvent(evt);
+      } catch { /* buzzer event must never break the tick */ }
       // Clear timeout state
       const cleared = gameStore.dispatch({ type: 'END_TIMEOUT' });
       broadcastFn(next, cleared);
     }
   });
   clockEngineRef = clockEngine;
+  // Stop clocks cleanly on system suspend so state and engine agree.
+  try {
+    powerMonitor.on('suspend', () => {
+      const prev = gameStore.getState();
+      clockEngine.stopGameClock();
+      clockEngine.stopShotClock();
+      if (!prev.gameClock.running && !prev.shotClock.running) return;
+      const next = gameStore.dispatch({ type: 'STOP_GAME_CLOCK' });
+      broadcastFn(prev, next);
+      autosaveStore.schedule(next);
+    });
+  } catch (err) {
+    console.warn('[LigaControl] powerMonitor unavailable:', (err as Error).message);
+  }
   clockEngineInstance = clockEngine;
 
   // 3. WindowManager
@@ -180,6 +222,32 @@ function bootstrap(): void {
     });
   } catch (err) {
     console.warn('[LigaControl] BackupService creation failed:', (err as Error).message);
+  }
+
+  // 6c-2. Automatic off-PC backup (OneDrive folder): after games, on start (>24h), on quit.
+  if (backupServiceInstance) {
+    const bs = backupServiceInstance;
+    autoBackupInstance = createAutoBackupManager({
+      userDataPath: app.getPath('userData'),
+      createBackup: (dest) => bs.createBackup(dest),
+      getDocumentsPath: () => app.getPath('documents'),
+      listDrives: driveLister,
+      showMessageBox: (o) => dialog.showMessageBox(o),
+      restore: (p) => bs.restoreFromArchive(p, { skipConfirm: true }),
+      isClockRunning: () => gameStore.getState().gameClock.running,
+      sendEvent: (payload) => {
+        const w = windowManager.getControlPanelWindow();
+        if (w && !w.isDestroyed()) w.webContents.send(SCOREBOARD_EVENT, payload);
+      },
+    });
+    autoBackupInstance.start(); // hot-plug polling for backup USBs
+    // Phase 2: encrypted cloud copy of every auto backup (silently inert until the endpoint is configured; queued while offline).
+    cloudBackupInstance = createCloudBackup({ userDataPath: app.getPath('userData'), endpoint: CLOUD_BACKUP_ENDPOINT, appVersion: app.getVersion(), safeStorage });
+    const cloudRef = cloudBackupInstance;
+    autoBackupInstance.addBackupCreatedListener((zipPath) => cloudRef.onBackupCreated(zipPath));
+    cloudRef.start();
+    const startupTimer = setTimeout(() => { void autoBackupInstance?.checkOnStartup(); }, 30_000);
+    startupTimer.unref?.();
   }
 
   // 6d. OverlayServer (Requirement 33 / 9.x)
@@ -420,7 +488,7 @@ function bootstrap(): void {
   }
 
   // 7. IpcRouter
-  const ipcRouter = createIpcRouter(gameStore, clockEngine, windowManager, presetStore, ligaStore, autosaveStore, auditStore, undefined, roleStore, backupServiceInstance, bracketEngineInstance, offlineSyncServiceInstance, mobileViewerServerInstance, apiKeyStoreInstance, apiServerInstance, socialShareServiceInstance, overlayServer, remoteStatsServerInstance);
+  const ipcRouter = createIpcRouter(gameStore, clockEngine, windowManager, presetStore, ligaStore, autosaveStore, auditStore, undefined, roleStore, backupServiceInstance, bracketEngineInstance, offlineSyncServiceInstance, mobileViewerServerInstance, apiKeyStoreInstance, apiServerInstance, socialShareServiceInstance, overlayServer, remoteStatsServerInstance, autoBackupInstance, cloudBackupInstance);
   broadcastFn = ipcRouter.broadcastWithBuzzerCheck.bind(ipcRouter);
   // Start Remote Monitor 2 only after the router has wired its command/query handlers.
   remoteStatsAutoStart?.();
@@ -489,7 +557,7 @@ if (!gotSingleInstanceLock) {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   protocol.handle('local-file', (request) => {
     const filePath = decodeURIComponent(request.url.replace(/^local-file:\/\/\//, ''));
     // Convert to file:// URL and use net.fetch which handles range requests properly
@@ -498,6 +566,24 @@ app.whenReady().then(() => {
       headers: request.headers,
     });
   });
+
+  try {
+    const ud = app.getPath('userData');
+    const probe = createBackupService({ userDataPath: ud, appVersion: app.getVersion(), dialog, app });
+    const probeMgr = createAutoBackupManager({ userDataPath: ud, createBackup: () => Promise.resolve(), getDocumentsPath: () => app.getPath('documents'), listDrives: driveLister });
+    const probeCloud = createCloudBackup({ userDataPath: ud, endpoint: CLOUD_BACKUP_ENDPOINT, appVersion: app.getVersion(), safeStorage });
+    const locations = await probeMgr.getRestoreLocations();
+    const restored = await offerFreshInstallRestore({
+      userDataPath: ud,
+      locations,
+      showMessageBox: (o) => dialog.showMessageBox(o),
+      restore: (p) => probe.restoreFromArchive(p, { skipConfirm: true }),
+      cloudOffer: () => probeCloud.findOfferForThisPc((p) => probe.restoreFromArchive(p, { skipConfirm: true })),
+    });
+    if (restored) return;
+  } catch (err) {
+    console.warn('[LigaControl] fresh-install restore check failed:', (err as Error).message);
+  }
 
   try {
     bootstrap();
@@ -519,7 +605,17 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-app.on('before-quit', () => {
+let quitBackup: 'idle' | 'running' | 'done' = 'idle';
+app.on('before-quit', (event) => {
+  if (quitBackup === 'running') { event.preventDefault(); return; }
+  if (quitBackup === 'idle' && autoBackupInstance) {
+    // Flush the autosave so it is in the backup, then run a bounded (10 s) quit backup.
+    if (autosaveInstance) { try { autosaveInstance.dispose(); } catch { /* ignore */ } }
+    event.preventDefault();
+    quitBackup = 'running';
+    void autoBackupInstance.runOnQuit(10_000).finally(() => { quitBackup = 'done'; app.quit(); });
+    return;
+  }
   void volleyLinkInstance?.stop();
   clockEngineInstance?.dispose();
   offlineSyncInstance?.dispose();

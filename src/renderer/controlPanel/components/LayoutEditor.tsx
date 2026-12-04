@@ -167,7 +167,7 @@ export function LayoutEditor({ onBack }: LayoutEditorProps): React.ReactElement 
           {/* Shot Clock */}
           <DraggableWidget id="ctrl-shotClock" layout={ctrlLayouts['ctrl-shotClock']} editing={editing} onLayoutChange={handleControlChange} label="Shot Clock">
             <div className="le-c-btns">
-              <span className="le-c-shot-val">{shotSec}</span>
+              <span className="le-c-shot-val">{shotClock.enabled !== false ? shotSec : "--"}</span>
               <button className="le-c-btn le-c-btn--d" onClick={() => sendCommand({ type: 'START_SHOT_CLOCK' })}>▶</button>
               <button className="le-c-btn le-c-btn--d" onClick={() => sendCommand({ type: 'RESET_SHOT_CLOCK' })}>↺</button>
             </div>

@@ -832,7 +832,7 @@ function ScoreboardLayout(): React.ReactElement {
 
       {/* Shot Clock NUMBER — separate draggable widget */}
       <EditableWidget id="tv-shot-clock" rect={tvLayouts['tv-shot-clock']} editing={tvEditing} onUpdate={updateTvWidget} onRemove={removeTvWidget} label="Shot Clock Number">
-        <div className={`tv-mid__shot-num-widget${shotSec <= 5 ? ' tv-mid__shot--warn' : ''}`} style={{width:'100%',height:'100%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'0.1em'}}>
+        <div className={`tv-mid__shot-num-widget${shotClock.enabled !== false && shotSec <= 5 ? ' tv-mid__shot--warn' : ''}`} style={{width:'100%',height:'100%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'0.1em'}}>
           <TvShotClockValue displayMs={shotClock.displayMs} running={shotClock.running} enabled={shotClock.enabled} />
         </div>
       </EditableWidget>

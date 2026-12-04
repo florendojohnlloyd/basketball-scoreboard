@@ -30,6 +30,8 @@ export function ScoreTab({
   const clockStr = formatClockDisplay(gameClock.displayMs)
   const shotSec = Math.floor(Math.max(0, shotClock?.displayMs ?? 0) / 1000) // floor: same second as the TV + mobile viewer
   const isShotEnabled = shotClock ? (shotClock.enabled !== false) : true
+  // Turned off by the auto rule (game clock ≤ shot clock), not by the operator
+  const isShotAutoOff = !isShotEnabled && gs.shotClockAuto === 'off'
 
   // Undo state
   const [canUndo, setCanUndo] = useState(false)
@@ -103,9 +105,8 @@ export function ScoreTab({
       sendCommand({ type: 'RESET_GAME_CLOCK' })
       sendCommand({ type: 'RESET_SHOT_CLOCK' })
 
-      if (relayBuzzerService.getState().isBuzzing) {
-        relayBuzzerService.saveConfig({})
-      }
+      // Reset mid-horn: silence the relay immediately
+      void relayBuzzerService.stop()
 
       setTimeout(() => {
         if (timeInputRef.current) {
@@ -277,7 +278,7 @@ export function ScoreTab({
           remaining: ts.timeouts.fullRemaining,
           onClick: () => {
             playBuzzerSound()
-            relayBuzzerService.triggerBuzzer('MANUAL')
+            relayBuzzerService.triggerBuzzer('TIMEOUT')
             sendCommand({ type: 'USE_TIMEOUT', team, kind: 'full' })
             sendCommand({ type: 'START_TIMEOUT', team })
           },
@@ -381,7 +382,7 @@ export function ScoreTab({
           </div>
           <div
             style={{
-              fontSize: '2rem',
+              fontSize: isShotAutoOff ? '1.1rem' : '2rem', // "AUTO" is wider than 2 digits
               color: !isShotEnabled ? '#475569' : (shotSec <= 5 ? '#ef4444' : '#f59e0b'),
               fontFamily: 'var(--font-led, "Cursed Timer ULiL", monospace)',
               fontWeight: 900,
@@ -395,9 +396,9 @@ export function ScoreTab({
               minWidth: '48px',
               textAlign: 'center',
             }}
-            title="Shot Clock"
+            title={isShotAutoOff ? 'Shot clock off automatically: game clock ≤ shot clock' : 'Shot Clock'}
           >
-            {isShotEnabled ? (shotSec < 10 ? `0${shotSec}` : shotSec) : '--'}
+            {isShotEnabled ? (shotSec < 10 ? `0${shotSec}` : shotSec) : isShotAutoOff ? 'AUTO' : '--'}
           </div>
         </div>
 
@@ -673,9 +674,9 @@ export function ScoreTab({
                   boxShadow: isShotEnabled ? 'none' : 'none',
                 }}
                 onClick={() => sendCommand({ type: 'SET_SHOT_CLOCK_ENABLED', enabled: !isShotEnabled })}
-                title={isShotEnabled ? 'Disable Shot Clock' : 'Enable Shot Clock'}
+                title={isShotEnabled ? 'Disable Shot Clock' : isShotAutoOff ? 'Shot clock off automatically (game clock ≤ shot clock). Click to turn it back on anyway.' : 'Enable Shot Clock'}
               >
-                <span>{isShotEnabled ? '⚡ ON' : '⚪ OFF'}</span>
+                <span>{isShotEnabled ? '⚡ ON' : isShotAutoOff ? '⚪ AUTO OFF' : '⚪ OFF'}</span>
                 <span style={{ fontSize: '0.74rem', color: isShotEnabled ? '#a7f3d0' : '#94a3b8', fontWeight: 700 }}>ENABLE</span>
               </button>
             </div>

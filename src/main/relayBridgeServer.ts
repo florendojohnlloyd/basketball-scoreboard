@@ -18,13 +18,52 @@ import { createServer, type Server as HttpServer, type IncomingMessage, type Ser
 import { WebSocketServer, WebSocket } from 'ws';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as crypto from 'crypto';
 import * as mqtt from 'mqtt';
+
+const MIN_BUZZ_SECONDS = 0.2;
+const MAX_BUZZ_SECONDS = 10;
+
+export function clampBuzzDuration(d: unknown, fallback = 3.0): number {
+  const n = typeof d === 'number' ? d : Number(d);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_BUZZ_SECONDS, Math.max(MIN_BUZZ_SECONDS, n));
+}
+
+/** HMAC-SHA256 hex over the canonical BUZZ fields. The web console verifies the same string. */
+export function signBuzz(key: string, duration: number, source: string, timestamp: number): string {
+  return crypto.createHmac('sha256', key).update(`BUZZ|${duration}|${source}|${timestamp}`).digest('hex');
+}
+
+/** Per-install secret, generated once and persisted in userData (falls back to memory-only). */
+export function loadOrCreateBridgeKey(dir?: string): string {
+  let file: string | null = null;
+  try {
+    const base = dir ?? require('electron').app.getPath('userData');
+    file = path.join(base, 'relay-bridge-key.json');
+    if (fs.existsSync(file)) {
+      const k = JSON.parse(fs.readFileSync(file, 'utf8'))?.key;
+      if (typeof k === 'string' && /^[0-9a-f]{32,}$/.test(k)) return k;
+    }
+  } catch { /* regenerate */ }
+  const key = crypto.randomBytes(16).toString('hex');
+  try {
+    if (file) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify({ key }), 'utf8');
+    }
+  } catch (e) {
+    console.warn('[RelayBridge] Could not persist bridge key:', e);
+  }
+  return key;
+}
 
 export interface RelayBridgeBuzzEvent {
   type: 'BUZZ';
   duration: number;
-  source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL';
+  source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL' | 'TIMEOUT';
   timestamp: number;
+  sig?: string;
 }
 
 export type BridgeStatusCallback = (status: {
@@ -46,13 +85,28 @@ export class RelayBridgeServer {
 
   // Cloud MQTT Bridge settings (HiveMQ public WSS broker with valid CA certificate)
   private mqttClient: mqtt.MqttClient | null = null;
-  private mqttTopicBuzz = 'ligacontrol/relay/florendo';
-  private mqttTopicStatus = 'ligacontrol/relay/florendo/status';
+  private bridgeKey = '';
+  private mqttTopicBuzz = '';
+  private mqttTopicStatus = '';
   private cloudConnected = false;
   private cloudClients: Map<string, number> = new Map();
   private pruneTimer: NodeJS.Timeout | null = null;
 
+  public getBridgeKey(): string {
+    if (!this.bridgeKey) {
+      this.bridgeKey = loadOrCreateBridgeKey();
+      this.mqttTopicBuzz = `ligacontrol/relay/${this.bridgeKey}`;
+      this.mqttTopicStatus = `${this.mqttTopicBuzz}/status`;
+    }
+    return this.bridgeKey;
+  }
+
+  public getConsoleUrl(base = 'https://relay-web-console.vercel.app'): string {
+    return `${base}/?key=${this.getBridgeKey()}`;
+  }
+
   public start(): Promise<boolean> {
+    this.getBridgeKey();
     return new Promise((resolve) => {
       try {
         // 1. Initialize Cloud MQTT Bridge for Vercel
@@ -90,6 +144,17 @@ export class RelayBridgeServer {
 
           const rawUrl = req.url || '/';
           const url = rawUrl.split('?')[0];
+
+          // Console URL with secret key: loopback only, never to browser pages on other origins
+          if (url === '/api/console-key') {
+            const origin = req.headers.origin;
+            const ok = !origin || origin === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) || origin.startsWith('file://');
+            if (!ok) { res.writeHead(403); res.end('Forbidden'); return; }
+            res.setHeader('Access-Control-Allow-Origin', origin || 'null');
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ key: this.getBridgeKey(), url: this.getConsoleUrl() }));
+            return;
+          }
 
           if (url === '/health' || url === '/status') {
             res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -320,12 +385,15 @@ export class RelayBridgeServer {
     }
   }
 
-  public triggerBuzz(duration = 3.0, source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL' = 'PERIOD_END'): void {
+  public triggerBuzz(duration = 3.0, source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL' | 'TIMEOUT' = 'PERIOD_END'): void {
+    duration = clampBuzzDuration(duration);
+    const timestamp = Date.now();
     const event: RelayBridgeBuzzEvent = {
       type: 'BUZZ',
       duration,
       source,
-      timestamp: Date.now(),
+      timestamp,
+      sig: signBuzz(this.getBridgeKey(), duration, source, timestamp),
     };
 
     this.lastBuzzTime = event.timestamp;
