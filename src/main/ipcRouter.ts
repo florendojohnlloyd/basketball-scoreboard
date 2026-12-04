@@ -24,6 +24,7 @@ import type { AutosaveStore } from './autosaveStore';
 import type { AuditStore } from './auditStore';
 import type { BackupService } from './backupService';
 import type { AutoBackupManager } from './autoBackup';
+import type { CloudBackupManager } from './cloudBackup';
 import type { RoleStore } from './roleStore';
 import type { BracketEngine } from './bracketEngine';
 import type { OfflineSyncService } from './offlineSyncService';
@@ -338,6 +339,10 @@ type QueryMessage =
   | { type: 'BACKUP_AUTO_SETTINGS_SET'; autoEnabled?: boolean; folderOverride?: string | null }
   | { type: 'BACKUP_PICK_FOLDER' }
   | { type: 'BACKUP_RESTORE_FROM'; archivePath: string }
+  | { type: 'CLOUD_BACKUP_STATUS_GET' }
+  | { type: 'CLOUD_BACKUP_RECOVERY_CODE_GET' }
+  | { type: 'CLOUD_BACKUP_UPLOAD_NOW' }
+  | { type: 'CLOUD_BACKUP_RESTORE_WITH_CODE'; code: string }
   // Cloud Sync (Requirement 32)
   | { type: 'CLOUD_SYNC_GET_CONFIG' }
   | { type: 'CLOUD_SYNC_SET_CONFIG'; config: import('../shared/types').CloudSyncConfig }
@@ -439,6 +444,7 @@ export function createIpcRouter(
   overlayServer?: OverlayServer,
   remoteStatsServer?: RemoteStatsServer,
   autoBackup?: AutoBackupManager,
+  cloudBackup?: CloudBackupManager,
 ): IpcRouter {
 
   // ── Live Streaming overlay config (Requirement 33, Task 72) ──
@@ -1699,6 +1705,33 @@ export function createIpcRouter(
         try {
           const result = await backupService.restoreFromArchive(query.archivePath);
           if (!result.restored) return { success: false, cancelled: !result.error, error: result.error };
+          return { success: true };
+        } catch (e) { return { success: false, error: (e as Error).message }; }
+      }
+
+      case 'CLOUD_BACKUP_STATUS_GET': {
+        if (!cloudBackup) return { success: false, error: 'Cloud backup not available.' };
+        return { success: true, status: await cloudBackup.getStatus() };
+      }
+
+      case 'CLOUD_BACKUP_RECOVERY_CODE_GET': {
+        if (!cloudBackup) return { success: false, error: 'Cloud backup not available.' };
+        const code = await cloudBackup.getRecoveryCode();
+        return code ? { success: true, recoveryCode: code } : { success: false, error: 'Cloud backup is not configured.' };
+      }
+
+      case 'CLOUD_BACKUP_UPLOAD_NOW': {
+        if (!cloudBackup) return { success: false, error: 'Cloud backup not available.' };
+        void cloudBackup.processQueue({ force: true });
+        return { success: true };
+      }
+
+      case 'CLOUD_BACKUP_RESTORE_WITH_CODE': {
+        if (!cloudBackup || !backupService) return { success: false, error: 'Cloud backup not available.' };
+        const bs = backupService;
+        try {
+          const r = await cloudBackup.restoreWithRecoveryCode(String(query.code ?? ''), (p) => bs.restoreFromArchive(p));
+          if (!r.restored) return { success: false, cancelled: !r.error, error: r.error };
           return { success: true };
         } catch (e) { return { success: false, error: (e as Error).message }; }
       }

@@ -12,6 +12,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { SCOREBOARD_QUERY, SCOREBOARD_EVENT } from '@shared/types'
 import type { BackupScheduleConfig, BackupStatusInfo } from '@shared/types'
+import CloudBackupSection from './CloudBackupSection'
 import './BackupPanel.css'
 
 // ---------------------------------------------------------------------------
@@ -126,6 +127,8 @@ function BackupPanel(): React.ReactElement {
   // ── Listen for BACKUP_COMPLETE and BACKUP_RESTORE_ERROR events ──
   const handleEvent = useCallback((raw: unknown): void => {
     const event = raw as { type: string; [k: string]: unknown }
+
+    if (event.type === 'BACKUP_TARGETS_CHANGED') void refreshInfo()
 
     if (event.type === 'BACKUP_COMPLETE') {
       void refreshInfo()
@@ -353,12 +356,35 @@ function BackupPanel(): React.ReactElement {
                   ? `Last successful automatic backup: ${new Date(info.lastSuccessAt).toLocaleString()}`
                   : 'No automatic backup yet.'}
             </small>
-            {info.backups.length > 0 && (
-              <ul className="backup-panel__list" aria-label="Backups in folder">
-                {info.backups.map(b => (
-                  <li key={b.path} className="backup-panel__row backup-panel__row--wrap">
+            {info.targets && info.targets.length > 0 && (
+              <ul className="backup-panel__list" aria-label="Backup copies">
+                {info.targets.map(t => (
+                  <li key={t.id} className="backup-panel__row backup-panel__row--wrap">
+                    <span className="backup-panel__filepath" title={t.folder ?? ''}>
+                      {t.kind === 'primary' ? '☁' : '💾'} {t.label}
+                      {t.kind === 'usb' && !t.connected ? ' — not connected' : ''}
+                      {' — '}
+                      {t.lastResult === 'failed'
+                        ? `failed: ${t.lastError ?? 'unknown error'}`
+                        : t.lastCopyAt
+                          ? `${t.lastResult === 'success' ? 'copied' : 'last attempt'} ${new Date(t.lastCopyAt).toLocaleString()}`
+                          : 'no copy yet'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {info.drivesSupported && !info.usbBackupConnected && (
+              <small className="backup-panel__hint">
+                No backup USB connected. Plug in a USB drive and answer Yes when asked — it will then get a copy of every backup automatically.
+              </small>
+            )}
+            {(info.allBackups ?? info.backups).length > 0 && (
+              <ul className="backup-panel__list" aria-label="Backups in all locations">
+                {(info.allBackups ?? info.backups).map(b => (
+                  <li key={b.location + '|' + b.path} className="backup-panel__row backup-panel__row--wrap">
                     <span className="backup-panel__filepath" title={b.path}>
-                      {b.name} — {new Date(b.modifiedAt).toLocaleString()} ({(b.sizeBytes / 1024 / 1024).toFixed(1)} MB)
+                      {b.location ? `[${b.location}] ` : ''}{b.name} — {new Date(b.modifiedAt).toLocaleString()} ({(b.sizeBytes / 1024 / 1024).toFixed(1)} MB)
                     </span>
                     <button
                       className="backup-panel__btn backup-panel__btn--secondary"
@@ -374,6 +400,8 @@ function BackupPanel(): React.ReactElement {
           </>
         )}
       </fieldset>
+
+      <CloudBackupSection />
 
       {/* ── Manual Backup / Restore ── */}
       <fieldset className="backup-panel__fieldset">

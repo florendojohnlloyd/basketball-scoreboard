@@ -11,7 +11,11 @@
 import { join, resolve as resolvePath, sep } from 'path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from 'fs';
 import { atomicWriteFileSync } from './atomicFile';
-import type { BackupListEntry, BackupStatusInfo } from '../shared/types';
+import type { BackupListEntry, BackupStatusInfo, BackupTargetInfo } from '../shared/types';
+import {
+  resolveSecondaryTargets, readUsbMarker, writeUsbMarker, volumeKey, driveLabel, backupFolderOf,
+  copyBackupInto, pickFixedDrive, DRIVE_POLL_MS, type DriveInfo, type DriveLister,
+} from './usbBackup';
 
 export const BACKUP_FOLDER_NAME = 'Scoreboard Backups';
 export const AUTO_KEEP_COUNT = 14;
@@ -227,28 +231,84 @@ export async function summarizeArchive(archivePath: string): Promise<ArchiveSumm
   };
 }
 
+export interface RestoreLocation { label: string; folder: string }
+
+type MessageBoxFn = (opts: { type: 'question'; title: string; message: string; detail: string; buttons: string[]; defaultId: number; cancelId: number }) => Promise<{ response: number }>;
+
+/** Every backup in every location, newest first (per-location cap keeps this cheap). */
+export function listBackupsAcross(locations: RestoreLocation[], perLocation = 5): BackupListEntry[] {
+  const all: BackupListEntry[] = [];
+  for (const loc of locations) {
+    for (const b of listBackups(loc.folder).slice(0, perLocation)) all.push({ ...b, location: loc.label });
+  }
+  all.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt) || b.name.localeCompare(a.name));
+  return all;
+}
+
 /**
- * On a fresh install with backups available, ask the user whether to restore the newest.
+ * On a fresh install with backups available, ask the user whether to restore the newest one
+ * found in ANY location (primary/OneDrive, second drive, USBs) and say where it was found.
  * Returns true if a restore was performed (the app is relaunching).
  */
 export async function offerFreshInstallRestore(deps: {
   userDataPath: string;
-  folder: string;
-  showMessageBox: (opts: { type: 'question'; title: string; message: string; detail: string; buttons: string[]; defaultId: number; cancelId: number }) => Promise<{ response: number }>;
+  /** Single folder (legacy) and/or several labelled locations */
+  folder?: string;
+  locations?: RestoreLocation[];
+  showMessageBox: MessageBoxFn;
   restore: (archivePath: string) => Promise<{ restored: boolean; error?: string }>;
+  /** Optional cloud lookup (phase 2); resolves null when offline / nothing found. Offered when no local backup exists or the cloud one is newer. */
+  cloudOffer?: () => Promise<{ createdAt: string; venueName?: string | null; restore: () => Promise<{ restored: boolean; error?: string }> } | null>;
 }): Promise<boolean> {
   if (!isFreshInstall(deps.userDataPath)) return false;
+  const locations: RestoreLocation[] = [...(deps.locations ?? [])];
+  if (deps.folder) locations.push({ label: 'this PC', folder: deps.folder });
   // Only backups that contain data are worth offering.
-  for (const candidate of listBackups(deps.folder).slice(0, 5)) {
+  let local: { candidate: BackupListEntry; summary: ArchiveSummary } | null = null;
+  for (const candidate of listBackupsAcross(locations).slice(0, 8)) {
     let summary: ArchiveSummary;
     try { summary = await summarizeArchive(candidate.path); } catch { continue; }
     if (summary.ligaCount === 0 && summary.gameLogCount === 0 && summary.userCount === 0) continue;
+    local = { candidate, summary };
+    break;
+  }
+
+  let cloud: Awaited<ReturnType<NonNullable<typeof deps.cloudOffer>>> = null;
+  if (deps.cloudOffer) {
+    try { cloud = await deps.cloudOffer(); } catch { cloud = null; }
+  }
+  const localTime = local ? Date.parse(local.summary.createdAt ?? local.candidate.modifiedAt) : 0;
+  if (cloud && (!local || Date.parse(cloud.createdAt) > localTime + 60_000)) {
+    const { response } = await deps.showMessageBox({
+      type: 'question',
+      title: 'Cloud backup found',
+      message: `Found a cloud backup registered for this PC${cloud.venueName ? ` (venue: "${cloud.venueName}")` : ''}, last backed up ${new Date(cloud.createdAt).toLocaleString()}. Restore?`,
+      detail: 'This looks like a new installation. Only restore if the venue name and date look like your own data. Choose "Start fresh" to ignore the backup.',
+      buttons: ['Restore', 'Start fresh'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response !== 0) return false;
+    try {
+      const r = await cloud.restore();
+      if (r.restored) return true;
+      console.warn('[AutoBackup] Cloud restore failed:', r.error);
+    } catch (e) {
+      console.warn('[AutoBackup] Cloud restore failed:', (e as Error).message);
+    }
+    if (!local) return false;
+  }
+
+  if (local) {
+    const { candidate, summary } = local;
     const when = new Date(summary.createdAt ?? candidate.modifiedAt).toLocaleString();
     const { response } = await deps.showMessageBox({
       type: 'question',
       title: 'Backup found',
-      message: `Found a backup from ${when} (${summary.ligaCount} liga${summary.ligaCount === 1 ? '' : 's'}, ${summary.gameLogCount} saved game${summary.gameLogCount === 1 ? '' : 's'}, ${summary.userCount} user${summary.userCount === 1 ? '' : 's'}). Restore it now?`,
-      detail: `${candidate.path}\n\nThis looks like a new installation. Choose "Start fresh" to ignore the backup.`,
+      message: `Found a backup on ${candidate.location ?? 'this PC'} from ${when} (${summary.ligaCount} liga${summary.ligaCount === 1 ? '' : 's'}, ${summary.gameLogCount} saved game${summary.gameLogCount === 1 ? '' : 's'}, ${summary.userCount} user${summary.userCount === 1 ? '' : 's'}). Restore it now?`,
+      detail: `${candidate.path}
+
+This looks like a new installation. Choose "Start fresh" to ignore the backup.`,
       buttons: ['Restore', 'Start fresh'],
       defaultId: 0,
       cancelId: 1,
@@ -266,8 +326,17 @@ export async function offerFreshInstallRestore(deps: {
 }
 
 // ---------------------------------------------------------------------------
-// Manager (settings, triggers, debounce, quit backup)
+// Manager (settings, triggers, debounce, quit backup, USB / second-drive copies)
 // ---------------------------------------------------------------------------
+
+interface TargetRecord {
+  kind: 'usb' | 'fixed';
+  label: string;
+  folder: string;
+  lastCopyAt: string | null;
+  lastResult: 'success' | 'failed' | null;
+  lastError: string | null;
+}
 
 interface Settings {
   autoEnabled: boolean;
@@ -277,12 +346,16 @@ interface Settings {
   lastAttemptAt: string | null;
   lastResult: 'success' | 'failed' | null;
   lastError: string | null;
+  /** Per-secondary-target copy results, keyed 'fixed' or 'usb:<markerId>' */
+  targets: Record<string, TargetRecord>;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   autoEnabled: true, folderOverride: null, lastSuccessAt: null, lastSuccessPath: null,
-  lastAttemptAt: null, lastResult: null, lastError: null,
+  lastAttemptAt: null, lastResult: null, lastError: null, targets: {},
 };
+
+export type BackupCreatedListener = (zipPath: string) => void | Promise<void>;
 
 export interface AutoBackupDeps {
   userDataPath: string;
@@ -297,9 +370,22 @@ export interface AutoBackupDeps {
   keep?: number;
   /** Signed-in OneDrive folders (default: Windows registry, cached 60 s); null = unknown */
   getSignedInOneDriveFolders?: () => string[] | null;
+  /** Drive discovery. Omitted = no USB / second-drive features (opt-in). */
+  listDrives?: DriveLister;
+  /** Native dialog (asks once per unmarked USB; fresh-install restore offer on hot-plug) */
+  showMessageBox?: MessageBoxFn;
+  /** Used for the "offer restore when a USB with backups is inserted on a fresh install" flow */
+  restore?: (archivePath: string) => Promise<{ restored: boolean; error?: string }>;
+  /** USB prompts are deferred while this returns true (game clock running) */
+  isClockRunning?: () => boolean;
+  /** Drive poll interval (ms) */
+  pollMs?: number;
+  /** Phase 2 hook: called with every freshly created primary zip (a future cloud uploader queues it). Errors are swallowed. */
+  onBackupCreated?: BackupCreatedListener[];
 }
 
-export interface AutoBackupResult { success: boolean; path?: string; error?: string; skipped?: boolean }
+export interface TargetCopyResult { id: string; label: string; ok: boolean; error?: string }
+export interface AutoBackupResult { success: boolean; path?: string; error?: string; skipped?: boolean; targets?: TargetCopyResult[] }
 
 export interface AutoBackupManager {
   getStatus(): BackupStatusInfo;
@@ -314,6 +400,14 @@ export interface AutoBackupManager {
   checkOnStartup(): Promise<AutoBackupResult | null>;
   /** Quit backup, resolves after done or timeout, never rejects. */
   runOnQuit(timeoutMs?: number): Promise<AutoBackupResult>;
+  /** Start polling drives (hot-plug). No-op without listDrives. */
+  start(): void;
+  /** One drive poll (also called by the timer); resolves when done. */
+  pollDrives(): Promise<void>;
+  /** All places to look for backups (primary, second drive, every USB), for restore. */
+  getRestoreLocations(): Promise<RestoreLocation[]>;
+  /** Phase 2 hook: register a listener for newly created backups. */
+  addBackupCreatedListener(cb: BackupCreatedListener): void;
   dispose(): void;
 }
 
@@ -323,6 +417,8 @@ export function createAutoBackupManager(deps: AutoBackupDeps): AutoBackupManager
   const debounceMs = deps.debounceMs ?? 8000;
   const keep = deps.keep ?? AUTO_KEEP_COUNT;
   const settingsPath = join(deps.userDataPath, SETTINGS_FILE);
+  const lister = deps.listDrives;
+  const createdListeners: BackupCreatedListener[] = [...(deps.onBackupCreated ?? [])];
 
   // Signed-in OneDrive folders: the registry read is cheap but status is polled, so cache 60 s
   const readSignedIn = deps.getSignedInOneDriveFolders ?? (() => readSignedInOneDriveFolders());
@@ -335,33 +431,124 @@ export function createAutoBackupManager(deps: AutoBackupDeps): AutoBackupManager
 
   let inFlight: Promise<AutoBackupResult> | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
   let firstPendingAt = 0;
+  let lastDrives: DriveInfo[] | null = null;
+  let copyChain: Promise<unknown> = Promise.resolve();
+  let polling = false;
+  let firstPoll = true;
+  const askedVolumes = new Set<string>();
+  const restoreOffered = new Set<string>();
+  const attempted = new Set<string>();
 
   function load(): Settings {
     try {
       const raw = JSON.parse(readFileSync(settingsPath, 'utf8'));
-      return { ...DEFAULT_SETTINGS, ...raw };
-    } catch { return { ...DEFAULT_SETTINGS }; }
+      return { ...DEFAULT_SETTINGS, ...raw, targets: { ...(raw?.targets ?? {}) } };
+    } catch { return { ...DEFAULT_SETTINGS, targets: {} }; }
   }
   function save(patch: Partial<Settings>): Settings {
     const next = { ...load(), ...patch };
     try { atomicWriteFileSync(settingsPath, JSON.stringify(next, null, 2)); } catch { /* non-fatal */ }
     return next;
   }
+  function serial<T>(fn: () => Promise<T>): Promise<T> {
+    const p = copyChain.then(fn, fn);
+    copyChain = p.catch(() => undefined);
+    return p;
+  }
 
   function getDestination(): Destination {
     return detectBackupDestination({ env, documentsPath: deps.getDocumentsPath(), override: load().folderOverride, signedInFolders: signedIn() });
   }
 
+  function primaryLabel(d: Destination): string {
+    if (d.source === 'override') return d.isCloud ? 'OneDrive (custom folder)' : 'Custom folder';
+    if (d.source === 'onedrive') return d.isCloud ? 'OneDrive' : 'OneDrive folder (not signed in)';
+    return 'This PC (Documents)';
+  }
+
+  function recordTarget(id: string, rec: Omit<TargetRecord, 'lastCopyAt'>): void {
+    const s = load();
+    s.targets[id] = { ...rec, lastCopyAt: now().toISOString() };
+    save({ targets: s.targets });
+  }
+
+  /** Labelled backup folders on connected drives (sync, from the last poll). */
+  function driveLocations(drives: DriveInfo[] | null, primaryFolder: string): RestoreLocation[] {
+    const out: RestoreLocation[] = [];
+    if (!drives) return out;
+    const fx = pickFixedDrive(drives, env);
+    if (fx && existsSync(backupFolderOf(fx)) && resolvePath(backupFolderOf(fx)) !== resolvePath(primaryFolder)) {
+      out.push({ label: `Drive ${fx.id}`, folder: backupFolderOf(fx) });
+    }
+    for (const d of drives) {
+      if (d.kind !== 'removable' || !existsSync(backupFolderOf(d))) continue;
+      out.push({ label: `USB ${driveLabel(d)}`, folder: backupFolderOf(d) });
+    }
+    return out;
+  }
+
+  function allLocations(): RestoreLocation[] {
+    const d = getDestination();
+    return [{ label: primaryLabel(d), folder: d.folder }, ...driveLocations(lastDrives, d.folder)];
+  }
+
   function getStatus(): BackupStatusInfo {
     const s = load();
     const d = getDestination();
+    const targets: BackupTargetInfo[] = [{
+      id: 'primary', kind: 'primary', label: primaryLabel(d), folder: d.folder, connected: true,
+      lastCopyAt: s.lastAttemptAt, lastResult: s.lastResult, lastError: s.lastError,
+    }];
+    const sec = lastDrives ? resolveSecondaryTargets(lastDrives, { env, primaryFolder: d.folder }) : [];
+    const seen = new Set<string>();
+    for (const t of [...sec, ...Object.entries(s.targets).filter(([id]) => !sec.some(x => x.id === id)).map(([id, r]) => ({ id, kind: r.kind, label: r.label, folder: r.folder, drive: null as DriveInfo | null }))]) {
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      const r = s.targets[t.id];
+      targets.push({
+        id: t.id, kind: t.kind, label: t.label, folder: t.folder, connected: !!t.drive,
+        lastCopyAt: r?.lastCopyAt ?? null, lastResult: r?.lastResult ?? null, lastError: r?.lastError ?? null,
+      });
+    }
     return {
       folder: d.folder, isCloud: d.isCloud, source: d.source, oneDriveSignedOut: d.oneDriveSignedOut ?? false, folderOverride: s.folderOverride,
       autoEnabled: s.autoEnabled, lastSuccessAt: s.lastSuccessAt, lastSuccessPath: s.lastSuccessPath,
       lastAttemptAt: s.lastAttemptAt, lastResult: s.lastResult, lastError: s.lastError,
       backups: listBackups(d.folder).slice(0, 15),
+      allBackups: listBackupsAcross(allLocations(), 10).slice(0, 40),
+      targets,
+      drivesSupported: lastDrives !== null,
+      usbBackupConnected: sec.some(t => t.kind === 'usb'),
     };
+  }
+
+  /** Copy `zipPath` to one secondary target, record the result, prune. Never throws. */
+  async function copyToTarget(zipPath: string, t: { id: string; kind: 'usb' | 'fixed'; label: string; folder: string; drive: DriveInfo }): Promise<TargetCopyResult> {
+    return serial(async () => {
+      try {
+        copyBackupInto(zipPath, t.folder, { free: t.drive.freeBytes });
+        try { pruneAutoBackups(t.folder, keep); } catch { /* ignore */ }
+        recordTarget(t.id, { kind: t.kind, label: t.label, folder: t.folder, lastResult: 'success', lastError: null });
+        return { id: t.id, label: t.label, ok: true };
+      } catch (e) {
+        const msg = (e as Error).message ?? String(e);
+        recordTarget(t.id, { kind: t.kind, label: t.label, folder: t.folder, lastResult: 'failed', lastError: msg });
+        return { id: t.id, label: t.label, ok: false, error: msg };
+      }
+    });
+  }
+
+  async function copyToSecondaries(zipPath: string, primaryFolder: string, refresh: boolean): Promise<TargetCopyResult[]> {
+    if (!lister) return [];
+    let drives: DriveInfo[] | null = null;
+    try { drives = await lister.list(refresh); } catch { drives = null; }
+    if (!drives) return [];
+    lastDrives = drives;
+    const results: TargetCopyResult[] = [];
+    for (const t of resolveSecondaryTargets(drives, { env, primaryFolder })) results.push(await copyToTarget(zipPath, t));
+    return results;
   }
 
   function runNow(reason: string): Promise<AutoBackupResult> {
@@ -380,8 +567,14 @@ export function createAutoBackupManager(deps: AutoBackupDeps): AutoBackupManager
         await deps.createBackup(dest);
         try { pruneAutoBackups(d.folder, keep); } catch { /* pruning must not fail the backup */ }
         save({ lastAttemptAt: attemptAt, lastSuccessAt: now().toISOString(), lastSuccessPath: dest, lastResult: 'success', lastError: null });
-        deps.sendEvent?.({ type: 'BACKUP_COMPLETE', success: true, path: dest, auto: true, reason });
-        return { success: true, path: dest };
+        // Secondary copies (USB / second drive): a failure here never fails the backup.
+        let targets: TargetCopyResult[] = [];
+        try { targets = await copyToSecondaries(dest, d.folder, reason !== 'quit'); } catch { /* ignore */ }
+        for (const cb of createdListeners) {
+          try { void Promise.resolve(cb(dest)).catch(() => undefined); } catch { /* hook errors are not backup errors */ }
+        }
+        deps.sendEvent?.({ type: 'BACKUP_COMPLETE', success: true, path: dest, auto: true, reason, targets });
+        return { success: true, path: dest, targets };
       } catch (e) {
         const msg = (e as Error).message ?? String(e);
         save({ lastAttemptAt: attemptAt, lastResult: 'failed', lastError: msg });
@@ -392,6 +585,108 @@ export function createAutoBackupManager(deps: AutoBackupDeps): AutoBackupManager
       }
     })();
     return inFlight;
+  }
+
+  // ---- Hot-plug polling -----------------------------------------------------
+
+  function newestBackupPath(primaryFolder: string): string | null {
+    const s = load();
+    if (s.lastSuccessPath && existsSync(s.lastSuccessPath)) return s.lastSuccessPath;
+    const newest = listBackups(primaryFolder).find(b => b.kind === 'auto');
+    return newest ? newest.path : null;
+  }
+
+  function sigOf(drives: DriveInfo[] | null): string {
+    return drives ? drives.map(d => `${d.id}|${d.label}|${d.sizeBytes}`).join(',') : 'null';
+  }
+
+  async function pollDrives(): Promise<void> {
+    if (!lister || polling || inFlight) return;
+    polling = true;
+    try {
+      const drives = await lister.list(true);
+      if (!drives) return; // unknown: keep what we had
+      const changed = sigOf(drives) !== sigOf(lastDrives);
+      lastDrives = drives;
+      const d = getDestination();
+      const removable = drives.filter(x => x.kind === 'removable');
+
+      // 1. Marked USB without the newest backup: copy it, no dialog.
+      const newest = newestBackupPath(d.folder);
+      for (const t of resolveSecondaryTargets(drives, { env, primaryFolder: d.folder })) {
+        if (t.kind !== 'usb') continue;
+        if (!newest) break;
+        const name = newest.split(/[\\/]/).pop() as string;
+        const key = `${t.id}|${name}`;
+        if (existsSync(join(t.folder, name)) || attempted.has(key)) continue;
+        attempted.add(key);
+        await copyToTarget(newest, t);
+      }
+
+      // 2. Fresh install + a USB with backups appeared: offer the restore.
+      if (firstPoll) {
+        // The startup restore check already covered what is plugged in at launch
+        for (const r of removable) restoreOffered.add(volumeKey(r));
+      } else if (deps.restore && deps.showMessageBox && isFreshInstall(deps.userDataPath)) {
+        for (const r of removable) {
+          const key = volumeKey(r);
+          if (restoreOffered.has(key) || listBackups(backupFolderOf(r)).length === 0) continue;
+          restoreOffered.add(key);
+          const done = await offerFreshInstallRestore({
+            userDataPath: deps.userDataPath, showMessageBox: deps.showMessageBox, restore: deps.restore,
+            locations: [...driveLocations(drives, d.folder), { label: primaryLabel(d), folder: d.folder }],
+          });
+          if (done) return;
+        }
+      }
+      firstPoll = false;
+
+      // 3. Ask once per unmarked removable drive (deferred while the game clock runs).
+      if (deps.showMessageBox) {
+        for (const r of removable) {
+          const key = volumeKey(r);
+          if (askedVolumes.has(key) || readUsbMarker(r)) continue;
+          if (deps.isClockRunning?.()) break; // ask later, once the clock is stopped
+          askedVolumes.add(key);
+          const { response } = await deps.showMessageBox({
+            type: 'question',
+            title: 'Backup USB',
+            message: `Use USB ${driveLabel(r)} for automatic backups?`,
+            detail: `A copy of every automatic backup will be saved to "${backupFolderOf(r)}" whenever this USB is plugged in. Nothing else on the USB is touched.`,
+            buttons: ['Yes', 'No'], defaultId: 0, cancelId: 1,
+          });
+          if (response === 0) {
+            try { writeUsbMarker(r); } catch (e) { console.warn('[AutoBackup] could not mark USB:', (e as Error).message); continue; }
+            const t = resolveSecondaryTargets(drives, { env, primaryFolder: d.folder }).find(x => x.drive.id === r.id && x.kind === 'usb');
+            if (t && newest) { attempted.add(`${t.id}|${newest.split(/[\\/]/).pop()}`); await copyToTarget(newest, t); }
+            deps.sendEvent?.({ type: 'BACKUP_TARGETS_CHANGED' });
+          }
+        }
+      }
+      if (changed) deps.sendEvent?.({ type: 'BACKUP_TARGETS_CHANGED' });
+    } catch (e) {
+      console.warn('[AutoBackup] drive poll failed:', (e as Error).message);
+    } finally {
+      polling = false;
+    }
+  }
+
+  function start(): void {
+    if (!lister || pollTimer) return;
+    void pollDrives();
+    pollTimer = setInterval(() => { void pollDrives(); }, deps.pollMs ?? DRIVE_POLL_MS);
+    pollTimer.unref?.();
+  }
+
+  async function getRestoreLocations(): Promise<RestoreLocation[]> {
+    const d = getDestination();
+    const locs: RestoreLocation[] = [{ label: primaryLabel(d), folder: d.folder }];
+    if (lister) {
+      let drives: DriveInfo[] | null = null;
+      try { drives = await lister.list(); } catch { drives = null; }
+      if (drives) { lastDrives = drives; locs.push(...driveLocations(drives, d.folder)); }
+    }
+    return locs;
   }
 
   function trigger(reason: string): void {
@@ -431,9 +726,13 @@ export function createAutoBackupManager(deps: AutoBackupDeps): AutoBackupManager
   }
 
   return {
-    getStatus, getDestination, runNow, trigger, checkOnStartup, runOnQuit,
+    getStatus, getDestination, runNow, trigger, checkOnStartup, runOnQuit, start, pollDrives, getRestoreLocations,
+    addBackupCreatedListener: (cb) => { createdListeners.push(cb); },
     setAutoEnabled: (enabled) => { save({ autoEnabled: !!enabled }); },
     setFolderOverride: (folder) => { save({ folderOverride: folder && folder.trim() ? folder.trim() : null }); },
-    dispose: () => { if (timer) { clearTimeout(timer); timer = null; } },
+    dispose: () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    },
   };
 }

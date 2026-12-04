@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { SCOREBOARD_EVENT, SCOREBOARD_QUERY } from '@shared/types'
-import type { BackupStatusInfo } from '@shared/types'
+import type { BackupStatusInfo, CloudBackupStatus } from '@shared/types'
 import './StatusBar.css'
 
 // ---------------------------------------------------------------------------
@@ -94,10 +94,24 @@ function StatusBar(): React.ReactElement {
       const st = res?.status
       if (!res?.success || !st || !st.autoEnabled) { setBackupBadge(null); return }
       const ageDays = st.lastSuccessAt ? (Date.now() - Date.parse(st.lastSuccessAt)) / 86_400_000 : Infinity
-      if (st.lastResult === 'failed') setBackupBadge('Last auto backup failed')
+      const targetFailed = (st.targets ?? []).some(t => t.kind !== 'primary' && t.connected && t.lastResult === 'failed')
+      // Priority: failed > no backup USB (only when not syncing to the cloud) > stale > not off-PC
+      if (st.lastResult === 'failed' || targetFailed) setBackupBadge('Last auto backup failed')
+      else if (!st.isCloud && st.drivesSupported && !st.usbBackupConnected) setBackupBadge('No backup USB connected')
       else if (ageDays > 3) setBackupBadge(st.lastSuccessAt ? 'No backup in 3+ days' : 'No backup yet')
-      else if (!st.isCloud) setBackupBadge(st.oneDriveSignedOut ? 'OneDrive not signed in' : 'Backups not off-PC')
-      else setBackupBadge(null)
+      else if (!st.isCloud && !st.usbBackupConnected) setBackupBadge(st.oneDriveSignedOut ? 'OneDrive not signed in' : 'Backups not off-PC')
+      else {
+        // Lowest priority: cloud upload hint. Being offline is normal at venues, so it never shows a badge.
+        let hint: string | null = null
+        try {
+          const c = (await window.electron.ipcRenderer.invoke(SCOREBOARD_QUERY, { type: 'CLOUD_BACKUP_STATUS_GET' })) as
+            | { success?: boolean; status?: CloudBackupStatus }
+            | undefined
+          const cs = c?.status
+          if (c?.success && cs?.enabled && !cs.offline && cs.lastResult === 'failed') hint = 'Cloud backup upload failed - retrying'
+        } catch { /* ignore */ }
+        setBackupBadge(hint)
+      }
     } catch {
       setBackupBadge(null)
     }
@@ -235,6 +249,11 @@ function StatusBar(): React.ReactElement {
             ])
             return newId
           })
+          break
+        }
+
+        case 'BACKUP_TARGETS_CHANGED': {
+          void refreshBackupBadge()
           break
         }
 

@@ -42,7 +42,8 @@
       "!**/__tests__/**",
       "!**/*.md",
       "!.kiro/**",
-      "!e2e/**"
+      "!e2e/**",
+      "!cloud-backup-worker/**"
     ],
     "extraResources": [
       {

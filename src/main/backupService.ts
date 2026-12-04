@@ -108,6 +108,13 @@ export const BACKUP_EXCLUDED: readonly string[] = [
 /** Staging folder for entries that cannot be overwritten while the app runs. */
 export const PENDING_RESTORE_DIR = '_pending_restore';
 
+/** True when a (relative) archive entry belongs to the known backup whitelist. Anything else is never extracted. */
+export function isWhitelistedRestoreEntry(rel: string): boolean {
+  const n = rel.split('\\').join('/');
+  if (BACKUP_FILES.includes(n)) return true;
+  return BACKUP_DIRS.some(d => n.startsWith(d + '/') && n.length > d.length + 1);
+}
+
 /** Entries that are unsafe to overwrite on a running app (open LevelDB / SQLite handles). */
 export function isDeferredRestoreEntry(rel: string): boolean {
   const n = rel.replace(/[\\]/g, '/');
@@ -468,6 +475,8 @@ export function createBackupService(options: BackupServiceOptions): BackupServic
         // Skip directories and the manifest
         if (entry.type === 'Directory') continue;
         if (entry.path === 'manifest.json') continue;
+        // Whitelist: only known backup files/dirs are written; anything else in the archive is skipped.
+        if (!isWhitelistedRestoreEntry(entry.path)) continue;
 
         // Local Storage / audit.db are held open by the running app: stage them and let
         // applyPendingRestore() put them in place on the next launch, before they are opened.

@@ -655,6 +655,21 @@ export interface BackupListEntry {
   sizeBytes: number;
   /** 'auto' = created by the automatic backup (scoreboard_auto_*.zip). */
   kind: 'auto' | 'manual';
+  /** Where the file lives, e.g. 'OneDrive', 'USB BACKUP (E:)', 'Drive D:' (all-locations list). */
+  location?: string;
+}
+
+/** One place automatic backups are copied to (primary folder, backup USB, second fixed drive). */
+export interface BackupTargetInfo {
+  id: string;
+  kind: 'primary' | 'usb' | 'fixed';
+  label: string;
+  folder: string | null;
+  /** Primary and fixed drives: true when present; USB: true when plugged in now. */
+  connected: boolean;
+  lastCopyAt: string | null;
+  lastResult: 'success' | 'failed' | null;
+  lastError: string | null;
 }
 
 /** Snapshot of the automatic-backup state, shown in Settings and the StatusBar. */
@@ -673,6 +688,13 @@ export interface BackupStatusInfo {
   lastResult: 'success' | 'failed' | null;
   lastError: string | null;
   backups: BackupListEntry[];
+  /** Backups from every location (primary, D:, USBs), newest first, each with a location label. */
+  allBackups?: BackupListEntry[];
+  targets?: BackupTargetInfo[];
+  /** Drive discovery works (Windows and the query succeeded) */
+  drivesSupported?: boolean;
+  /** A marked backup USB is plugged in right now */
+  usbBackupConnected?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -1090,3 +1112,24 @@ export type SocialShareQuery =
   | { type: 'SHARE_OAUTH_INITIATE'; platform: SocialPlatform }
   | { type: 'SHARE_TOKEN_STATUS'; platform: SocialPlatform }
   | { type: 'SHARE_TOKEN_REVOKE'; platform: SocialPlatform };
+
+// ---------------------------------------------------------------------------
+// Cloud backup (phase 2)
+// ---------------------------------------------------------------------------
+
+export interface CloudBackupStatus {
+  /** Endpoint configured (otherwise everything below is inert) */
+  enabled: boolean;
+  registered: boolean;
+  pending: number;
+  lastUploadAt: string | null;
+  lastUploadName: string | null;
+  lastResult: 'success' | 'failed' | null;
+  lastError: string | null;
+  /** Last attempt could not reach the server (venue offline) - informational, not an error */
+  offline: boolean;
+  nextAttemptAt: string | null;
+  hasHardwareId: boolean;
+  /** True when local secrets are stored unencrypted because OS safeStorage is unavailable. */
+  secretsPlaintext?: boolean;
+}

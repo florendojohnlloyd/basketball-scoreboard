@@ -13,7 +13,7 @@
  *  9. AutoUpdater (checks for updates from GitHub)
  */
 
-import { app, powerMonitor, protocol, net, dialog, Menu, ipcMain } from 'electron';
+import { app, powerMonitor, protocol, net, dialog, Menu, ipcMain, safeStorage } from 'electron';
 import { createVolleyLinkServer, registerVolleyLinkIpc, type VolleyLinkServer } from './volleyLinkServer';
 import { randomUUID } from 'crypto';
 import { createGameStore } from './gameStore';
@@ -27,6 +27,9 @@ import { createAuditStore } from './auditStore';
 import { createRoleStore } from './roleStore';
 import { createBackupService, applyPendingRestore } from './backupService';
 import { createAutoBackupManager, offerFreshInstallRestore, type AutoBackupManager } from './autoBackup';
+import { createDriveLister } from './usbBackup';
+import { createCloudBackup, type CloudBackupManager } from './cloudBackup';
+import { CLOUD_BACKUP_ENDPOINT } from '../shared/cloudConfig';
 import { createOverlayServer } from './overlayServer';
 import { createBracketEngine } from './bracketEngine';
 import { createOfflineSyncService } from './offlineSyncService';
@@ -53,6 +56,9 @@ let offlineSyncInstance:   ReturnType<typeof createOfflineSyncService> | null = 
 let socialShareInstance:   ReturnType<typeof createSocialShareService> | null = null;
 let remoteStatsInstance: RemoteStatsServer | undefined;
 let autoBackupInstance: AutoBackupManager | undefined;
+let cloudBackupInstance: CloudBackupManager | undefined;
+// One shared drive lister (cached 15 s) for the startup restore check and the manager
+const driveLister = createDriveLister();
 
 // A restore stages Local Storage / audit.db; put them in place before Chromium/SQLite open them.
 try { applyPendingRestore(app.getPath('userData')); } catch (err) { console.warn('[LigaControl] pending restore failed:', (err as Error).message); }
@@ -225,11 +231,21 @@ function bootstrap(): void {
       userDataPath: app.getPath('userData'),
       createBackup: (dest) => bs.createBackup(dest),
       getDocumentsPath: () => app.getPath('documents'),
+      listDrives: driveLister,
+      showMessageBox: (o) => dialog.showMessageBox(o),
+      restore: (p) => bs.restoreFromArchive(p, { skipConfirm: true }),
+      isClockRunning: () => gameStore.getState().gameClock.running,
       sendEvent: (payload) => {
         const w = windowManager.getControlPanelWindow();
         if (w && !w.isDestroyed()) w.webContents.send(SCOREBOARD_EVENT, payload);
       },
     });
+    autoBackupInstance.start(); // hot-plug polling for backup USBs
+    // Phase 2: encrypted cloud copy of every auto backup (silently inert until the endpoint is configured; queued while offline).
+    cloudBackupInstance = createCloudBackup({ userDataPath: app.getPath('userData'), endpoint: CLOUD_BACKUP_ENDPOINT, appVersion: app.getVersion(), safeStorage });
+    const cloudRef = cloudBackupInstance;
+    autoBackupInstance.addBackupCreatedListener((zipPath) => cloudRef.onBackupCreated(zipPath));
+    cloudRef.start();
     const startupTimer = setTimeout(() => { void autoBackupInstance?.checkOnStartup(); }, 30_000);
     startupTimer.unref?.();
   }
@@ -472,7 +488,7 @@ function bootstrap(): void {
   }
 
   // 7. IpcRouter
-  const ipcRouter = createIpcRouter(gameStore, clockEngine, windowManager, presetStore, ligaStore, autosaveStore, auditStore, undefined, roleStore, backupServiceInstance, bracketEngineInstance, offlineSyncServiceInstance, mobileViewerServerInstance, apiKeyStoreInstance, apiServerInstance, socialShareServiceInstance, overlayServer, remoteStatsServerInstance, autoBackupInstance);
+  const ipcRouter = createIpcRouter(gameStore, clockEngine, windowManager, presetStore, ligaStore, autosaveStore, auditStore, undefined, roleStore, backupServiceInstance, bracketEngineInstance, offlineSyncServiceInstance, mobileViewerServerInstance, apiKeyStoreInstance, apiServerInstance, socialShareServiceInstance, overlayServer, remoteStatsServerInstance, autoBackupInstance, cloudBackupInstance);
   broadcastFn = ipcRouter.broadcastWithBuzzerCheck.bind(ipcRouter);
   // Start Remote Monitor 2 only after the router has wired its command/query handlers.
   remoteStatsAutoStart?.();
@@ -554,12 +570,15 @@ app.whenReady().then(async () => {
   try {
     const ud = app.getPath('userData');
     const probe = createBackupService({ userDataPath: ud, appVersion: app.getVersion(), dialog, app });
-    const dest = createAutoBackupManager({ userDataPath: ud, createBackup: () => Promise.resolve(), getDocumentsPath: () => app.getPath('documents') }).getDestination();
+    const probeMgr = createAutoBackupManager({ userDataPath: ud, createBackup: () => Promise.resolve(), getDocumentsPath: () => app.getPath('documents'), listDrives: driveLister });
+    const probeCloud = createCloudBackup({ userDataPath: ud, endpoint: CLOUD_BACKUP_ENDPOINT, appVersion: app.getVersion(), safeStorage });
+    const locations = await probeMgr.getRestoreLocations();
     const restored = await offerFreshInstallRestore({
       userDataPath: ud,
-      folder: dest.folder,
+      locations,
       showMessageBox: (o) => dialog.showMessageBox(o),
       restore: (p) => probe.restoreFromArchive(p, { skipConfirm: true }),
+      cloudOffer: () => probeCloud.findOfferForThisPc((p) => probe.restoreFromArchive(p, { skipConfirm: true })),
     });
     if (restored) return;
   } catch (err) {
