@@ -434,7 +434,7 @@
 
       // Shot clock
       var shotClockEl = document.getElementById('shot-clock');
-      if (state.shotClock.enabled) {
+      if (state.shotClock.enabled !== false) {
         shotClockEl.textContent = formatShotClock(state.shotClock.displayMs);
         shotClockEl.classList.remove('hidden');
       } else {

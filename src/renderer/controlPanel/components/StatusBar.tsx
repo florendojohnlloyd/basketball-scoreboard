@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { SCOREBOARD_EVENT, SCOREBOARD_QUERY } from '@shared/types'
+import type { BackupStatusInfo } from '@shared/types'
 import './StatusBar.css'
 
 // ---------------------------------------------------------------------------
@@ -82,6 +83,30 @@ function StatusBar(): React.ReactElement {
   // Dismissed only when next backup to that destination succeeds (Req 29.5)
   // (only the functional setter reads it, via the previous-value callback)
   const [, setBackupDestAlertId] = useState<string | null>(null)
+
+  // ---- Off-PC backup health (small badge; only shown when something needs attention) ----
+  const [backupBadge, setBackupBadge] = useState<string | null>(null)
+  const refreshBackupBadge = useCallback(async (): Promise<void> => {
+    try {
+      const res = (await window.electron.ipcRenderer.invoke(SCOREBOARD_QUERY, { type: 'BACKUP_STATUS_GET' })) as
+        | { success?: boolean; status?: BackupStatusInfo }
+        | undefined
+      const st = res?.status
+      if (!res?.success || !st || !st.autoEnabled) { setBackupBadge(null); return }
+      const ageDays = st.lastSuccessAt ? (Date.now() - Date.parse(st.lastSuccessAt)) / 86_400_000 : Infinity
+      if (st.lastResult === 'failed') setBackupBadge('Last auto backup failed')
+      else if (ageDays > 3) setBackupBadge(st.lastSuccessAt ? 'No backup in 3+ days' : 'No backup yet')
+      else if (!st.isCloud) setBackupBadge(st.oneDriveSignedOut ? 'OneDrive not signed in' : 'Backups not off-PC')
+      else setBackupBadge(null)
+    } catch {
+      setBackupBadge(null)
+    }
+  }, [])
+  useEffect(() => {
+    void refreshBackupBadge()
+    const t = setInterval(() => { void refreshBackupBadge() }, 5 * 60_000)
+    return () => clearInterval(t)
+  }, [refreshBackupBadge])
 
   // ---- Live Streaming status (Requirement 33.5–33.6) ----
   // "Streaming" badge with elapsed duration while the RTMP stream is active.
@@ -214,6 +239,7 @@ function StatusBar(): React.ReactElement {
         }
 
         case 'BACKUP_COMPLETE': {
+          void refreshBackupBadge()
           if (event.success) {
             // Clear the destination-inaccessible warning — backup to that folder succeeded
             setBackupDestAlertId((prevId) => {
@@ -285,7 +311,7 @@ function StatusBar(): React.ReactElement {
       window.electron.ipcRenderer.removeAllListeners(SCOREBOARD_EVENT)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addWarning])
+  }, [addWarning, refreshBackupBadge])
 
   // -------------------------------------------------------------------------
   // Dismiss handler for the disconnected alert (operator-initiated)
@@ -330,6 +356,17 @@ function StatusBar(): React.ReactElement {
           <span className="status-bar__streaming-text">
             Streaming {formatElapsed(streamElapsed)}
           </span>
+        </div>
+      )}
+
+      {backupBadge && (
+        <div
+          className="status-bar__backup-badge"
+          role="status"
+          title="Open Settings > Backup & Restore"
+          data-testid="statusbar-backup-badge"
+        >
+          <span aria-hidden="true">☁</span> {backupBadge}
         </div>
       )}
 

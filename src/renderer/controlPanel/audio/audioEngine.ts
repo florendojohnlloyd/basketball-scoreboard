@@ -141,6 +141,10 @@ class AudioEngine {
       case 'BUZZER_SHOT_CLOCK':
         this.playShotClockViolation()
         break
+      case 'BUZZER_TIMEOUT_END':
+        // Timeout countdown reached 0 (sent once by main from the clock tick path)
+        this.playShotClockViolation()
+        break
       default:
         break
     }

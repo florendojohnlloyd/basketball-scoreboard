@@ -28,7 +28,7 @@
 import { createServer, type Server as HttpServer } from 'http';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { randomInt } from 'crypto';
+import { randomInt, timingSafeEqual } from 'crypto';
 import express from 'express';
 import QRCode from 'qrcode';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -44,6 +44,34 @@ export const DEFAULT_REMOTE_STATS_PORT = 8082;
 export const REMOTE_STATS_PIN_LENGTH = 6;
 
 /** Wrong-PIN throttle: this many failures from one IP → cooldown. */
+/**
+ * Commands a Remote Monitor 2 browser (LAN phone) may send. Derived from what
+ * StatsControlApp.tsx dispatches (stat pad: points, stats, fouls, corrections).
+ * Everything else (RESET_GAME, NEW_GAME, SET_TEAM_CONFIG, LOAD_PRESET, ...) needs the scoreboard PC.
+ */
+export const REMOTE_STATS_ALLOWED_COMMANDS: ReadonlySet<string> = new Set([
+  'ADD_PLAYER_POINTS',
+  'ADD_PLAYER_STAT',
+  'UPDATE_PLAYER_STAT',
+  'CREDIT_PLAYER_POINTS',
+  'ADD_PLAYER_FOUL',
+  'SUBTRACT_PLAYER_FOUL',
+  'SUBTRACT_SCORE',
+  'SUBTRACT_VB_POINT',
+]);
+
+/** Max accepted WebSocket frame (bytes). Remote commands are tiny JSON. */
+export const WS_MAX_PAYLOAD = 64 * 1024;
+
+/** Constant-time PIN comparison. */
+export function pinsMatch(a: unknown, b: string): boolean {
+  if (typeof a !== 'string') return false;
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return timingSafeEqual(ba, bb);
+}
+
 const PIN_MAX_FAILURES = 5;
 const PIN_COOLDOWN_MS = 30_000;
 
@@ -409,7 +437,20 @@ export function createRemoteStatsServer(options: RemoteStatsServerOptions = {}):
     }
     return rec.failures >= PIN_MAX_FAILURES && Date.now() < rec.blockedUntil;
   }
+  function pruneFailures(): void {
+    const now = Date.now();
+    for (const [k, v] of pinFailures) {
+      if (v.failures >= PIN_MAX_FAILURES && now >= v.blockedUntil) pinFailures.delete(k);
+    }
+    // Hard cap so a spoofing client cannot grow the map without bound.
+    while (pinFailures.size > 1000) {
+      const first = pinFailures.keys().next().value;
+      if (first === undefined) break;
+      pinFailures.delete(first);
+    }
+  }
   function recordFailure(ip: string): void {
+    pruneFailures();
     const rec = pinFailures.get(ip) ?? { failures: 0, blockedUntil: 0 };
     rec.failures += 1;
     if (rec.failures >= PIN_MAX_FAILURES) rec.blockedUntil = Date.now() + PIN_COOLDOWN_MS;
@@ -464,7 +505,7 @@ export function createRemoteStatsServer(options: RemoteStatsServerOptions = {}):
         return;
       }
       // Event mode (featureFlags.REMOTE_PIN_DISABLED): every browser on the LAN is let in.
-      if (REMOTE_PIN_DISABLED || (typeof msg.pin === 'string' && msg.pin === pin)) {
+      if (REMOTE_PIN_DISABLED || pinsMatch(msg.pin, pin)) {
         info.authed = true;
         clearFailures(info.ip);
         safeSend(client, { type: 'auth-ok' });
@@ -489,6 +530,10 @@ export function createRemoteStatsServer(options: RemoteStatsServerOptions = {}):
     switch (msg.type) {
       case 'command': {
         if (commandHandler && msg.command && typeof msg.command.type === 'string') {
+          if (!REMOTE_STATS_ALLOWED_COMMANDS.has(msg.command.type)) {
+            console.warn('[RemoteStats] rejected non-allowlisted command from', info.ip, ':', msg.command.type);
+            break;
+          }
           try {
             commandHandler(msg.command as CommandType);
           } catch (err) {
@@ -581,7 +626,7 @@ export function createRemoteStatsServer(options: RemoteStatsServerOptions = {}):
       server.listen(port, () => {
         if (settled) return;
         settled = true;
-        wss = new WebSocketServer({ server, path: '/ws' });
+        wss = new WebSocketServer({ server, path: '/ws', maxPayload: WS_MAX_PAYLOAD });
         wss.on('connection', (client: WebSocket, req) => {
           const ip = (req.socket.remoteAddress ?? 'unknown').replace(/^::ffff:/, '');
           const info: ClientInfo = { authed: false, ip };

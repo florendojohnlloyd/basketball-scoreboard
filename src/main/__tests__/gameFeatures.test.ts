@@ -23,6 +23,11 @@ describe('Shot clock auto-off', () => {
     expect(s.shotClockAuto).toBe('off')
     expect(s.gameClock.running).toBe(true)
   })
+  it('turns it off when both clocks start at 24 and run down together', () => {
+    const s = gameReducer(live(24_000, 24_000), { type: 'CLOCK_TICK', deltaMs: 100 })
+    expect(s.shotClock.enabled).toBe(false)
+    expect(s.shotClockAuto).toBe('off')
+  })
   it('leaves it alone while the game clock is longer', () => {
     const s = gameReducer(live(60_000, 24_000), { type: 'CLOCK_TICK', deltaMs: 100 })
     expect(s.shotClock.enabled).toBe(true)
@@ -41,6 +46,75 @@ describe('Shot clock auto-off', () => {
     let s = gameReducer(live(20_050, 24_000), { type: 'SET_GAME_OPTIONS', options: { autoShotClockOff: false } })
     s = gameReducer(s, { type: 'CLOCK_TICK', deltaMs: 100 })
     expect(s.shotClock.enabled).toBe(true)
+  })
+  it('a 24 reset with less than 24 on a stopped game clock switches it off right away', () => {
+    const base = live(20_000, 9_000)
+    let s: GameState = { ...base, gameClock: { ...base.gameClock, running: false }, shotClock: { ...base.shotClock, running: false } }
+    s = gameReducer(s, { type: 'RESET_SHOT_CLOCK' })
+    expect(s.shotClock.enabled).toBe(false)
+    expect(s.shotClockAuto).toBe('off')
+  })
+  it('a 14 reset with more than 14 on the game clock keeps it on', () => {
+    let s = gameReducer(live(20_000, 9_000), { type: 'SET_SHOT_CLOCK_DURATION', seconds: 14 })
+    expect(s.shotClock.enabled).toBe(true)
+    expect(s.shotClock.running).toBe(true)
+  })
+  it('a 14 reset with less than 14 on the game clock switches it off', () => {
+    const s = gameReducer(live(10_000, 9_000), { type: 'SET_SHOT_CLOCK_DURATION', seconds: 14 })
+    expect(s.shotClock.enabled).toBe(false)
+  })
+  it('a switched-off shot clock does not count down or stop the game clock', () => {
+    const base = live(60_000, 50)
+    const s = gameReducer({ ...base, shotClock: { ...base.shotClock, enabled: false } }, { type: 'CLOCK_TICK', deltaMs: 100 })
+    expect(s.shotClock.displayMs).toBe(50)
+    expect(s.gameClock.running).toBe(true)
+  })
+  it('a 14 reset after a 24 auto-off brings the shot clock back when the game clock is longer', () => {
+    let s = gameReducer(live(20_000, 9_000), { type: 'RESET_SHOT_CLOCK' }) // 24 > 20 → off
+    expect(s.shotClock.enabled).toBe(false)
+    s = gameReducer(s, { type: 'SET_SHOT_CLOCK_DURATION', seconds: 14 }) // 14 < 20 → back on, running
+    expect(s.shotClock.enabled).toBe(true)
+    expect(s.shotClock.running).toBe(true)
+    expect(s.shotClock.displayMs).toBe(14_000)
+    expect(s.shotClockAuto).toBeNull()
+  })
+  it('undo of an auto-off reset keeps the rule armed', () => {
+    const store = createGameStore(live(20_000, 9_000))
+    store.dispatch({ type: 'RESET_SHOT_CLOCK' })
+    expect(store.getState().shotClock.enabled).toBe(false)
+    store.dispatch({ type: 'UNDO' })
+    expect(store.getState().shotClock.enabled).toBe(true)
+    expect(store.getState().shotClockAuto ?? null).toBeNull()
+  })
+  it('starting the game clock does not run a switched-off shot clock', () => {
+    const base = live(20_000, 24_000)
+    let s: GameState = { ...base, gameClock: { ...base.gameClock, running: false }, shotClock: { ...base.shotClock, running: false, enabled: false } }
+    s = gameReducer(s, { type: 'START_GAME_CLOCK' })
+    expect(s.shotClock.running).toBe(false)
+    s = gameReducer(s, { type: 'START_SHOT_CLOCK' })
+    expect(s.shotClock.running).toBe(false)
+  })
+  it('undo of a Set Time that auto-offed brings the shot clock back on and armed', () => {
+    const store = createGameStore(live(300_000, 24_000))
+    store.dispatch({ type: 'SET_GAME_CLOCK', seconds: 15 })
+    expect(store.getState().shotClock.enabled).toBe(false)
+    store.dispatch({ type: 'UNDO' })
+    expect(store.getState().gameClock.displayMs).toBe(300_000)
+    expect(store.getState().shotClock.enabled).toBe(true)
+    expect(store.getState().shotClockAuto ?? null).toBeNull()
+  })
+  it('Set Time above the shot clock while running brings it back running', () => {
+    let s = gameReducer(live(20_000, 24_000), { type: 'CLOCK_TICK', deltaMs: 100 }) // auto-off
+    s = gameReducer(s, { type: 'SET_GAME_CLOCK', seconds: 300 })
+    expect(s.shotClock.enabled).toBe(true)
+    expect(s.shotClock.running).toBe(true)
+  })
+  it('turning the option off brings an auto-off shot clock back', () => {
+    let s = gameReducer(live(20_000, 24_000), { type: 'CLOCK_TICK', deltaMs: 100 })
+    expect(s.shotClock.enabled).toBe(false)
+    s = gameReducer(s, { type: 'SET_GAME_OPTIONS', options: { autoShotClockOff: false } })
+    expect(s.shotClock.enabled).toBe(true)
+    expect(s.shotClockAuto).toBeNull()
   })
   it('the next period turns the shot clock back on', () => {
     let s = gameReducer(live(20_050, 24_000), { type: 'CLOCK_TICK', deltaMs: 100 })

@@ -369,7 +369,7 @@ export function createOverlayServer(
     httpServer = createServer(app);
 
     // WebSocket server on the /ws path
-    wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+    wss = new WebSocketServer({ server: httpServer, path: '/ws', maxPayload: 64 * 1024 });
 
     // Send initial bracket state to newly connected clients (Requirements 9.3, 9.4)
     wss.on('connection', (client: WebSocket) => {

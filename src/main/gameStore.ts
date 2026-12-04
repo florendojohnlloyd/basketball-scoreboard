@@ -35,6 +35,39 @@ function restoreAutoShotClock(state: GameState): GameState {
   };
 }
 
+/**
+ * Shot clock reset (24/14) or game clock set: compare the game clock with the shot clock
+ * right away (FIBA/NBA), even while the game clock is stopped.
+ * - game clock ≤ shot clock → switch the shot clock off (e.g. 24 reset with 0:20 left)
+ * - game clock > shot clock after an auto-off → bring it back (e.g. 14 reset with 0:20 left,
+ *   after a 24 reset at 0:20 had switched it off) and re-arm the rule
+ */
+function autoOffOnShotReset(state: GameState): GameState {
+  const gameMs = state.gameClock.displayMs;
+  if (state.gameConfig.autoShotClockOff === false || state.sport === 'volleyball') return state;
+  if (state.shotClockAuto && gameMs > state.shotClock.displayMs) {
+    // The shot clock matters again: turn it back on ('off') or re-arm the rule ('dismissed')
+    return {
+      ...state,
+      shotClockAuto: null,
+      shotClock: state.shotClockAuto === 'off'
+        ? { ...state.shotClock, enabled: true, running: state.gameClock.running }
+        : state.shotClock,
+    };
+  }
+  if (
+    !state.shotClockAuto && state.shotClock.enabled !== false &&
+    gameMs > 0 && gameMs <= state.shotClock.displayMs
+  ) {
+    return {
+      ...state,
+      shotClock: { ...state.shotClock, enabled: false, running: false },
+      shotClockAuto: 'off',
+    };
+  }
+  return state;
+}
+
 function makeEvent(
   state: GameState,
   type: GameEvent['type'],
@@ -64,7 +97,8 @@ function tickClock(clock: ClockState, delta: number): ClockState {
 }
 
 function tickShotClock(clock: ShotClockState, delta: number): ShotClockState {
-  if (!clock.running) return clock;
+  // A switched-off shot clock never counts down, so it can never call a hidden violation.
+  if (!clock.running || clock.enabled === false) return clock;
   const next = clock.displayMs - delta;
   if (next <= 0) {
     // Shot clock expired — stop it at 0 (violation will be handled in CLOCK_TICK)
@@ -90,9 +124,97 @@ function clearFouls(team: TeamState): TeamState {
 }
 
 // ---------------------------------------------------------------------------
+// Input validation (commands can arrive from LAN phones)
+// ---------------------------------------------------------------------------
+const isTeamKey = (t: unknown): t is 'home' | 'away' => t === 'home' || t === 'away';
+const NULLABLE_TEAM_COMMANDS = new Set<string>(['SET_POSSESSION', 'SET_POSSESSION_ARROW', 'SET_SERVING_TEAM']);
+/** Numeric per-player stat fields a remote command may change */
+const PLAYER_STAT_FIELDS = new Set<string>([
+  'steals', 'blocks', 'fga', 'fgm', 'fta', 'ftm', 'rebounds', 'assists', 'points', 'fouls', 'turnovers', 'to',
+]);
+/** UPDATE_PLAYER_STAT: personal fouls go through ADD/SUBTRACT_PLAYER_FOUL (foulKinds, disqualification, team fouls) */
+const UPDATE_STAT_FIELDS = new Set<string>([...PLAYER_STAT_FIELDS].filter(f => f !== 'fouls'));
+
+function isValidCommand(state: GameState, command: CommandType): boolean {
+  const c = command as unknown as Record<string, unknown>;
+  if ('team' in c) {
+    if (c.team === null || c.team === undefined) {
+      if (!NULLABLE_TEAM_COMMANDS.has(command.type)) return false;
+    } else if (!isTeamKey(c.team)) return false;
+  }
+  switch (command.type) {
+    case 'ADD_SCORE':
+    case 'ADD_PLAYER_POINTS':
+      return Number.isInteger(command.points) && command.points >= 1 && command.points <= 3;
+    case 'CREDIT_PLAYER_POINTS':
+      return Number.isInteger(command.points) && command.points !== 0 && Math.abs(command.points) <= 3;
+    case 'ADD_PLAYER_STAT':
+    case 'SUBTRACT_PLAYER_STAT':
+      return typeof command.stat === 'string' && PLAYER_STAT_FIELDS.has(command.stat);
+    case 'UPDATE_PLAYER_STAT':
+      return typeof command.stat === 'string' && UPDATE_STAT_FIELDS.has(command.stat)
+        && Number.isInteger(command.delta) && Math.abs(command.delta) <= 100;
+    case 'ADD_PLAYER': {
+      const pl = command.player as Player | undefined;
+      if (!pl || typeof pl !== 'object' || typeof pl.id !== 'string' || pl.id === '') return false;
+      return !state[command.team].players.some(p => p.id === pl.id);
+    }
+    default:
+      return true;
+  }
+}
+
+const numOr0 = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
+/** Coerce an incoming player to a well-formed Player */
+function normalizePlayer(pl: Player): Player {
+  return {
+    ...pl,
+    number: String(pl.number ?? '').slice(0, 4),
+    name: String(pl.name ?? '').slice(0, 60),
+    fouls: numOr0(pl.fouls), points: numOr0(pl.points), rebounds: numOr0(pl.rebounds), assists: numOr0(pl.assists),
+    steals: numOr0(pl.steals), blocks: numOr0(pl.blocks), fga: numOr0(pl.fga), fgm: numOr0(pl.fgm),
+    active: typeof pl.active === 'boolean' ? pl.active : true,
+    fouledOut: pl.fouledOut === true,
+    minutesPlayed: numOr0(pl.minutesPlayed),
+    substitutions: Array.isArray(pl.substitutions) ? pl.substitutions : [],
+    photoPath: typeof pl.photoPath === 'string' ? pl.photoPath : null,
+  };
+}
+
+/** Number of regulation periods in a half (2 periods = 1, 4 periods = 2) */
+const halfBoundary = (cfg: GameState['gameConfig']): number => Math.max(1, Math.floor(cfg.periodCount / 2));
+
+/** Which timeout phase the game is in right now */
+function timeoutPhase(state: GameState): { isOT: boolean; isFirstHalf: boolean; isSecondHalf: boolean; isLast2Min: boolean } {
+  const { period, gameClock, gameConfig } = state;
+  const isOT = period.isOvertime;
+  const half = halfBoundary(gameConfig);
+  return {
+    isOT,
+    isFirstHalf: !isOT && period.current <= half,
+    isSecondHalf: !isOT && period.current > half,
+    isLast2Min: !isOT && period.current === gameConfig.periodCount && gameClock.displayMs <= 120_000,
+  };
+}
+
+/** Give back one "used" full timeout in the current phase (mirror of USE_TIMEOUT counters) */
+function decrementUsed(state: GameState, t: TeamState['timeouts']): Partial<TeamState['timeouts']> {
+  const { isOT, isFirstHalf, isSecondHalf, isLast2Min } = timeoutPhase(state);
+  const dec = (n: number): number => Math.max(0, n - 1);
+  return {
+    firstHalfUsed: isFirstHalf ? dec(t.firstHalfUsed) : t.firstHalfUsed,
+    secondHalfUsed: isSecondHalf ? dec(t.secondHalfUsed) : t.secondHalfUsed,
+    overtimeUsed: isOT ? dec(t.overtimeUsed) : t.overtimeUsed,
+    lastTwoMinUsed: isLast2Min ? dec(t.lastTwoMinUsed ?? 0) : (t.lastTwoMinUsed ?? 0),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Pure Reducer
 // ---------------------------------------------------------------------------
 export function gameReducer(state: GameState, command: CommandType): GameState {
+  if (!isValidCommand(state, command)) return state;
   switch (command.type) {
 
     // ── SCORE ──
@@ -129,9 +251,10 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       const startMs = state.gameClock.displayMs > 0
         ? state.gameClock.displayMs
         : (state.gameClock.configuredDurationMs > 0 ? state.gameClock.configuredDurationMs : 600000);
+      const shotOn = state.shotClock.enabled !== false; // a switched-off shot clock stays still
       const shotClockReset = state.shotClock.displayMs === 0
-        ? { ...state.shotClock, displayMs: state.shotClock.configuredDurationSeconds * 1000, running: true }
-        : { ...state.shotClock, running: true };
+        ? { ...state.shotClock, displayMs: state.shotClock.configuredDurationSeconds * 1000, running: shotOn }
+        : { ...state.shotClock, running: shotOn };
       const newState = {
         ...state,
         gameClock: { ...state.gameClock, displayMs: startMs, running: true },
@@ -155,24 +278,31 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
     case 'SET_GAME_CLOCK': {
       const { seconds } = command;
       if (!Number.isInteger(seconds) || seconds < 0 || seconds > 3600) return state;
-      return { ...restoreAutoShotClock(state), gameClock: { ...state.gameClock, displayMs: seconds * 1000 } };
+      const restored = restoreAutoShotClock(state);
+      // An auto-off shot clock that comes back runs along with a running game clock
+      const shotClock = state.shotClockAuto === 'off'
+        ? { ...restored.shotClock, running: state.gameClock.running }
+        : restored.shotClock;
+      return autoOffOnShotReset({ ...restored, shotClock, gameClock: { ...state.gameClock, displayMs: seconds * 1000 } });
     }
 
     // ── SHOT CLOCK ──
     case 'START_SHOT_CLOCK':
+      // A switched-off shot clock does not run
+      if (state.shotClock.enabled === false) return state;
       return { ...state, shotClock: { ...state.shotClock, running: true } };
     case 'STOP_SHOT_CLOCK':
       return { ...state, shotClock: { ...state.shotClock, running: false } };
     case 'RESET_SHOT_CLOCK':
       // Reset to configured duration — keep running if game clock is running (continuous play)
-      return {
+      return autoOffOnShotReset({
         ...state,
         shotClock: {
           ...state.shotClock,
           displayMs: state.shotClock.configuredDurationSeconds * 1000,
-          running: state.gameClock.running,
+          running: state.shotClock.enabled !== false && state.gameClock.running,
         },
-      };
+      });
     case 'SET_SHOT_CLOCK_ENABLED':
       return {
         ...state,
@@ -181,7 +311,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       };
     case 'SET_SHOT_CLOCK_DURATION':
       // Change the configured duration and reset display — keep running state
-      return {
+      return autoOffOnShotReset({
         ...state,
         shotClock: {
           ...state.shotClock,
@@ -195,7 +325,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
           ...state.gameConfig,
           shotClockDurationSeconds: command.seconds,
         },
-      };
+      });
 
     // ── CLOCK TICK (no undo) ──
     case 'CLOCK_TICK': {
@@ -223,13 +353,13 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
         };
       }
 
-      // 3. Game clock has less time left than the shot clock → shot clock is not needed
+      // 3. Game clock has the same or less time left than the shot clock → shot clock is not needed
       //    (FIBA/NBA rule). Turned off once; the operator may turn it back on ('dismissed').
       if (
         state.gameConfig.autoShotClockOff !== false && !state.shotClockAuto &&
         state.sport !== 'volleyball' && newShotClock.enabled !== false &&
         newGameClock.running && newGameClock.displayMs > 0 &&
-        newGameClock.displayMs < newShotClock.displayMs
+        newGameClock.displayMs <= newShotClock.displayMs
       ) {
         return {
           ...state,
@@ -271,28 +401,26 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
     case 'USE_TIMEOUT': {
       const { team, kind } = command;
       const ts = state[team];
-      const { period, gameClock } = state;
 
-      // ── Custom timeout rules ──
-      const isOT = period.isOvertime;
-      const isFirstHalf = !isOT && period.current <= 2;
-      const isSecondHalf = !isOT && period.current >= 3;
-      const isLast2MinQ4 = period.current === 4 && !isOT && gameClock.displayMs <= 120_000;
+      // ── Custom timeout rules (halves derived from periodCount) ──
+      const { isOT, isFirstHalf, isSecondHalf, isLast2Min } = timeoutPhase(state);
 
-      // Determine max allowed for current phase
       const firstHalfMax = 2;
       const secondHalfMax = 3;
       const otMax = 1;
-      const last2MinMax = 2; // max 2 timeouts in last 2 min of Q4
+      const last2MinMax = 2; // FIBA: max 2 in the last 2 min of the last regulation period
 
       const { firstHalfUsed, secondHalfUsed, overtimeUsed } = ts.timeouts;
+      const lastTwoMinUsed = ts.timeouts.lastTwoMinUsed ?? 0;
 
-      // Check if timeout is allowed
+      // Nothing left to use
+      if ((kind === 'full' ? ts.timeouts.fullRemaining : ts.timeouts.twentyRemaining) <= 0) return state;
+
       if (kind === 'full') {
-        if (isFirstHalf && firstHalfUsed >= firstHalfMax) return state; // blocked
-        if (isSecondHalf && secondHalfUsed >= secondHalfMax) return state; // blocked
-        if (isOT && overtimeUsed >= otMax) return state; // blocked
-        if (isLast2MinQ4 && secondHalfUsed >= last2MinMax) return state; // last 2 min restriction
+        if (isFirstHalf && firstHalfUsed >= firstHalfMax) return state;
+        if (isSecondHalf && secondHalfUsed >= secondHalfMax) return state;
+        if (isOT && overtimeUsed >= otMax) return state;
+        if (isLast2Min && lastTwoMinUsed >= last2MinMax) return state;
       }
 
       const field = kind === 'full' ? 'fullRemaining' : 'twentyRemaining';
@@ -305,6 +433,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
         firstHalfUsed: isFirstHalf && kind === 'full' ? firstHalfUsed + 1 : firstHalfUsed,
         secondHalfUsed: isSecondHalf && kind === 'full' ? secondHalfUsed + 1 : secondHalfUsed,
         overtimeUsed: isOT && kind === 'full' ? overtimeUsed + 1 : overtimeUsed,
+        lastTwoMinUsed: isLast2Min && kind === 'full' ? lastTwoMinUsed + 1 : lastTwoMinUsed,
       };
 
       const ev = makeEvent(state, 'TIMEOUT', {
@@ -322,10 +451,11 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       const ts = state[team];
       const max = kind === 'full' ? state.gameConfig.fullTimeoutsPerTeam : state.gameConfig.twentySecTimeoutsPerTeam;
       const field = kind === 'full' ? 'fullRemaining' : 'twentyRemaining';
+      if (ts.timeouts[field] >= max) return state; // nothing to restore
       const next = clamp(ts.timeouts[field] + 1, 0, max);
       return {
         ...state,
-        [team]: { ...ts, timeouts: { ...ts.timeouts, [field]: next } },
+        [team]: { ...ts, timeouts: { ...ts.timeouts, [field]: next, ...(kind === 'full' ? decrementUsed(state, ts.timeouts) : {}) } },
       };
     }
 
@@ -334,17 +464,11 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       const ts = state[team];
       const max = state.gameConfig.fullTimeoutsPerTeam;
       if (ts.timeouts.fullRemaining >= max) return state; // nothing to undo
-      const { period } = state;
-      const isOT = period.isOvertime;
-      const isFirstHalf = !isOT && period.current <= 2;
-      const dec = (n: number): number => Math.max(0, n - 1);
       const t = ts.timeouts;
       const timeouts = {
         ...t,
         fullRemaining: clamp(t.fullRemaining + 1, 0, max),
-        firstHalfUsed: isFirstHalf ? dec(t.firstHalfUsed) : t.firstHalfUsed,
-        secondHalfUsed: !isOT && !isFirstHalf ? dec(t.secondHalfUsed) : t.secondHalfUsed,
-        overtimeUsed: isOT ? dec(t.overtimeUsed) : t.overtimeUsed,
+        ...decrementUsed(state, t),
       };
       const ev = makeEvent(state, 'TIMEOUT_UNDO', {
         team,
@@ -385,38 +509,30 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       // Auto-capture period snapshot before advancing (Requirement 17)
       const stateBeforeAdvance = { ...state };
       const capturedSnap = gameReducer(stateBeforeAdvance, { type: 'CAPTURE_PERIOD_SNAPSHOT' });
+      const enteringSecondHalf = !period.isOvertime && period.current === halfBoundary(gameConfig);
+      const nextTeam = (t: TeamState): TeamState => {
+        // FIBA: team fouls in overtime count as 4th-quarter fouls, so only regulation periods start clean
+        const base = newPeriod.isOvertime ? t : clearFouls(t);
+        return {
+          ...base,
+          timeouts: {
+            ...t.timeouts,
+            ...(enteringSecondHalf ? { secondHalfUsed: 0 } : {}),
+            // each OT period gives its own timeout
+            ...(newPeriod.isOvertime ? { overtimeUsed: 0 } : {}),
+            lastTwoMinUsed: 0,
+            fullRemaining: newPeriod.isOvertime ? 1 : enteringSecondHalf ? 3 : t.timeouts.fullRemaining,
+          },
+        };
+      };
+      const restored = restoreAutoShotClock(capturedSnap);
       return {
-        ...restoreAutoShotClock(capturedSnap),
+        ...restored,
         period: newPeriod,
         gameClock,
-        home: {
-          ...clearFouls(capturedSnap.home),
-          timeouts: {
-            ...capturedSnap.home.timeouts,
-            // Reset per-half counters at Q2→Q3 transition or at OT start
-            ...(capturedSnap.period.current === 2 ? { secondHalfUsed: 0 } : {}),
-            ...(newPeriod.isOvertime && newPeriod.overtimeNumber === 1 ? { overtimeUsed: 0 } : {}),
-            // Refresh remaining based on phase
-            fullRemaining: newPeriod.isOvertime
-              ? 1
-              : capturedSnap.period.current === 2
-                ? 3  // entering second half: 3 timeouts available
-                : capturedSnap.home.timeouts.fullRemaining,
-          },
-        },
-        away: {
-          ...clearFouls(capturedSnap.away),
-          timeouts: {
-            ...capturedSnap.away.timeouts,
-            ...(capturedSnap.period.current === 2 ? { secondHalfUsed: 0 } : {}),
-            ...(newPeriod.isOvertime && newPeriod.overtimeNumber === 1 ? { overtimeUsed: 0 } : {}),
-            fullRemaining: newPeriod.isOvertime
-              ? 1
-              : capturedSnap.period.current === 2
-                ? 3
-                : capturedSnap.away.timeouts.fullRemaining,
-          },
-        },
+        shotClock: { ...restored.shotClock, running: false },
+        home: nextTeam(capturedSnap.home),
+        away: nextTeam(capturedSnap.away),
         events: [...capturedSnap.events, ev],
       };
     }
@@ -460,6 +576,8 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
     case 'LOAD_PRESET': {
       const { preset } = command;
       const durationMs = preset.periodDurationMinutes * 60 * 1000;
+      // A full new clock: an auto-off shot clock comes back on
+      state = restoreAutoShotClock(state);
       return {
         ...state,
         // keep the optional options (auto shot clock off, break lengths) a preset does not carry
@@ -521,7 +639,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
     // ── PLAYERS ──
     case 'ADD_PLAYER': {
       const { team, player } = command;
-      return { ...state, [team]: { ...state[team], players: [...state[team].players, player] } };
+      return { ...state, [team]: { ...state[team], players: [...state[team].players, normalizePlayer(player)] } };
     }
     case 'REMOVE_PLAYER': {
       const { team, playerId } = command;
@@ -532,6 +650,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       const { team, playerId } = command;
       const kind: FoulKind = command.kind ?? 'personal';
       const ts = state[team];
+      if (!ts.players.some(p => p.id === playerId)) return state;
       const limit = state.gameConfig.foulOutLimit;
       let foulOut = false;
       const players = ts.players.map((p): Player => {
@@ -573,6 +692,8 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       const { team, playerId } = command;
       const ts = state[team];
       const limit = state.gameConfig.foulOutLimit;
+      const target = ts.players.find(p => p.id === playerId);
+      if (!target || target.fouls <= 0) return state;
       const players = ts.players.map((p): Player => {
         if (p.id !== playerId) return p;
         const newFouls = Math.max(0, p.fouls - 1);
@@ -672,8 +793,36 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       return { ...state, [team]: { ...ts, players }, events: [...state.events, ev] };
     }
 
-    case 'SWITCH_SIDES':
-      return { ...state, home: state.away, away: state.home };
+    case 'SWITCH_SIDES': {
+      // The team objects trade places, so everything keyed by 'home'/'away' must follow its team.
+      const sw = (v: 'home' | 'away'): 'home' | 'away' => (v === 'home' ? 'away' : 'home');
+      const swN = (v: 'home' | 'away' | null): 'home' | 'away' | null => (v ? sw(v) : v);
+      const swapPair = <T,>(o: { home: T; away: T }): { home: T; away: T } => ({ ...o, home: o.away, away: o.home });
+      const vb = state.volleyball;
+      return {
+        ...state,
+        home: state.away,
+        away: state.home,
+        possession: swN(state.possession),
+        possessionArrow: state.possessionArrow === undefined ? undefined : swN(state.possessionArrow),
+        timeout: state.timeout ? { ...state.timeout, team: sw(state.timeout.team) } : state.timeout,
+        // teamId is 'home'/'away' (swap it) or a Liga team id (it already follows its team)
+        periodSnapshots: (state.periodSnapshots ?? []).map(sn => (
+          sn.teamId === 'home' || sn.teamId === 'away' ? { ...sn, teamId: sw(sn.teamId) } : sn
+        )),
+        ...(vb ? {
+          volleyball: {
+            ...vb,
+            setsWon: swapPair(vb.setsWon),
+            timeoutsUsed: swapPair(vb.timeoutsUsed),
+            substitutionsUsed: swapPair(vb.substitutionsUsed),
+            pointsCurrentSet: swapPair(vb.pointsCurrentSet),
+            servingTeam: swN(vb.servingTeam),
+            ...(vb.setScores ? { setScores: vb.setScores.map(r => ({ ...r, homeScore: r.awayScore, awayScore: r.homeScore })) } : {}),
+          },
+        } : {}),
+      };
+    }
 
     // ── Extended Player Stats (Requirement 13) ──
     case 'CREDIT_PLAYER_POINTS': {
@@ -699,6 +848,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
 
     case 'ADD_PLAYER_STAT': {
       const { team, playerId, stat } = command;
+      if (stat === 'fouls') return gameReducer(state, { type: 'ADD_PLAYER_FOUL', team, playerId });
       const ts = state[team];
       const players = ts.players.map((p): Player => {
         if (p.id !== playerId) return p;
@@ -717,6 +867,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
 
     case 'SUBTRACT_PLAYER_STAT': {
       const { team, playerId, stat } = command;
+      if (stat === 'fouls') return gameReducer(state, { type: 'SUBTRACT_PLAYER_FOUL', team, playerId });
       const ts = state[team];
       const players = ts.players.map((p): Player => {
         if (p.id !== playerId) return p;
@@ -848,7 +999,9 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
       if (typeof o.autoShotClockOff === 'boolean') next.autoShotClockOff = o.autoShotClockOff;
       const h = secs(o.halftimeDurationSeconds); if (h !== undefined) next.halftimeDurationSeconds = h;
       const q = secs(o.quarterBreakDurationSeconds); if (q !== undefined) next.quarterBreakDurationSeconds = q;
-      return { ...state, gameConfig: next };
+      // Auto-off switched off by the operator → an auto-off shot clock comes back on
+      const base = next.autoShotClockOff === false ? restoreAutoShotClock(state) : state;
+      return { ...base, gameConfig: next };
     }
 
     case 'START_BREAK': {
@@ -996,6 +1149,7 @@ export function gameReducer(state: GameState, command: CommandType): GameState {
         away: resetTeam(state.away),
         gameClock: { ...state.gameClock, running: false, displayMs: 600000, configuredDurationMs: 600000 },
         shotClock: { ...state.shotClock, enabled: false, running: false },
+        shotClockAuto: null, // volleyball has no shot clock rule
         period: { current: 1, format: 'quarters', isOvertime: false, overtimeNumber: 0 },
         possession: null,
         events: [...state.events, ev],
@@ -1217,6 +1371,14 @@ const UNDOABLE = new Set<CommandType['type']>([
   'ADD_VB_POINT',
   'SUBTRACT_VB_POINT',
   'ADVANCE_SET',
+  // Scoped undo (only the affected team/player slice is put back)
+  'SUBTRACT_PLAYER_FOUL',
+  'SUBTRACT_TURNOVER',
+  'ADD_PLAYER_STAT',
+  'SUBTRACT_PLAYER_STAT',
+  'UPDATE_PLAYER_STAT',
+  'USE_TIMEOUT',
+  'RESTORE_TIMEOUT',
   // Control-panel corrections — restored field by field (see SCOPED_UNDO)
   'SET_POSSESSION',
   'USE_ALTERNATING_POSSESSION',
@@ -1231,13 +1393,92 @@ const UNDOABLE = new Set<CommandType['type']>([
  * Commands whose undo puts back only the part of the state they changed, so undoing a
  * clock or possession fix does not also rewind everything that happened since.
  */
-const SCOPED_UNDO: Partial<Record<CommandType['type'], (cur: GameState, prev: GameState) => GameState>> = {
+type TeamKey = 'home' | 'away';
+type TeamSlice = 'score' | 'fouls' | 'turnovers' | 'timeouts';
+
+/**
+ * Put back only the given slices of one team (and, when a playerId is given, only that player;
+ * otherwise the whole roster). Everything else (clocks, other team, other players) stays as it is now.
+ */
+function restoreTeamSlice(
+  cur: GameState, prev: GameState, team: TeamKey, slices: TeamSlice[], playerId?: string | null, wholeRoster = false,
+): GameState {
+  const c = cur[team];
+  const pv = prev[team];
+  const next: TeamState = { ...c };
+  for (const k of slices) {
+    if (k === 'timeouts') next.timeouts = pv.timeouts;
+    else if (k === 'turnovers') next.turnovers = pv.turnovers;
+    else next[k] = pv[k];
+  }
+  if (playerId) {
+    const old = pv.players.find(p => p.id === playerId);
+    if (old) next.players = c.players.map(p => (p.id === playerId ? old : p));
+  } else if (wholeRoster) {
+    next.players = pv.players;
+  }
+  return { ...cur, [team]: next };
+}
+
+/** Volleyball set points of one team come back with the score */
+function restoreVbPoints(cur: GameState, prev: GameState, team: TeamKey): GameState {
+  if (!cur.volleyball || !prev.volleyball) return cur;
+  return {
+    ...cur,
+    volleyball: {
+      ...cur.volleyball,
+      pointsCurrentSet: { ...cur.volleyball.pointsCurrentSet, [team]: prev.volleyball.pointsCurrentSet[team] },
+    },
+  };
+}
+
+const cmdTeam = (cmd: CommandType): TeamKey => (cmd as { team: TeamKey }).team;
+const cmdPlayer = (cmd: CommandType): string | undefined => (cmd as { playerId?: string }).playerId;
+
+const SCOPED_UNDO: Partial<Record<CommandType['type'], (cur: GameState, prev: GameState, cmd: CommandType) => GameState>> = {
+  ADD_SCORE: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['score']),
+  SUBTRACT_SCORE: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['score'], cmdPlayer(cmd)),
+  ADD_PLAYER_POINTS: (cur, prev, cmd) => restoreVbPoints(restoreTeamSlice(cur, prev, cmdTeam(cmd), ['score'], cmdPlayer(cmd)), prev, cmdTeam(cmd)),
+  CREDIT_PLAYER_POINTS: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), [], cmdPlayer(cmd)),
+  ADD_VB_POINT: (cur, prev, cmd) => restoreVbPoints(restoreTeamSlice(cur, prev, cmdTeam(cmd), ['score']), prev, cmdTeam(cmd)),
+  SUBTRACT_VB_POINT: (cur, prev, cmd) => restoreVbPoints(restoreTeamSlice(cur, prev, cmdTeam(cmd), ['score']), prev, cmdTeam(cmd)),
+  ADD_FOUL: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['fouls']),
+  SUBTRACT_FOUL: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['fouls']),
+  ADD_PLAYER_FOUL: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['fouls'], cmdPlayer(cmd)),
+  SUBTRACT_PLAYER_FOUL: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['fouls'], cmdPlayer(cmd)),
+  ADD_TURNOVER: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['turnovers']),
+  SUBTRACT_TURNOVER: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['turnovers']),
+  ADD_PLAYER_REBOUND: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), [], cmdPlayer(cmd)),
+  ADD_PLAYER_ASSIST: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), [], cmdPlayer(cmd)),
+  // stat commands can touch the team score / fouls / turnovers as well
+  ADD_PLAYER_STAT: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['fouls'], cmdPlayer(cmd)),
+  SUBTRACT_PLAYER_STAT: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['fouls'], cmdPlayer(cmd)),
+  UPDATE_PLAYER_STAT: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['score', 'turnovers'], cmdPlayer(cmd)),
+  USE_TIMEOUT: (cur, prev, cmd) => ({
+    ...restoreTeamSlice(cur, prev, cmdTeam(cmd), ['timeouts']),
+    // the countdown started for that timeout goes away with it
+    timeout: cur.timeout?.team === cmdTeam(cmd) && cur.timeout.kind !== 'break' ? null : cur.timeout,
+  }),
+  RESTORE_TIMEOUT: (cur, prev, cmd) => restoreTeamSlice(cur, prev, cmdTeam(cmd), ['timeouts']),
+  // Period undo: period, clocks (never running), fouls, timeouts and snapshots of that moment.
+  // Scores, players and other later edits stay.
+  ADVANCE_PERIOD: (cur, prev) => ({
+    ...cur,
+    period: prev.period,
+    gameClock: { ...prev.gameClock, running: false },
+    shotClock: { ...prev.shotClock, running: false },
+    shotClockAuto: prev.shotClockAuto ?? null,
+    periodSnapshots: prev.periodSnapshots,
+    home: { ...cur.home, fouls: prev.home.fouls, timeouts: prev.home.timeouts },
+    away: { ...cur.away, fouls: prev.away.fouls, timeouts: prev.away.timeouts },
+  }),
   SET_POSSESSION: (cur, prev) => ({ ...cur, possession: prev.possession, possessionArrow: prev.possessionArrow ?? null }),
   USE_ALTERNATING_POSSESSION: (cur, prev) => ({ ...cur, possession: prev.possession, possessionArrow: prev.possessionArrow ?? null }),
-  SET_GAME_CLOCK: (cur, prev) => ({ ...cur, gameClock: { ...prev.gameClock, running: false }, shotClock: { ...cur.shotClock, running: false } }),
-  RESET_GAME_CLOCK: (cur, prev) => ({ ...cur, gameClock: { ...prev.gameClock, running: false }, shotClock: { ...cur.shotClock, running: false } }),
-  SET_SHOT_CLOCK_DURATION: (cur, prev) => ({ ...cur, shotClock: { ...prev.shotClock, running: cur.shotClock.running }, gameConfig: { ...cur.gameConfig, shotClockDurationSeconds: prev.gameConfig.shotClockDurationSeconds } }),
-  RESET_SHOT_CLOCK: (cur, prev) => ({ ...cur, shotClock: { ...prev.shotClock, running: cur.shotClock.running } }),
+  // Game clock undo also puts back the shot clock's on/off state, which the set/reset may have changed (auto-off)
+  SET_GAME_CLOCK: (cur, prev) => ({ ...cur, gameClock: { ...prev.gameClock, running: false }, shotClock: { ...cur.shotClock, enabled: prev.shotClock.enabled, running: false }, shotClockAuto: prev.shotClockAuto ?? null }),
+  RESET_GAME_CLOCK: (cur, prev) => ({ ...cur, gameClock: { ...prev.gameClock, running: false }, shotClock: { ...cur.shotClock, enabled: prev.shotClock.enabled, running: false }, shotClockAuto: prev.shotClockAuto ?? null }),
+  SET_SHOT_CLOCK_DURATION: (cur, prev) => ({ ...cur, shotClock: { ...prev.shotClock, running: prev.shotClock.enabled !== false && cur.gameClock.running }, shotClockAuto: prev.shotClockAuto ?? null, gameConfig: { ...cur.gameConfig, shotClockDurationSeconds: prev.gameConfig.shotClockDurationSeconds } }),
+  RESET_SHOT_CLOCK: (cur, prev) => ({ ...cur, shotClock: { ...prev.shotClock, running: prev.shotClock.enabled !== false && cur.gameClock.running }, shotClockAuto: prev.shotClockAuto ?? null }),
   SET_SHOT_CLOCK_ENABLED: (cur, prev) => ({ ...cur, shotClock: { ...cur.shotClock, enabled: prev.shotClock.enabled, running: false }, shotClockAuto: prev.shotClockAuto ?? null }),
 };
 
@@ -1261,15 +1502,25 @@ const UNDO_LABELS: Record<string, string> = {
   'SET_SHOT_CLOCK_DURATION': 'Shot clock reset',
   'RESET_SHOT_CLOCK': 'Shot clock reset',
   'SET_SHOT_CLOCK_ENABLED': 'Shot clock on/off',
+  'SUBTRACT_PLAYER_FOUL': 'Foul',
+  'SUBTRACT_TURNOVER': 'Turnover',
+  'ADD_PLAYER_STAT': 'Player stat',
+  'SUBTRACT_PLAYER_STAT': 'Player stat',
+  'UPDATE_PLAYER_STAT': 'Player stat',
+  'USE_TIMEOUT': 'Timeout',
+  'RESTORE_TIMEOUT': 'Timeout',
+  'ADD_VB_POINT': 'Point',
+  'SUBTRACT_VB_POINT': 'Point',
+  'ADVANCE_SET': 'Set',
 }
 
 export function createGameStore(initialState?: GameState): GameStore {
   let state: GameState = initialState ?? DEFAULT_GAME_STATE();
-  const undoStack: Array<{ state: GameState; description: string; type: CommandType['type'] }> = [];
+  const undoStack: Array<{ state: GameState; description: string; type: CommandType['type']; cmd: CommandType }> = [];
 
   function pushUndo(prevState: GameState, cmd: CommandType): void {
     if (!UNDOABLE.has(cmd.type)) return;
-    undoStack.push({ state: prevState, description: UNDO_LABELS[cmd.type] ?? cmd.type, type: cmd.type });
+    undoStack.push({ state: prevState, description: UNDO_LABELS[cmd.type] ?? cmd.type, type: cmd.type, cmd });
     if (undoStack.length > UNDO_LIMIT) undoStack.shift();
   }
 
@@ -1288,13 +1539,22 @@ export function createGameStore(initialState?: GameState): GameStore {
           };
           const scoped = SCOPED_UNDO[prev.type];
           state = scoped
-            ? { ...scoped(state, prev.state), events: [...state.events, undoEv] }
+            ? { ...scoped(state, prev.state, prev.cmd), events: [...state.events, undoEv] }
             : { ...prev.state, events: [...prev.state.events, undoEv] };
+          // An undo never brings a running clock back
+          if (state.gameClock.running || state.shotClock.running) {
+            state = { ...state, gameClock: { ...state.gameClock, running: false }, shotClock: { ...state.shotClock, running: false } };
+          }
         }
         return state;
       }
       const prevState = state;
       state = gameReducer(state, command);
+      // A new game / preset / liga roster must not be undoable back into the previous game
+      if (command.type === 'NEW_GAME' || command.type === 'NEW_VOLLEYBALL_GAME' || command.type === 'LOAD_PRESET' || command.type === 'LOAD_LIGA_TEAMS') {
+        undoStack.length = 0;
+        return state;
+      }
       if (state !== prevState) pushUndo(prevState, command);
       return state;
     },

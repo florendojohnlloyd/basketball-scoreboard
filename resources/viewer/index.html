@@ -413,7 +413,7 @@
       lastShown.shot = shotMs;
       setText('game-clock', formatClock(gameMs));
       var shotClockEl = document.getElementById('shot-clock');
-      if (state.shotClock.enabled) {
+      if (state.shotClock.enabled !== false) {
         setText('shot-clock', formatShotClock(shotMs));
         shotClockEl.classList.remove('hidden');
       } else {

@@ -31,9 +31,23 @@ export interface RelayBuzzerState {
   bridgeClientsCount?: number;
 }
 
+export type BuzzerSource = 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL' | 'TIMEOUT';
+
+// Sources the main process already forwards to the relay bridge (ipcRouter checkAndSendBuzzerEvents).
+// Forwarding them again from the renderer would sound the remote horn twice.
+const MAIN_FORWARDED_SOURCES: ReadonlySet<BuzzerSource> = new Set<BuzzerSource>(['PERIOD_END', 'SHOT_CLOCK']);
+
+export const MIN_BUZZ_SECONDS = 0.2;
+export const MAX_BUZZ_SECONDS = 10;
+
+export function clampBuzzSeconds(d: number, fallback = 3.0): number {
+  if (typeof d !== 'number' || !Number.isFinite(d)) return fallback;
+  return Math.min(MAX_BUZZ_SECONDS, Math.max(MIN_BUZZ_SECONDS, d));
+}
+
 export interface BuzzerEvent {
   timestamp: Date;
-  source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL';
+  source: BuzzerSource;
   duration: number;
   success: boolean;
 }
@@ -42,10 +56,12 @@ export interface BuzzerStats {
   totalPeriodEnd: number;
   totalShotClock: number;
   totalManual: number;
+  totalTimeout?: number;
   lastTrigger: BuzzerEvent | null;
 }
 
 const STORAGE_KEY = 'ligacontrol_relay_buzzer_config';
+const LAST_PORT_KEY = 'ligacontrol_relay_last_port';
 
 const DEFAULT_CONFIG: RelayBuzzerConfig = {
   enabled: true,
@@ -88,11 +104,13 @@ class RelayBuzzerService {
   private bridgeConnected = false;
   private bridgeClientsCount = 0;
   private lastTriggerTimestamp: Record<string, number> = {};
+  private listenedPorts: WeakSet<object> = new WeakSet();
 
   constructor() {
     this.loadConfig();
     void this.initAutoConnect();
     this.initBridgeListener();
+    this.initLifecycleHandlers();
   }
 
   private initBridgeListener(): void {
@@ -116,6 +134,9 @@ class RelayBuzzerService {
           console.log('[RelayBuzzer] 🚨 Received BUZZER_END_PERIOD event from Scoreboard');
           lastPeriodBuzzerTime = Date.now();
           this.triggerBuzzer('PERIOD_END');
+        } else if (payload.type === 'BUZZER_TIMEOUT_END') {
+          console.log('[RelayBuzzer] Received BUZZER_TIMEOUT_END event from Scoreboard');
+          this.triggerBuzzer('TIMEOUT');
         } else if (payload.type === 'BUZZER_SHOT_CLOCK') {
           console.log('[RelayBuzzer] 🚨 Received BUZZER_SHOT_CLOCK event from Scoreboard');
           lastShotClockBuzzerTime = Date.now();
@@ -262,26 +283,99 @@ class RelayBuzzerService {
   // Web Serial Direct Hardware Connection
   // ---------------------------------------------------------------------------
 
+  private initLifecycleHandlers(): void {
+    if (typeof window !== 'undefined') {
+      // Last-chance OFF: never leave the siren energized when the window closes mid-horn
+      window.addEventListener('beforeunload', () => {
+        if (this.isBuzzing && this.writer) {
+          try { void this.writer.write(this.idleCommand()); } catch { /* ignore */ }
+        }
+      });
+    }
+    if (typeof navigator !== 'undefined' && 'serial' in navigator) {
+      try {
+        (navigator as any).serial.addEventListener?.('connect', (ev: any) => {
+          const port = ev?.target ?? ev?.port;
+          if (port && !this.connected && !this.connecting) void this.tryAutoOpen(port);
+        });
+      } catch { /* ignore */ }
+    }
+  }
+
+  private describePort(port: any): string {
+    try {
+      const info = port?.getInfo?.() || {};
+      if (info.usbVendorId !== undefined) {
+        const hex = (n: number): string => n.toString(16).toUpperCase().padStart(4, '0');
+        return `USB Serial (VID:${hex(info.usbVendorId)} PID:${hex(info.usbProductId ?? 0)})`;
+      }
+    } catch { /* ignore */ }
+    return 'USB Serial';
+  }
+
+  private rememberPort(port: any): void {
+    try {
+      const info = port?.getInfo?.() || {};
+      if (info.usbVendorId !== undefined) {
+        localStorage.setItem(LAST_PORT_KEY, JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
+      }
+    } catch { /* ignore */ }
+  }
+
+  private matchesLastPort(port: any): boolean {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAST_PORT_KEY) || 'null');
+      const info = port?.getInfo?.() || {};
+      return !!saved && info.usbVendorId === saved.v && info.usbProductId === saved.p;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Open a granted port, wire up the unplug handler and set the idle (silent) state. */
+  private async openPort(port: any): Promise<void> {
+    await port.open({ baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none' });
+    this.port = port;
+    this.writer = port.writable.getWriter();
+    this.connected = true;
+    this.connecting = false;
+    this.error = null;
+    this.portInfo = this.describePort(port);
+    this.connectionStartTime = Date.now();
+    this.rememberPort(port);
+    if (!this.listenedPorts.has(port)) {
+      this.listenedPorts.add(port);
+      port.addEventListener?.('disconnect', () => {
+        if (this.port === port) void this.disconnect('USB Relay was unplugged');
+      });
+    }
+    await this.setIdleState();
+    this.notify();
+  }
+
+  private async tryAutoOpen(port: any): Promise<boolean> {
+    try {
+      await this.openPort(port);
+      console.log('[RelayBuzzer] Auto-connected to paired USB Relay module');
+      return true;
+    } catch (e) {
+      console.log('[RelayBuzzer] Auto-open failed:', e);
+      this.port = null;
+      this.writer = null;
+      this.connected = false;
+      return false;
+    }
+  }
+
   private async initAutoConnect(): Promise<void> {
     if (typeof navigator === 'undefined' || !('serial' in navigator)) return;
     try {
-      const ports = await (navigator as any).serial.getPorts();
-      if (ports && ports.length > 0) {
-        const port = ports[0];
-        await port.open({
-          baudRate: 9600,
-          dataBits: 8,
-          stopBits: 1,
-          parity: 'none'
-        });
-        this.port = port;
-        this.writer = port.writable.getWriter();
-        this.connected = true;
-        this.portInfo = 'USB Serial (Auto)';
-        this.connectionStartTime = Date.now();
-        await this.setIdleState();
-        console.log('[RelayBuzzer] Auto-reconnected to paired USB Relay module');
-        this.notify();
+      const ports: any[] = (await (navigator as any).serial.getPorts()) || [];
+      if (ports.length === 0) return;
+      // Prefer the port matching the last-used vendor/product id; otherwise try the rest in order
+      const ordered = [...ports.filter((p) => this.matchesLastPort(p)), ...ports.filter((p) => !this.matchesLastPort(p))];
+      for (const port of ordered) {
+        if (await this.tryAutoOpen(port)) return;
       }
     } catch (e) {
       console.log('[RelayBuzzer] No auto-connected serial port found:', e);
@@ -319,31 +413,8 @@ class RelayBuzzerService {
         port = await (navigator as any).serial.requestPort();
       }
 
-      await port.open({
-        baudRate: 9600,
-        dataBits: 8,
-        stopBits: 1,
-        parity: 'none'
-      });
-
-      this.port = port;
-      this.writer = port.writable.getWriter();
-      this.connected = true;
-      this.connecting = false;
-      this.error = null;
-      this.portInfo = 'USB Serial CH340 (COM13)';
-      this.connectionStartTime = Date.now();
-
-      // Listen for physical unplug
-      port.addEventListener?.('disconnect', () => {
-        void this.disconnect('USB Relay was unplugged');
-      });
-
-      // Set idle state initially (Siren silent in NC mode)
-      await this.setIdleState();
-
+      await this.openPort(port);
       console.log('[RelayBuzzer] Connected directly to USB Relay via Web Serial');
-      this.notify();
       return true;
     } catch (err: any) {
       this.connecting = false;
@@ -365,6 +436,10 @@ class RelayBuzzerService {
       if (this.buzzTimer) {
         clearTimeout(this.buzzTimer);
         this.buzzTimer = null;
+      }
+      // Guaranteed OFF: write the idle (silent) state before closing the port
+      if (this.writer) {
+        await this.setIdleState();
       }
       if (this.writer) {
         try {
@@ -408,45 +483,66 @@ class RelayBuzzerService {
   // Relay Hardware States (NC Fail-Safe vs NO Standard)
   // ---------------------------------------------------------------------------
 
-  private async setIdleState(): Promise<void> {
-    if (!this.connected || !this.writer) return;
+  private idleCommand(): Uint8Array {
+    // NC: energize coil (0x01) -> Siren SILENT. NO: de-energize coil (0x00) -> Siren SILENT.
+    return this.config.wiringMode === 'NC' ? CMD_RELAY_ON : CMD_RELAY_OFF;
+  }
+
+  private alarmCommand(): Uint8Array {
+    return this.config.wiringMode === 'NC' ? CMD_RELAY_OFF : CMD_RELAY_ON;
+  }
+
+  /** A failed write means the device is gone: mark disconnected so callers fall back to the bridge. */
+  private markWriteFailed(err: any): void {
+    this.writer = null;
+    this.connected = false;
+    void this.disconnect('USB Relay write failed: ' + (err?.message || 'device unavailable'));
+  }
+
+  private async setIdleState(): Promise<boolean> {
+    if (!this.connected || !this.writer) return false;
     try {
-      if (this.config.wiringMode === 'NC') {
-        // NC mode: Energize coil (0x01) -> opens contact -> Siren SILENT
-        await this.writer.write(CMD_RELAY_ON);
-      } else {
-        // NO mode: De-energize coil (0x00) -> opens contact -> Siren SILENT
-        await this.writer.write(CMD_RELAY_OFF);
-      }
+      await this.writer.write(this.idleCommand());
+      return true;
     } catch (err) {
       console.warn('[RelayBuzzer] Error setting idle state:', err);
+      this.markWriteFailed(err);
+      return false;
     }
   }
 
-  private async setAlarmState(): Promise<void> {
-    if (!this.connected || !this.writer) return;
+  private async setAlarmState(): Promise<boolean> {
+    if (!this.connected || !this.writer) return false;
     try {
-      if (this.config.wiringMode === 'NC') {
-        // NC mode: De-energize coil (0x00) -> closes contact -> Siren SOUNDS
-        await this.writer.write(CMD_RELAY_OFF);
-      } else {
-        // NO mode: Energize coil (0x01) -> closes contact -> Siren SOUNDS
-        await this.writer.write(CMD_RELAY_ON);
-      }
+      await this.writer.write(this.alarmCommand());
+      return true;
     } catch (err) {
       console.warn('[RelayBuzzer] Error setting alarm state:', err);
+      this.markWriteFailed(err);
+      return false;
     }
+  }
+
+  /** Immediately silence the relay and cancel any pending horn (e.g. on game reset). */
+  public async stop(): Promise<void> {
+    if (this.buzzTimer) {
+      clearTimeout(this.buzzTimer);
+      this.buzzTimer = null;
+    }
+    this.isBuzzing = false;
+    await this.setIdleState();
+    this.notify();
   }
 
   // ---------------------------------------------------------------------------
   // Buzzer Pulse & Game Clock Triggers
   // ---------------------------------------------------------------------------
 
-  public async pulse(durationSeconds?: number, source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL' = 'MANUAL'): Promise<boolean> {
+  public async pulse(durationSeconds?: number, source: BuzzerSource = 'MANUAL'): Promise<boolean> {
     if (!this.config.enabled) return false;
 
-    const duration = durationSeconds ?? this.config.durationSeconds ?? 3.0;
-    const durationMs = Math.max(200, Math.round(duration * 1000));
+    const duration = clampBuzzSeconds(durationSeconds ?? this.config.durationSeconds ?? 3.0);
+    const durationMs = Math.round(duration * 1000);
 
     if (this.buzzTimer) {
       clearTimeout(this.buzzTimer);
@@ -457,64 +553,46 @@ class RelayBuzzerService {
     this.error = null;
     this.notify();
 
-    // 1. Forward trigger to Vercel Web Console Bridge
-    if (typeof window !== 'undefined' && window.electron?.ipcRenderer) {
+    // 1. Forward to the bridge only for sources the main process does not already send
+    if (!MAIN_FORWARDED_SOURCES.has(source) && typeof window !== 'undefined' && window.electron?.ipcRenderer) {
       void window.electron.ipcRenderer.invoke('scoreboard:query', {
         type: 'RELAY_BRIDGE_TRIGGER_BUZZ',
         payload: { duration, source }
       });
     }
 
+    const releaseLater = (silence: boolean): void => {
+      this.buzzTimer = setTimeout(async () => {
+        try {
+          if (silence) await this.setIdleState();
+        } finally {
+          this.isBuzzing = false;
+          this.buzzTimer = null;
+          this.notify();
+        }
+      }, durationMs);
+    };
+
     // 2. Direct hardware write if serial is connected directly
     if (this.connected && this.writer) {
-      try {
-        await this.setAlarmState();
+      if (await this.setAlarmState()) {
         console.log(`[RelayBuzzer] Direct hardware buzzer sounding for ${duration}s...`);
-
-        this.buzzTimer = setTimeout(async () => {
-          try {
-            await this.setIdleState();
-            console.log('[RelayBuzzer] Direct hardware buzzer silenced.');
-          } catch (err) {
-            console.warn('[RelayBuzzer] Error resetting buzzer:', err);
-          } finally {
-            this.isBuzzing = false;
-            this.buzzTimer = null;
-            this.notify();
-          }
-        }, durationMs);
-
+        releaseLater(true);
         return true;
-      } catch (err: any) {
-        console.error('[RelayBuzzer] Direct pulse error:', err);
-        this.error = 'Failed to trigger direct relay: ' + (err?.message || 'unknown error');
-        this.isBuzzing = false;
-        this.notify();
-        return false;
       }
+      this.error = 'Failed to trigger direct relay (USB write failed)';
     }
 
-    // 3. If direct serial is not connected but Vercel Web Console bridge is active
+    // 3. Direct serial unavailable: report success only if the bridge console is active
+    releaseLater(false);
     if (this.bridgeConnected) {
       console.log(`[RelayBuzzer] Buzzer triggered via Vercel Web Console bridge (${duration}s, ${source})`);
-      this.buzzTimer = setTimeout(() => {
-        this.isBuzzing = false;
-        this.buzzTimer = null;
-        this.notify();
-      }, durationMs);
       return true;
     }
-
-    // If neither is connected
-    this.buzzTimer = setTimeout(() => {
-      this.isBuzzing = false;
-      this.buzzTimer = null;
-      this.notify();
-    }, durationMs);
     return false;
   }
 
-  public triggerBuzzer(source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL'): void {
+  public triggerBuzzer(source: BuzzerSource): void {
     if (!this.config.enabled) {
       console.log('[RelayBuzzer] Trigger ignored: service disabled');
       return;
@@ -530,7 +608,7 @@ class RelayBuzzerService {
       return;
     }
 
-    if (source === 'MANUAL' && this.config.triggerOnManual === false) {
+    if ((source === 'MANUAL' || source === 'TIMEOUT') && this.config.triggerOnManual === false) {
       console.log('[RelayBuzzer] Manual trigger disabled');
       return;
     }
@@ -547,7 +625,7 @@ class RelayBuzzerService {
     let duration: number;
     if (source === 'PERIOD_END') {
       duration = this.config.periodEndDurationSeconds || this.config.durationSeconds || 3.0;
-    } else if (source === 'SHOT_CLOCK') {
+    } else if (source === 'SHOT_CLOCK' || source === 'TIMEOUT') {
       duration = this.config.shotClockDurationSeconds || 1.5;
     } else {
       duration = this.config.periodEndDurationSeconds || this.config.durationSeconds || 3.0;
@@ -575,7 +653,7 @@ class RelayBuzzerService {
   // Diagnostics & Event Logs
   // ---------------------------------------------------------------------------
 
-  private logEvent(source: 'PERIOD_END' | 'SHOT_CLOCK' | 'MANUAL', duration: number, success: boolean): void {
+  private logEvent(source: BuzzerSource, duration: number, success: boolean): void {
     const event: BuzzerEvent = {
       timestamp: new Date(),
       source,
@@ -590,6 +668,7 @@ class RelayBuzzerService {
 
     if (source === 'PERIOD_END') this.stats.totalPeriodEnd++;
     else if (source === 'SHOT_CLOCK') this.stats.totalShotClock++;
+    else if (source === 'TIMEOUT') this.stats.totalTimeout = (this.stats.totalTimeout ?? 0) + 1;
     else if (source === 'MANUAL') this.stats.totalManual++;
     
     this.stats.lastTrigger = event;

@@ -229,3 +229,12 @@
   outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }
+
+.backup-panel__list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}

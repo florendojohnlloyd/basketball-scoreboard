@@ -114,6 +114,8 @@ export interface TimeoutState {
   firstHalfUsed: number;    // timeouts used in Q1-Q2 (max 2)
   secondHalfUsed: number;   // timeouts used in Q3-Q4 (max 3)
   overtimeUsed: number;     // timeouts used in OT (max 1)
+  /** Full timeouts taken inside the last 2 minutes of the last regulation period (max 2, FIBA). Missing in old saves = 0. */
+  lastTwoMinUsed?: number;
 }
 
 export interface Player {
@@ -642,6 +644,35 @@ export interface BackupScheduleConfig {
   enabled: boolean;
   frequency: 'daily' | 'weekly' | 'monthly';
   destinationFolder: string;
+}
+
+/** One backup archive found in the backup folder. */
+export interface BackupListEntry {
+  path: string;
+  name: string;
+  /** File modification time, ISO 8601. */
+  modifiedAt: string;
+  sizeBytes: number;
+  /** 'auto' = created by the automatic backup (scoreboard_auto_*.zip). */
+  kind: 'auto' | 'manual';
+}
+
+/** Snapshot of the automatic-backup state, shown in Settings and the StatusBar. */
+export interface BackupStatusInfo {
+  folder: string;
+  /** True when the folder is inside a OneDrive folder (synced off-PC). */
+  isCloud: boolean;
+  source: 'override' | 'onedrive' | 'documents';
+  /** A OneDrive folder exists but nobody is signed in to OneDrive (nothing uploads) */
+  oneDriveSignedOut?: boolean;
+  folderOverride: string | null;
+  autoEnabled: boolean;
+  lastSuccessAt: string | null;
+  lastSuccessPath: string | null;
+  lastAttemptAt: string | null;
+  lastResult: 'success' | 'failed' | null;
+  lastError: string | null;
+  backups: BackupListEntry[];
 }
 
 // ---------------------------------------------------------------------------
